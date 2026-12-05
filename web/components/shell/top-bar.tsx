@@ -1,19 +1,15 @@
 "use client";
-import { FileText, LogOut, ShieldCheck, User } from "lucide-react";
+import { FileText, LogOut, Settings, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Wordmark } from "@/components/wordmark";
+import { Avatar } from "./avatar";
 import { useSignOut } from "./sign-out";
-
-function initials(name: string) {
-  const p = name.trim().split(/\s+/);
-  return ((p[0]?.[0] ?? "?") + (p.length > 1 ? p[p.length - 1][0] : "")).toLocaleUpperCase("tr-TR");
-}
 
 export function TopBar({ name, email, admin }: { name: string; email: string; admin: boolean }) {
   const signOut = useSignOut();
   return (
-    <div data-surface="ink" className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-bg pl-4 pr-2 pt-[env(safe-area-inset-top)] md:hidden">
+    <div className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-bg pl-4 pr-2 pt-[env(safe-area-inset-top)] md:hidden">
       <Wordmark />
       <div className="flex items-center gap-1">
         <DropdownMenu>
@@ -21,12 +17,12 @@ export function TopBar({ name, email, admin }: { name: string; email: string; ad
             aria-label="Hesap menüsü"
             className="grid size-11 place-items-center rounded-full"
           >
-            <span className="grid size-9 place-items-center rounded-full border border-line-strong bg-surface-2 text-xs font-semibold">{initials(name)}</span>
+            <Avatar name={name} className="size-8 text-xs" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuLabel className="max-w-56 truncate">{email}</DropdownMenuLabel>
             <DropdownMenuItem asChild>
-              <Link href="/profil"><User aria-hidden="true" />Profil</Link>
+              <Link href="/profil/hesap"><Settings aria-hidden="true" />Ayarlar</Link>
             </DropdownMenuItem>
             {admin && (
               <DropdownMenuItem asChild>

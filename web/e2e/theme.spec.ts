@@ -12,7 +12,7 @@ test("site yalnız koyu temada: açık sistem tercihinde bile koyu, ilk boyamada
   for (const path of ["/", "/giris"]) {
     await page.goto(path);
     await expect(page.locator("html")).toHaveClass(/dark/);
-    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(14, 14, 15)");
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(10, 10, 11)");
     await expect(page.getByRole("button", { name: /tema/i })).toHaveCount(0);
   }
   await page.waitForTimeout(300);

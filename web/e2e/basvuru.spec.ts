@@ -168,7 +168,8 @@ test.describe("mobil", () => {
   test("alt çubuk: İlanlar · Firmalar · İlgilendiklerim · Profil", async ({ page }) => {
     await as(page);
     const nav = page.getByRole("navigation", { name: "Ana gezinme" }).last();
-    await expect(nav.getByRole("link")).toHaveText(["İlanlar", "Firmalar", "İlgilendiklerim", "Profil"]);
+    await expect(nav.getByRole("link")).toHaveText(["İlanlar", "Firmalar", "İlgilendiklerim", /Profil$/]);
+    await expect(nav.getByRole("link", { name: "Profil" })).toHaveAttribute("href", "/profil");
   });
 });
 

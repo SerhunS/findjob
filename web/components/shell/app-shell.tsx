@@ -13,7 +13,7 @@ export function AppShell({ user, children }: { user: { name: string; email: stri
       <main id="ana-icerik" tabIndex={-1} className="pb-[calc(5rem+env(safe-area-inset-bottom))] outline-none md:pb-12">
         {children}
       </main>
-      <BottomTabBar />
+      <BottomTabBar name={user.name} />
     </div>
   );
 }
