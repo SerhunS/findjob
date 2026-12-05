@@ -23,8 +23,8 @@ export const CV_LINES = [
 const esc = (s: string) => s.replace(/[\\()]/g, "\\$&");
 
 /** Tek sayfalık, Helvetica, yalnız ASCII metin içeren en küçük geçerli PDF. */
-export function buildPdf(lines: string[]): Buffer {
-  const stream = "BT /F1 11 Tf 14 TL 50 780 Td " + lines.map((l) => `(${esc(l)}) Tj T*`).join(" ") + " ET";
+export function buildPdf(lines: string[], raw?: string): Buffer {
+  const stream = raw ?? "BT /F1 11 Tf 14 TL 50 780 Td " + lines.map((l) => `(${esc(l)}) Tj T*`).join(" ") + " ET";
   const objs = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",

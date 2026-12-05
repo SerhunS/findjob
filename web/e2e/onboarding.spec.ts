@@ -78,35 +78,28 @@ test("tam akış: KVKK, seviye, alan, tercihler, gerçekler, bitir", async ({ pa
   await page.waitForURL("**/profil/arama");
 });
 
-test("Tüm mühendislik: Stajyersiz kapalı, seçilince diğerlerini siler; 6. alan engellenir", async ({ page }) => {
+test("Tüm mühendislik: her seviyede seçilir, seçilince diğerlerini siler; 6. alan engellenir", async ({ page }) => {
   await enter(page);
   await toAlan(page, "Junior (0–2 yıl)");
   const all = chip(page, "Tüm mühendislik alanları");
-  await expect(all).toBeDisabled();
-  await expect(page.getByText("Yalnızca Stajyer seçiliyken seçilebilir.")).toBeVisible();
+  await expect(all).toBeEnabled();
   for (const f of ["Backend", "Frontend", "Fullstack", "Mobil", "DevOps / Cloud"]) await chip(page, f).click();
   await expect(page.getByTestId("alan-sayac")).toHaveText("5/5");
   await expect(chip(page, "Oyun")).toBeDisabled(); // 6. alan
   await expect(chip(page, "Oyun")).toHaveAttribute("aria-pressed", "false");
-
-  // geri dön, Stajyer ekle
-  await page.getByRole("button", { name: "Geri" }).click();
-  await chip(page, "Stajyer").click();
-  await page.getByRole("button", { name: "Devam et" }).click();
-  await expect(all).toBeEnabled();
   await all.click();
   await expect(page.getByTestId("alan-sayac")).toHaveText("1/5");
   await expect(chip(page, "Backend")).toHaveAttribute("aria-pressed", "false");
   await expect(all).toHaveAttribute("aria-pressed", "true");
-  // Stajyer kalkarsa Tüm mühendislik de kalkar
+  // Seviye değişse de seçim korunur
   await page.getByRole("button", { name: "Geri" }).click();
   await chip(page, "Stajyer").click();
   await page.getByRole("button", { name: "Devam et" }).click();
-  await expect(page.getByTestId("alan-sayac")).toHaveText("0/5");
-  await expect(page.getByRole("button", { name: "Kaydet ve devam et" })).toBeDisabled();
+  await expect(all).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Kaydet ve devam et" })).toBeEnabled();
 });
 
-test("sunucu istemciye güvenmez: 6 alan ve stajsız all_engineering reddedilir", async ({ page }) => {
+test("sunucu istemciye güvenmez: 6 alan reddedilir", async ({ page }) => {
   await enter(page);
   await toAlan(page);
   await chip(page, "Backend").click();

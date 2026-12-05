@@ -50,6 +50,13 @@
       "when": 1796507016704,
       "tag": "0006_even_shiver_man",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796507484914,
+      "tag": "0007_workable_scalphunter",
+      "breakpoints": true
     }
   ]
 }

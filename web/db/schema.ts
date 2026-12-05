@@ -124,7 +124,7 @@ const userFk = () =>
     .notNull()
     .references(() => user.id, { onDelete: "cascade" });
 
-// Arama profili: deneyim seviyesi + alan. "all_engineering" yalnızca staj arayanlar içindir (lib/taxonomy).
+// Arama profili: deneyim seviyesi + alan. "all_engineering" her seviyede, tek başına seçilir (lib/taxonomy).
 export const profile = pgTable(
   "profile",
   {
@@ -139,6 +139,9 @@ export const profile = pgTable(
     onboardingStep: integer("onboarding_step").notNull().default(0),
     kvkkAcceptedAt: tz("kvkk_accepted_at"),
     aiConsent: boolean("ai_consent").notNull().default(false),
+    // Günlük yapay zekâ ayıklama sayacı (İstanbul günü); bkz. lib/ai-quota.
+    aiDay: date("ai_day", { mode: "string" }),
+    aiCount: integer("ai_count"),
     updatedAt: updatedAt(),
   },
   (t) => [
@@ -148,7 +151,7 @@ export const profile = pgTable(
     check("profile_fields_allowed_check", sql`${t.fields} <@ array[${sql.raw(q(FIELD_OR_ALL_IDS))}]::text[]`),
     check(
       "profile_all_engineering_check",
-      sql`not ('all_engineering' = any(${t.fields})) or ('intern' = any(${t.seniority}) and cardinality(${t.fields}) = 1)`,
+      sql`not ('all_engineering' = any(${t.fields})) or cardinality(${t.fields}) = 1`,
     ),
   ],
 );

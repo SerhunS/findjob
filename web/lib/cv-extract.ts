@@ -254,7 +254,7 @@ function education(lines: string[]): Draft[] {
     const school = pool.find((x) => SCHOOL_KW.test(fold(x))) ?? "";
     const rest = pool.filter((x) => x !== school);
     const degree = rest.find((x) => DEGREE_KW.test(fold(x))) ?? rest[0] ?? "";
-    return mk("education", { school: cut(school, 120), degree: cut(degree, 120), start: e.range?.start ?? "", end: e.range?.end ?? "", note: cut(gpa, 120) });
+    return mk("education", { school: cut(school, 120), degree: cut(degree, 120), start: e.range?.start ?? "", end: e.range?.end ?? "", gpa: cut(gpa.replace(/^\D+/, ""), 20) });
   });
 }
 

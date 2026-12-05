@@ -118,8 +118,8 @@ test("Başvurdum durumu 'applied' yapar; Vazgeçtim hazırlanan başvuruyu siler
   await as(page);
   await generate(page);
   await page.getByTestId("apply-box").getByRole("button", { name: "Vazgeçtim" }).click();
-  await expect(page.getByTestId("apply-box").getByRole("button", { name: "Başvurdum" })).toBeVisible();
-  expect(await sql`select 1 from application where user_id = ${uid}`).toHaveLength(0);
+  // Sunucu eylemi bitene kadar bekle (düğme her iki durumda da görünür).
+  await expect.poll(async () => (await sql`select 1 from application where user_id = ${uid}`).length).toBe(0);
   await page.getByTestId("apply-box").getByRole("button", { name: "Başvurdum" }).click();
   await expect(page.getByTestId("apply-box").getByLabel("Durum")).toHaveValue("applied");
   const [a] = await sql`select status from application where user_id = ${uid}`;

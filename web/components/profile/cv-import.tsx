@@ -54,8 +54,18 @@ export function CvImport({ aiAvailable, defaultOpen }: { aiAvailable: boolean; d
     if (ai && aiAvailable) fd.set("ai", "1");
     setError(null);
     setDone(null);
+    const f = fd.get("file");
+    if (f instanceof File && f.size > 0) {
+      if (f.size > 5 * 1024 * 1024) return setError("Dosya çok büyük (en çok 5 MB). Metni kopyalayıp yapıştırmayı dene.");
+      if (!/\.(pdf|docx)$/i.test(f.name)) return setError("Yalnızca PDF veya Word (.docx) dosyası yükleyebilirsin.");
+    }
     start(async () => {
-      const r = await extractCv(fd);
+      let r: Awaited<ReturnType<typeof extractCv>>;
+      try {
+        r = await extractCv(fd);
+      } catch {
+        return setError("Yüklenemedi (bağlantı ya da dosya sorunu). Tekrar dene ya da metni yapıştır.");
+      }
       if ("error" in r) return setError(r.error);
       setRes(r);
       setItems(r.drafts.map((d, i) => ({ id: i, kind: d.kind, values: factToForm(d.kind, d.data), on: true })));
@@ -106,7 +116,7 @@ export function CvImport({ aiAvailable, defaultOpen }: { aiAvailable: boolean; d
         {res && (
           <div className="grid gap-4" aria-label="Önizleme">
             <p className="text-sm text-fg-muted">
-              {res.source === "ai" ? "Yapay zekâ ile ayıklandı." : res.aiFailed ? "Yapay zekâ yanıt vermedi; kurallarla ayıklandı." : "Kurallarla ayıklandı."} Hata olabilir: işaretle, düzenle, sonra ekle.
+              {res.source === "ai" ? "Yapay zekâ ile ayıklandı." : res.aiLimited ? "Bugünkü yapay zekâ hakkın doldu, kurallarla ayıklandı." : res.aiFailed ? "Yapay zekâ yanıt vermedi; kurallarla ayıklandı." : "Kurallarla ayıklandı."} Hata olabilir: işaretle, düzenle, sonra ekle.
               {res.skipped > 0 && ` ${res.skipped} öğe zaten gerçeklerinde olduğu için gösterilmedi.`}
             </p>
             {FACT_KIND_LIST.map((k) => {

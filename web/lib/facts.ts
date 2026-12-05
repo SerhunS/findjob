@@ -28,7 +28,8 @@ export const FACT_SPECS: Record<FactKind, Spec[]> = {
     t("degree", "Bölüm / derece", true),
     { key: "start", label: "Başlangıç", type: "month" },
     { key: "end", label: "Bitiş", type: "month", hint: "Sürüyorsa boş bırak." },
-    t("note", "Not (ortalama, ödül…)"),
+    t("gpa", "GPA / ortalama", false, 20),
+    t("note", "Ek bilgi (burs, onur, derece…)"),
   ],
   project: [
     t("name", "Proje adı", true),
@@ -101,7 +102,7 @@ export function factSummary(kind: string, data: unknown): { title: string; sub: 
     case "experience":
       return { title: `${str(d.title)} · ${str(d.company)}`, sub: range(d) };
     case "education":
-      return { title: `${str(d.degree)} · ${str(d.school)}`, sub: range(d) };
+      return { title: `${str(d.degree)} · ${str(d.school)}`, sub: [range(d), str(d.gpa) && `GPA ${str(d.gpa)}`].filter(Boolean).join(" · ") };
     case "project":
       return { title: str(d.name), sub: str(d.description).slice(0, 90) };
     case "skill":
@@ -126,4 +127,17 @@ export function factToForm(kind: FactKind, data: unknown): Record<string, string
     out[s.key] = Array.isArray(v) ? v.join(s.type === "lines" ? "\n" : ", ") : str(v);
   }
   return out;
+}
+
+/** Tür başına kayıt sayısı. */
+export function factCounts(kinds: string[]): Record<FactKind, number> {
+  const out = Object.fromEntries(FACT_KIND_LIST.map((k) => [k.kind, 0])) as Record<FactKind, number>;
+  for (const k of kinds) if (isFactKind(k)) out[k]++;
+  return out;
+}
+
+/** "Özet ✓ · Deneyim 3 · Eğitim 1 · Beceri 0" */
+export function completenessLine(kinds: string[]): string {
+  const c = factCounts(kinds);
+  return (["summary", "experience", "education", "skill"] as const).map((k) => (k === "summary" ? `Özet ${c.summary ? "✓" : "yok"}` : `${kindLabel(k)} ${c[k]}`)).join(" · ");
 }

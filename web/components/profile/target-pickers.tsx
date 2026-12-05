@@ -1,6 +1,6 @@
 "use client";
 import { toggleField, toggleSeniority } from "@/lib/profile-select";
-import { ALL_ENGINEERING, ALL_ENGINEERING_LABEL, FIELDS, MAX_FIELDS, SENIORITY, canUseAllEngineering } from "@/lib/taxonomy";
+import { ALL_ENGINEERING, ALL_ENGINEERING_LABEL, FIELDS, MAX_FIELDS, SENIORITY } from "@/lib/taxonomy";
 import { cn } from "@/lib/utils";
 
 export type Target = { seniority: string[]; fields: string[] };
@@ -22,7 +22,7 @@ function Chip({ on, disabled, onClick, children }: { on: boolean; disabled?: boo
   );
 }
 
-/** Seçim durumu üstte tutulur: Stajyer kalkınca "Tüm mühendislik" da kalkar. */
+/** Seçim durumu üstte tutulur. */
 export function SeniorityPicker({ value, onChange }: { value: Target; onChange: (t: Target) => void }) {
   return (
     <fieldset className="grid gap-3">
@@ -39,7 +39,6 @@ export function SeniorityPicker({ value, onChange }: { value: Target; onChange: 
 }
 
 export function FieldPicker({ value, onChange }: { value: Target; onChange: (t: Target) => void }) {
-  const canAll = canUseAllEngineering(value.seniority);
   const full = value.fields.length >= MAX_FIELDS && !value.fields.includes(ALL_ENGINEERING);
   return (
     <fieldset className="grid gap-3">
@@ -51,7 +50,7 @@ export function FieldPicker({ value, onChange }: { value: Target; onChange: (t: 
         {FIELDS.map((f) => {
           const on = value.fields.includes(f.id);
           return (
-            <Chip key={f.id} on={on} disabled={!on && full} onClick={() => onChange({ ...value, fields: toggleField(value.fields, value.seniority, f.id) })}>
+            <Chip key={f.id} on={on} disabled={!on && full} onClick={() => onChange({ ...value, fields: toggleField(value.fields, f.id) })}>
               {f.label}
             </Chip>
           );
@@ -59,11 +58,11 @@ export function FieldPicker({ value, onChange }: { value: Target; onChange: (t: 
       </div>
       <div className="grid gap-1">
         <div>
-          <Chip on={value.fields.includes(ALL_ENGINEERING)} disabled={!canAll} onClick={() => onChange({ ...value, fields: toggleField(value.fields, value.seniority, ALL_ENGINEERING) })}>
+          <Chip on={value.fields.includes(ALL_ENGINEERING)} onClick={() => onChange({ ...value, fields: toggleField(value.fields, ALL_ENGINEERING) })}>
             {ALL_ENGINEERING_LABEL}
           </Chip>
         </div>
-        <p className="text-sm text-fg-muted">{canAll ? "Seçersen diğer alanlar kalkar; tek genel CV hazırlanır." : "Yalnızca Stajyer seçiliyken seçilebilir."}</p>
+        <p className="text-sm text-fg-muted">Seçersen diğer alanlar kalkar; tek genel CV hazırlanır.</p>
       </div>
       <p className="text-sm text-fg-muted">Her alan için ayrı bir CV hazırlanır.</p>
     </fieldset>

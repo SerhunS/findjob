@@ -1,16 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canUseAllEngineering, FIELDS, SENIORITY, validateSearchProfile } from "./taxonomy";
+import { FIELDS, SENIORITY, validateSearchProfile } from "./taxonomy";
 
 test("liste sırası ve etiketleri", () => {
   assert.deepEqual(SENIORITY.map((s) => s.id), ["intern", "new_grad", "junior", "mid", "senior"]);
   assert.equal(FIELDS.length, 12);
-});
-
-test("all_engineering yalnızca staj ile", () => {
-  assert.equal(canUseAllEngineering(["intern"]), true);
-  assert.equal(canUseAllEngineering(["intern", "junior"]), true);
-  assert.equal(canUseAllEngineering(["junior"]), false);
 });
 
 test("geçerli profiller", () => {
@@ -28,6 +22,6 @@ test("geçersiz profiller", () => {
 });
 
 test("all_engineering kuralları", () => {
-  assert.equal(validateSearchProfile({ seniority: ["junior"], fields: ["all_engineering"] }).length, 1);
+  for (const sen of ["intern", "junior", "senior"]) assert.deepEqual(validateSearchProfile({ seniority: [sen], fields: ["all_engineering"] }), []);
   assert.equal(validateSearchProfile({ seniority: ["intern"], fields: ["all_engineering", "backend"] }).length, 1);
 });

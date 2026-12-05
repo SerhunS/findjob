@@ -97,6 +97,7 @@ test("Başvurdum (ilan sayfasındaki kutudan) ilanı Başvurduklarım sekmesine 
   await expect(card.getByRole("button", { name: "Başvurdum" })).toHaveCount(0);
   await page.goto("/ilanlar/job-01");
   await page.getByTestId("apply-box").getByRole("button", { name: "Başvurdum" }).click();
+  await expect.poll(async () => (await sql`select status from application`)[0]?.status).toBe("applied");
   await page.goto("/ilanlar?sekme=basvurulan");
   await expect(cards(page)).toHaveCount(1);
   await expect(cards(page).first()).toContainText("Başvuruldu");
