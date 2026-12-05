@@ -42,6 +42,28 @@ export function detectFields(title: string, description = ""): Field[] {
   return scored.length ? scored : ["backend", "fullstack"];
 }
 
-export function isTechJob(title: string, description = ""): boolean {
-  return detectFields(title, description).length > 0;
+// Teknik olmayan rol sözcükleri (satış, pazarlama, İK, finans, hukuk, müşteri başarısı...). "AI Transformation" gibi
+// terimler alan kuralına takıldığı için unvandaki bu sözcükler ilanı eler; açıkça teknik bir unvanla birlikteyse kalır.
+const NON_TECH_ROLE = new RegExp(
+  String.raw`\b(sales|account (executive|manager|director|representative|owner)|executive|marketing|brand|social media|copywriter|content (writer|creator|marketing)|public relations|go to market|gtm|human resources|hr|ik|insan kaynaklari|recruit\w*|talent|people (partner|operations)|financ\w*|finans\w*|accountant|accounting|muhasebe\w*|audit\w*|tax|payroll|bordro|legal|counsel|attorney|paralegal|hukuk\w*|compliance|customer success|business development|partnerships?|procurement|satin alma|satis\w*|pazarlama|musteri (temsilci\w*|iliskileri|hizmetleri)|office manager|administrative assistant|community manager)\b`,
+);
+const CLEAR_TECH = /\b(software (engineer|developer|architect)\w*|developer|programmer|programci|gelistirici|yazilim (muhendis\w*|uzman\w*)|back ?end|front ?end|full ?stack|devops|sre|qa|sdet|data (engineer|scientist)|machine learning (engineer|scientist|developer)|(security|test|platform|infrastructure) engineer)\b/;
+const ENGINEERISH = /(engineer|muhendis|architect|developer)/;
+
+export type TitleClass = "tech" | "non_tech" | "ambiguous";
+
+/** ambiguous: teknik olmayan sözcük + mühendis unvanı ("Sales Engineer, Data"); yapay zekâ varsa o karar verir, yoksa elenir. */
+export function classifyTitle(title: string, description = ""): TitleClass {
+  if (!detectFields(title, description).length) return "non_tech";
+  const t = clean(title);
+  if (!NON_TECH_ROLE.test(t) || CLEAR_TECH.test(t)) return "tech";
+  return ENGINEERISH.test(t) ? "ambiguous" : "non_tech";
 }
+
+export const isTechJob = (title: string, description = ""): boolean => classifyTitle(title, description) === "tech";
+
+/** Mühendislik unvanı (alanı belirsiz olabilir: "Makine Mühendisi"); satış/pazarlama/İK vb. sözcük taşıyan "Sales Engineer" sayılmaz. "Tüm mühendislik alanları" kullanıcıları için her seviyede tutulur. */
+export const isEngineeringJob = (title: string): boolean => {
+  const t = clean(title);
+  return ENGINEERISH.test(t) && (!NON_TECH_ROLE.test(t) || CLEAR_TECH.test(t));
+};

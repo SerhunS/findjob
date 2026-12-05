@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { db } from "@/db";
 import { application, job, vote } from "@/db/schema";
+import { ensureDescription } from "@/lib/job-detail";
 import { requireSession } from "@/lib/session";
 import { dateTR } from "@/lib/utils";
 
@@ -18,6 +19,7 @@ export const metadata: Metadata = { title: "İlan detayı" };
 export default async function IlanDetayPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { user } = await requireSession();
+  await ensureDescription(id);
   const [row] = await db.select().from(job).where(eq(job.id, id));
   if (!row) {
     return (
