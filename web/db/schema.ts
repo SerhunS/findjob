@@ -13,6 +13,7 @@ import {
   uniqueIndex,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
+import { APPLY_METHODS } from "../lib/verify-parse";
 import { FIELD_OR_ALL_IDS, JOB_SENIORITY_IDS, SENIORITY_IDS } from "../lib/taxonomy";
 
 // --- Better Auth tabloları -------------------------------------------------
@@ -193,6 +194,7 @@ export const company = pgTable("company", {
   country: text("country"),
   city: text("city"),
   source: text("source"),
+  verifiedAt: tz("verified_at"), // son tek tıkla doğrulama (24 saat önbellek)
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -237,6 +239,9 @@ export const job = pgTable(
     firstSeenAt: tz("first_seen_at").notNull().defaultNow(),
     lastSeenAt: tz("last_seen_at").notNull().defaultNow(),
     closedAt: tz("closed_at"),
+    verifiedAt: tz("verified_at"),
+    applyMethod: text("apply_method"), // email | ats | kariyer.net | linkedin | site
+    applyEmail: text("apply_email"),
   },
   (t) => [
     uniqueIndex("job_source_external_uq").on(t.source, t.externalId),
@@ -244,6 +249,7 @@ export const job = pgTable(
     index("job_last_seen_idx").on(t.lastSeenAt),
     index("job_fields_gin_idx").using("gin", t.fields),
     check("job_seniority_check", inList(t.seniority, JOB_SENIORITY_IDS)),
+    check("job_apply_method_check", sql`${t.applyMethod} is null or ${t.applyMethod} in (${sql.raw(q(APPLY_METHODS))})`),
   ],
 );
 
