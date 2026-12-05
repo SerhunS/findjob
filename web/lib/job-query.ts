@@ -91,13 +91,9 @@ export function jobConditions(f: JobFilters, now: Date): SQL[] {
   }
   // Seviyesi bilinmeyen ilan her zaman gösterilir (lib/seniority.matchesSeniority ile aynı kural).
   if (f.seniority.length) c.push(inArray(job.seniority, [...f.seniority, "unknown"]));
-  if (f.fields.length) {
-    const named = f.fields.filter((x) => x !== ALL_ENGINEERING);
-    const any: (SQL | undefined)[] = [];
-    if (named.length) any.push(sql`${job.fields} && array[${sql.join(named.map((x) => sql`${x}`), sql`, `)}]::text[]`);
-    // Tüm mühendislik: her staj ilanı (alanı boş olan mühendislik stajları dahil).
-    if (f.fields.includes(ALL_ENGINEERING)) any.push(eq(job.seniority, "intern"));
-    c.push(or(...any));
+  // "Tüm mühendislik" alan kısıtı koymaz; seviye filtresi yeter.
+  if (f.fields.length && !f.fields.includes(ALL_ENGINEERING)) {
+    c.push(sql`${job.fields} && array[${sql.join(f.fields.map((x) => sql`${x}`), sql`, `)}]::text[]`);
   }
   if (f.remote === "1") c.push(eq(job.remote, true));
   if (f.remote === "0") c.push(sql`${job.remote} is not true`);

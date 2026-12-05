@@ -1,5 +1,5 @@
 "use client";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Check, Pencil, Plus, Trash2 } from "lucide-react";
 import * as React from "react";
 import { deleteFact, saveFact } from "@/app/(app)/profil/actions";
 import { CvImport } from "@/components/profile/cv-import";
@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { FACT_KIND_LIST, FACT_SPECS, factSummary, factToForm, type FactKind } from "@/lib/facts";
+import { FACT_KIND_LIST, FACT_SPECS, completenessLine, factCounts, factSummary, factToForm, type FactKind } from "@/lib/facts";
 
 export type FactRow = { id: string; kind: FactKind; data: unknown };
 type Editing = { kind: FactKind; fact?: FactRow };
@@ -63,15 +63,32 @@ function FactForm({ editing, onDone }: { editing: Editing; onDone: () => void })
 /** Gerçekler: türe göre grupla, ekle / düzenle / sil. Hem başlangıçta hem /profil/gercekler'de. */
 export function FactsEditor({ facts, cv }: { facts: FactRow[]; cv?: { aiAvailable: boolean } }) {
   const [editing, setEditing] = React.useState<Editing | null>(null);
+  const counts = factCounts(facts.map((f) => f.kind));
   return (
     <div className="grid gap-6">
       {cv && <CvImport aiAvailable={cv.aiAvailable} defaultOpen={facts.length === 0} />}
+      <p data-testid="tamamlanma" className="caption-mono tabular text-fg-muted">{completenessLine(facts.map((f) => f.kind))}</p>
       <div role="group" aria-label="Yeni gerçek ekle" className="flex flex-wrap gap-2">
-        {FACT_KIND_LIST.map((k) => (
-          <Button key={k.kind} type="button" variant="outline" size="sm" onClick={() => setEditing({ kind: k.kind })}>
-            <Plus aria-hidden="true" />{k.add}
-          </Button>
-        ))}
+        {FACT_KIND_LIST.map((k) => {
+          const n = counts[k.kind];
+          // Özet tek kayıttır: doluysa düzenlenir.
+          const summary = k.kind === "summary" ? facts.find((f) => f.kind === "summary") : undefined;
+          return (
+            <Button
+              key={k.kind}
+              type="button"
+              variant="outline"
+              size="sm"
+              data-filled={n > 0}
+              aria-label={summary ? "Özeti düzenle" : n ? `${k.add} (${n} kayıtlı)` : k.add}
+              className={n ? "border-primary bg-surface-2 font-semibold" : undefined}
+              onClick={() => setEditing(summary ? { kind: "summary", fact: summary } : { kind: k.kind })}
+            >
+              {n ? <Check aria-hidden="true" /> : <Plus aria-hidden="true" />}
+              {summary ? "Özeti düzenle" : n ? `${k.label} (${n})` : k.add}
+            </Button>
+          );
+        })}
       </div>
       {editing && <FactForm key={editing.fact?.id ?? editing.kind} editing={editing} onDone={() => setEditing(null)} />}
       {facts.length === 0 && !editing && <p className="border border-dashed border-line-strong p-4 text-sm text-fg-muted">Henüz bir şey eklemedin. CV ve mailler yalnızca buraya yazdıklarından üretilir.</p>}

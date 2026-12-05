@@ -13,10 +13,18 @@ function inviteCodeOf(ctx: { body?: unknown }): string | undefined {
   return typeof b?.inviteCode === "string" && b.inviteCode.length > 0 ? b.inviteCode : undefined;
 }
 
+// Vercel dağıtım adresleri (https://findjob-<hash>-beyser.vercel.app) ana alan adıyla aynı uygulamadır; "Invalid origin" vermesin.
+const trustedOrigins = [
+  "https://findjob-*-beyser.vercel.app",
+  "https://findjob-beyser.vercel.app",
+  ...[process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL].filter(Boolean).map((h) => `https://${h}`),
+];
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg", schema }),
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL: process.env.BETTER_AUTH_URL,
+  trustedOrigins,
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: false, // e-posta gönderimi yok

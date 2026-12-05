@@ -93,7 +93,7 @@ test("Türkçe CV: bölümler ve tarihler", () => {
   assert.equal(ex.length, 2);
   assert.deepEqual(ex[0], { company: "Örnek Yazılım A.Ş.", title: "Teknik Destek Uzmanı", start: "2024-06", end: "2024-09", bullets: ["Müşteri taleplerini CRM üzerinden çözdü", "Sipariş sistemi hatalarını inceledi"] });
   assert.deepEqual(ex[1], { company: "Deneme Teknoloji", title: "Stajyer", start: "2023-06", end: "2023-08", bullets: ["Test senaryoları yazdı"] });
-  assert.deepEqual(of(d, "education"), [{ school: "Örnek Üniversitesi", degree: "Bilgisayar Mühendisliği, Lisans", start: "2020-01", end: "", note: "GANO: 3,10/4,00" }]);
+  assert.deepEqual(of(d, "education"), [{ school: "Örnek Üniversitesi", degree: "Bilgisayar Mühendisliği, Lisans", start: "2020-01", end: "", gpa: "3,10/4,00", note: "" }]);
   const pr = of(d, "project")[0];
   assert.equal(pr.name, "Sipariş Takip");
   assert.equal(pr.url, "https://github.com/ayseornek/siparis");

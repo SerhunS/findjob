@@ -36,11 +36,6 @@ export const ALL_ENGINEERING_LABEL = "Tüm mühendislik alanları";
 
 export const MAX_FIELDS = 5;
 
-// "Tüm mühendislik alanları" yalnızca staj arayanlara açık.
-export function canUseAllEngineering(seniority: string[]): boolean {
-  return seniority.includes("intern");
-}
-
 export function validateSearchProfile(p: { seniority: string[]; fields: string[] }): string[] {
   const errors: string[] = [];
   const { seniority, fields } = p;
@@ -50,7 +45,6 @@ export function validateSearchProfile(p: { seniority: string[]; fields: string[]
   else if (fields.length > MAX_FIELDS) errors.push(`En fazla ${MAX_FIELDS} alan seçebilirsiniz.`);
   if (fields.some((f) => !(FIELD_OR_ALL_IDS as readonly string[]).includes(f))) errors.push("Geçersiz alan.");
   if (fields.includes(ALL_ENGINEERING)) {
-    if (!canUseAllEngineering(seniority)) errors.push("“Tüm mühendislik alanları” yalnızca staj arayanlar için seçilebilir.");
     if (fields.length > 1) errors.push("“Tüm mühendislik alanları” seçiliyken başka alan seçilemez.");
   }
   return errors;
