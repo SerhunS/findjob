@@ -10,14 +10,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { db } from "@/db";
 import { application, job, vote } from "@/db/schema";
-import { requireSession } from "@/lib/session";
+import { VerifyPanel } from "@/components/verify/verify-panel";
+import { isAdmin, requireSession } from "@/lib/session";
 import { dateTR } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "İlan detayı" };
 
 export default async function IlanDetayPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { user } = await requireSession();
+  const session = await requireSession();
+  const { user } = session;
   const [row] = await db.select().from(job).where(eq(job.id, id));
   if (!row) {
     return (
@@ -87,6 +89,7 @@ export default async function IlanDetayPage({ params }: { params: Promise<{ id: 
           <h2 id="aciklama" className="caption-mono text-fg-muted">Açıklama</h2>
           {row.description ? <p className="max-w-prose whitespace-pre-line break-words text-sm leading-relaxed">{row.description}</p> : <p className="text-sm text-fg-muted">Bu ilanın açıklaması yok; ayrıntı için özgün ilana bak.</p>}
         </section>
+        <VerifyPanel type="job" id={row.id} companyId={row.companyId} userId={user.id} admin={isAdmin(session)} verifiedAt={row.verifiedAt} job={row} />
       </div>
     </>
   );
