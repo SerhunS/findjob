@@ -3,11 +3,13 @@ import {
   bigint,
   boolean,
   check,
+  customType,
   date,
   index,
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -328,6 +330,44 @@ export const collectRun = pgTable(
   (t) => [check("collect_run_trigger_check", inList(t.trigger, COLLECT_TRIGGERS))],
 );
 
+// Kullanıcının belgeleri: ilana özel üretilen CV (PDF/Word), mail metni ve yüklediği CV dosyası.
+// İlan/firma silinirse belge kalır (set null); kullanıcı silinirse belgeleri de gider.
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+export const DOCUMENT_KINDS = ["cv_pdf", "cv_docx", "mail", "uploaded_cv"] as const;
+export const document = pgTable(
+  "document",
+  {
+    id: text("id").primaryKey(),
+    userId: userFk(),
+    jobId: text("job_id").references(() => job.id, { onDelete: "set null" }),
+    companyId: text("company_id").references(() => company.id, { onDelete: "set null" }),
+    kind: text("kind").notNull(),
+    field: text("field"),
+    filename: text("filename").notNull(),
+    mime: text("mime").notNull(),
+    bytes: bytea("bytes"), // mail için null
+    body: text("body"), // yalnızca mail
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("document_user_idx").on(t.userId),
+    index("document_job_idx").on(t.jobId),
+    check("document_kind_check", inList(t.kind, DOCUMENT_KINDS)),
+  ],
+);
+
+// "İlgileniyorum": kullanıcıya özel yıldız. Oylardan ayrı: oylar ortak havuz anlamı taşır.
+export const interest = pgTable(
+  "interest",
+  {
+    userId: userFk(),
+    targetType: text("target_type").notNull(),
+    targetId: text("target_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.targetType, t.targetId] }), check("interest_target_type_check", inList(t.targetType, ["job", "company"]))],
+);
+
 export type User = typeof user.$inferSelect;
 export type Invite = typeof invites.$inferSelect;
 export type Profile = typeof profile.$inferSelect;
@@ -339,3 +379,4 @@ export type Job = typeof job.$inferSelect;
 export type Vote = typeof vote.$inferSelect;
 export type Application = typeof application.$inferSelect;
 export type ScanRequest = typeof scanRequest.$inferSelect;
+export type Document = typeof document.$inferSelect;

@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/page-header";
 import { SubTabs } from "@/components/sub-tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { interestedIds } from "@/lib/interest";
 import { DAY_OPTIONS, getProfileDefaults, jobHref, jobSources, parseJobParams, searchJobs, type JobFilters } from "@/lib/job-query";
 import { requireSession } from "@/lib/session";
 import { ALL_ENGINEERING, ALL_ENGINEERING_LABEL, FIELDS, SENIORITY, UNKNOWN_SENIORITY_LABEL } from "@/lib/taxonomy";
@@ -16,17 +17,15 @@ export const metadata: Metadata = { title: "İlanlar" };
 const TABS = [
   { key: "yeni", label: "Yeni" },
   { key: "tumu", label: "Tümü" },
-  { key: "paket", label: "Paket hazır" },
-  { key: "basvurulan", label: "Başvurulan" },
-  { key: "gizlenen", label: "Gizlenen" },
+  { key: "basvurulan", label: "Başvurduklarım" },
+  { key: "gizlenen", label: "İlgilenmediklerim" },
 ];
 
 const EMPTY: Record<string, string> = {
   yeni: "Yeni ilan kalmadı. Hepsine baktın.",
   tumu: "Bu süzgeçlerle ilan bulunamadı.",
-  paket: "Paketi hazır ilan yok.",
   basvurulan: "Başvurduğun ilan yok.",
-  gizlenen: "Gizlediğin ilan yok.",
+  gizlenen: "İlgilenmediğin ilan yok.",
 };
 
 const selectCls = "h-11 w-full rounded-sm border border-control bg-surface px-3 text-base text-fg";
@@ -49,6 +48,7 @@ export default async function IlanlarPage({ searchParams }: { searchParams: Prom
   const defaults = await getProfileDefaults(user.id);
   const f = parseJobParams(sp, defaults);
   const [{ rows, total, pages }, sources] = await Promise.all([searchJobs(f, user.id), jobSources()]);
+  const starred = await interestedIds(user.id, "job", rows.map((r) => r.job.id));
   const active = chips(f);
   const checks = (name: string, items: { id: string; label: string }[], on: string[]) =>
     items.map((i) => (
@@ -148,7 +148,7 @@ export default async function IlanlarPage({ searchParams }: { searchParams: Prom
         ) : (
           <ul className="grid gap-3">
             {rows.map((r) => (
-              <JobCard key={r.job.id} job={r.job} myVote={r.myVote} myApp={r.myApp} />
+              <JobCard key={r.job.id} job={r.job} myVote={r.myVote} myApp={r.myApp} interested={starred.has(r.job.id)} />
             ))}
           </ul>
         )}

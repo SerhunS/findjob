@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import { SearchX } from "lucide-react";
 import { and, eq } from "drizzle-orm";
 import Link from "next/link";
-import { hideJob, markApplied, unhideJob } from "../actions";
+import { hideJob, unhideJob } from "../actions";
 import { EmptyState } from "@/components/empty-state";
+import { ApplyBox, MailPreview } from "@/components/apply-docs";
+import { GenerateDocsButton } from "@/components/generate-docs-button";
+import { InterestButton } from "@/components/interest-button";
 import { APP_STATUS_LABEL, ExternalLinkText, fieldLabel, seniorityLabel } from "@/components/job-card";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +14,8 @@ import { Button } from "@/components/ui/button";
 import { db } from "@/db";
 import { application, job, vote } from "@/db/schema";
 import { VerifyPanel } from "@/components/verify/verify-panel";
+import { docsByJob, emailsByCompany } from "@/lib/documents";
+import { interestedIds } from "@/lib/interest";
 import { isAdmin, requireSession } from "@/lib/session";
 import { dateTR } from "@/lib/utils";
 
@@ -33,10 +38,14 @@ export default async function IlanDetayPage({ params }: { params: Promise<{ id: 
       </>
     );
   }
-  const [[v], [a]] = await Promise.all([
+  const [[v], [a], docMap, emailMap, star] = await Promise.all([
     db.select({ value: vote.value }).from(vote).where(and(eq(vote.userId, user.id), eq(vote.targetType, "job"), eq(vote.targetId, id))),
     db.select({ status: application.status }).from(application).where(and(eq(application.userId, user.id), eq(application.jobId, id))),
+    docsByJob(user.id, [id]),
+    emailsByCompany(row.companyId ? [row.companyId] : []),
+    interestedIds(user.id, "job", [id]),
   ]);
+  const docs = docMap.get(id) ?? [];
   const hidden = v?.value === "not_for_me";
   const when = row.postedAt ?? row.firstSeenAt;
   return (
@@ -56,11 +65,7 @@ export default async function IlanDetayPage({ params }: { params: Promise<{ id: 
           <Button asChild>
             <a href={/^https?:\/\//i.test(row.url) ? row.url : undefined} target="_blank" rel="noopener noreferrer">İlana git (yeni sekme)</a>
           </Button>
-          {!a && (
-            <form action={markApplied.bind(null, row.id)}>
-              <Button type="submit" variant="outline">Başvurdum</Button>
-            </form>
-          )}
+          <InterestButton type="job" id={row.id} on={star.has(id)} size="default" />
           {!a && !hidden && (
             <form action={hideJob.bind(null, row.id)}>
               <Button type="submit" variant="outline">Bana uygun değil</Button>
@@ -71,8 +76,14 @@ export default async function IlanDetayPage({ params }: { params: Promise<{ id: 
               <Button type="submit" variant="outline">Gizlemeyi geri al</Button>
             </form>
           )}
-          <Link href={`/ilanlar/${encodeURIComponent(row.id)}/paket`} className="text-sm underline underline-offset-4">Paket</Link>
         </div>
+        <section id="belgeler" aria-labelledby="belgeler-b" className="grid scroll-mt-20 gap-3">
+          <h2 id="belgeler-b" className="caption-mono text-fg-muted">Başvuru belgeleri</h2>
+          {docs.length === 0 && <p className="text-sm text-fg-muted">CV (PDF ve Word) ve kısa bir başvuru maili, yalnızca profilindeki gerçeklerden hazırlanır.</p>}
+          <MailPreview docs={docs} />
+          <div><GenerateDocsButton jobId={row.id} again={docs.length > 0} /></div>
+          <ApplyBox job={row} emails={row.companyId ? (emailMap.get(row.companyId) ?? []) : []} docs={docs} status={a?.status ?? null} />
+        </section>
         <dl className="grid gap-1 text-sm text-fg-muted">
           <div className="flex gap-2">
             <dt>Kaynak:</dt>

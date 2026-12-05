@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { and } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { jobConditions, jobHref, likePattern, parseJobParams } from "./job-query";
+import { jobConditions, jobHref, jobOrder, likePattern, parseJobParams } from "./job-query";
 
 const profile = { seniority: ["intern"], fields: ["all_engineering"], remoteOk: false };
 const now = new Date("2026-12-05T12:00:00Z");
@@ -60,4 +60,11 @@ test("sekmeler: yeni oy/başvuru olmayanları, gizlenen yalnızca not_for_me'yi 
   assert.ok(render(parseJobParams({ f: "1" }, null)).sql.includes('"vote"."id" is null'));
   assert.ok(render(parseJobParams({ f: "1", sekme: "gizlenen" }, null)).params.includes("not_for_me"));
   assert.ok(!render(parseJobParams({ f: "1", sekme: "basvurulan" }, null)).sql.includes("closed_at"));
+});
+
+test("kaldırılan 'paket' sekmesi Yeni'ye düşer; sıralama sekmeye göre", () => {
+  assert.equal(parseJobParams({ sekme: "paket" }, null).tab, "yeni");
+  assert.equal(jobOrder("basvurulan").length, 1);
+  assert.equal(jobOrder("gizlenen").length, 1);
+  assert.equal(jobOrder("tumu").length, 2);
 });

@@ -43,6 +43,13 @@
       "when": 1796495295415,
       "tag": "0005_g2_verify",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796507016704,
+      "tag": "0006_even_shiver_man",
+      "breakpoints": true
     }
   ]
 }

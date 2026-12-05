@@ -72,7 +72,8 @@ test("Bana uygun değil yalnızca o kullanıcı için gizler; Gizlenen sekmesind
   const target = a.getByTestId("job-card").filter({ hasText: "Backend Developer" }).first();
   await expect(target).toBeVisible();
   const name = await target.locator("h3").innerText();
-  await target.getByRole("button", { name: "Bana uygun değil" }).click();
+  await target.getByRole("button", { name: "Diğer işlemler" }).click();
+  await a.getByRole("menuitem", { name: "Bana uygun değil" }).click();
   await expect(a.getByTestId("job-card").filter({ has: a.locator("h3", { hasText: new RegExp(`^${name}$`) }) })).toHaveCount(0);
 
   await a.goto("/ilanlar?sekme=gizlenen");
@@ -88,12 +89,13 @@ test("Bana uygun değil yalnızca o kullanıcı için gizler; Gizlenen sekmesind
   await expect(a.getByTestId("job-card")).toHaveCount(0);
 });
 
-test("Başvurdum ilanı Başvurulan sekmesine taşır", async ({ page }) => {
+test("Başvurdum (ilan sayfasındaki kutudan) ilanı Başvurduklarım sekmesine taşır; kartta Başvurdum düğmesi yok", async ({ page }) => {
   await member("c@test.local", ["junior"], ["backend"]);
   await as(page, "c@test.local");
   const card = page.getByTestId("job-card").filter({ has: page.locator("h3", { hasText: /^Backend Developer$/ }) });
-  await card.getByRole("button", { name: "Başvurdum" }).click();
-  await expect(card).toHaveCount(0); // Yeni sekmesinden çıkar
+  await expect(card.getByRole("button", { name: "Başvurdum" })).toHaveCount(0);
+  await page.goto("/ilanlar/job-01");
+  await page.getByTestId("apply-box").getByRole("button", { name: "Başvurdum" }).click();
   await page.goto("/ilanlar?sekme=basvurulan");
   await expect(cards(page)).toHaveCount(1);
   await expect(cards(page).first()).toContainText("Başvuruldu");
@@ -128,7 +130,7 @@ test("firma araması: ad, ülke/şehir, ilan sayısı ve hedef sekmesi", async (
   await page.goto("/firmalar?yer=almanya");
   await expect(page.getByTestId("company-card")).toHaveCount(1);
   await expect(page.getByTestId("company-card")).toContainText("Delta Bilişim");
-  await page.goto("/firmalar?sekme=hedef");
-  await expect(page.getByTestId("company-card")).toHaveCount(1);
-  await expect(page.getByTestId("company-card")).toContainText("Boş Havuz");
+  await page.goto("/firmalar?sekme=tumu");
+  await expect(page.getByTestId("company-card")).toHaveCount(8);
+  await expect(page.getByTestId("company-card").filter({ hasText: "Boş Havuz" })).toContainText("0 açık ilan");
 });

@@ -3,7 +3,8 @@ import { db } from "../db";
 import { application, job, profile, vote } from "../db/schema";
 import { ALL_ENGINEERING, FIELD_OR_ALL_IDS, JOB_SENIORITY_IDS } from "./taxonomy";
 
-export const JOB_TABS = ["yeni", "tumu", "paket", "basvurulan", "gizlenen"] as const;
+// "gizlenen" anahtarı eski bağlantılar için kalır; arayüzde "İlgilenmediklerim".
+export const JOB_TABS = ["yeni", "tumu", "basvurulan", "gizlenen"] as const;
 export type JobTab = (typeof JOB_TABS)[number];
 export const PAGE_SIZE = 30;
 export const NEW_DAYS = 3;
@@ -81,7 +82,6 @@ export function jobConditions(f: JobFilters, now: Date): SQL[] {
   if (f.tab !== "basvurulan") c.push(isNull(job.closedAt));
   if (f.tab === "yeni") c.push(gte(job.firstSeenAt, new Date(now.getTime() - NEW_DAYS * day)), isNull(vote.id), isNull(application.id));
   if (f.tab === "tumu") c.push(or(isNull(vote.id), sql`${vote.value} <> 'not_for_me'`));
-  if (f.tab === "paket") c.push(eq(application.status, "prepared"));
   if (f.tab === "basvurulan") c.push(inArray(application.status, ["applied", "interview", "rejected", "offer"]));
   if (f.tab === "gizlenen") c.push(hidden);
 
@@ -116,6 +116,14 @@ export async function getProfileDefaults(userId: string): Promise<ProfileDefault
   return p ?? null;
 }
 
+/** Başvurduklarım başvuru tarihine, İlgilenmediklerim oy tarihine göre; diğerleri ilan tarihine göre. */
+export const jobOrder = (tab: JobTab) =>
+  tab === "basvurulan"
+    ? [desc(application.updatedAt)]
+    : tab === "gizlenen"
+      ? [desc(vote.updatedAt)]
+      : [desc(sql`coalesce(${job.postedAt}, ${job.firstSeenAt})`), desc(job.firstSeenAt)];
+
 // shortcut: sayfalama OFFSET ile; on binlerce ilanda keyset'e geçilmeli.
 export async function searchJobs(f: JobFilters, me: string, now = new Date()) {
   const where = and(...jobConditions(f, now));
@@ -133,7 +141,7 @@ export async function searchJobs(f: JobFilters, me: string, now = new Date()) {
     .leftJoin(vote, and(eq(vote.targetType, "job"), eq(vote.targetId, job.id), eq(vote.userId, me)))
     .leftJoin(application, and(eq(application.jobId, job.id), eq(application.userId, me)))
     .where(where)
-    .orderBy(desc(sql`coalesce(${job.postedAt}, ${job.firstSeenAt})`), desc(job.firstSeenAt))
+    .orderBy(...jobOrder(f.tab))
     .limit(PAGE_SIZE)
     .offset((f.page - 1) * PAGE_SIZE);
   return { rows, total, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };

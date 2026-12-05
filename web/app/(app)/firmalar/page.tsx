@@ -11,23 +11,26 @@ import { Input } from "@/components/ui/input";
 import { db } from "@/db";
 import { company, job } from "@/db/schema";
 import { voteCounts } from "@/components/verify/verify-panel";
+import { InterestButton } from "@/components/interest-button";
+import { interestedIds } from "@/lib/interest";
 import { likePattern, PAGE_SIZE } from "@/lib/job-query";
+import { requireSession } from "@/lib/session";
 import { voteStatus, VOTE_STATUS_LABEL, type VoteStatus } from "@/lib/verify-parse";
 
 export const metadata: Metadata = { title: "Firmalar" };
 
-// shortcut: "Hedef firmalar" = açık ilanı olmayan havuz firmaları; kullanıcıya özel hedef listesi F3'te gelecek.
 const BADGE: Record<VoteStatus, "ok" | "warn" | "muted"> = { verified: "ok", disputed: "warn", unverified: "muted" };
 const SHOWN_JOBS = 3;
 
 const TABS = [
   { key: "ilanli", label: "İlanı olanlar" },
-  { key: "hedef", label: "Hedef firmalar" },
+  { key: "tumu", label: "Tümü" },
 ];
 
 type SP = { sekme?: string; q?: string; yer?: string; sayfa?: string };
 
 export default async function FirmalarPage({ searchParams }: { searchParams: Promise<SP> }) {
+  const { user } = await requireSession();
   const sp = await searchParams;
   const active = TABS.some((t) => t.key === sp.sekme) ? sp.sekme! : "ilanli";
   const q = (sp.q ?? "").trim().slice(0, 100);
@@ -45,7 +48,7 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
     .leftJoin(job, and(eq(job.companyId, company.id), isNull(job.closedAt)))
     .where(where)
     .groupBy(company.id)
-    .having(active === "ilanli" ? sql`count(${job.id}) > 0` : sql`count(${job.id}) = 0`)
+    .having(active === "ilanli" ? sql`count(${job.id}) > 0` : undefined)
     .as("g");
   const [{ total }] = await db.select({ total: sql<number>`count(*)::int` }).from(grouped);
   const rows = await db
@@ -63,6 +66,7 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
       : Promise.resolve([]),
   ]);
   const jobsBy = Map.groupBy(jobRows, (j) => j.companyId!);
+  const starred = await interestedIds(user.id, "company", rows.map((r) => r.id));
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const status = (id: string) => voteStatus(counts.get(id)?.ok ?? 0, counts.get(id)?.wrong ?? 0);
   const href = (p: number) => {
@@ -92,7 +96,7 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
           <Button type="submit">Ara</Button>
         </form>
         {rows.length === 0 ? (
-          <EmptyState icon={<Building2 />} title={q || yer ? "Aramana uyan firma yok." : active === "ilanli" ? "Bu sekmede firma yok." : "Hedef firma yok."}>
+          <EmptyState icon={<Building2 />} title={q || yer ? "Aramana uyan firma yok." : "Bu sekmede firma yok."}>
             {q || yer ? <Link href="/firmalar" className="underline underline-offset-4">Aramayı temizle</Link> : "Firma havuzu henüz dolmadı; ilk tarama sonrası görünür."}
           </EmptyState>
         ) : (
@@ -110,6 +114,10 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
                     <Badge variant={BADGE[status(c.id)]} data-testid="firma-dogrulama">{VOTE_STATUS_LABEL[status(c.id)]}</Badge>
                     <Badge variant={c.n > 0 ? "default" : "muted"}>{c.n} açık ilan</Badge>
                   </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant={c.n > 0 ? "default" : "muted"}>{c.n} açık ilan</Badge>
+                  <InterestButton type="company" id={c.id} on={starred.has(c.id)} />
                 </div>
                 {(jobsBy.get(c.id) ?? []).length > 0 && (
                   <ul className="grid gap-0.5 border-t border-line pt-2 text-sm" aria-label={`${c.name} açık ilanları`}>

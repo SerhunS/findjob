@@ -84,7 +84,7 @@ export function CvImport({ aiAvailable, defaultOpen }: { aiAvailable: boolean; d
         {done && <p role="status" className="border-l-2 border-accent pl-3 text-sm">{done}</p>}
         {!res && (
           <form onSubmit={extract} className="grid gap-4" aria-label="Özgeçmişten doldur">
-            <p className="text-sm text-fg-muted">PDF veya Word (.docx) yükle ya da metni yapıştır. Dosyan saklanmaz, yalnızca okunur. Hiçbir şey sen onaylamadan kaydedilmez.</p>
+            <p className="text-sm text-fg-muted">PDF veya Word (.docx) yükle ya da metni yapıştır. Dosyan Profil, Belgeler sekmesinde saklanır, istediğin zaman silebilirsin. Hiçbir şey sen onaylamadan kaydedilmez.</p>
             <div className="grid gap-1.5">
               <Label htmlFor="cv-file">Özgeçmiş dosyası (PDF veya .docx, en çok 5 MB)</Label>
               <input id="cv-file" name="file" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="block w-full max-w-md text-sm file:mr-3 file:h-9 file:rounded-sm file:border file:border-control file:bg-transparent file:px-3 file:text-fg" />
