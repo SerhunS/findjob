@@ -10,6 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/db";
 import { fact } from "@/db/schema";
 import { finishOnboarding } from "@/app/(app)/profil/actions";
+import { aiAvailable } from "@/lib/cv-ai";
 import { isOnboarded, getProfile } from "@/lib/profile";
 import { requireSession } from "@/lib/session";
 import { PAGES, STEPS, pageAllowed, resumePage, type Page } from "@/lib/steps";
@@ -46,7 +47,7 @@ export default async function AdimPage({ params }: { params: Promise<{ adim: str
       <StepProgress n={n} />
       <h1 className="h1-display">Gerçeklerin</h1>
       <p className="border-l-2 border-accent pl-3 text-sm text-fg-muted">Burada yazdıkların <strong className="text-fg">gerçeklerin</strong> olur. CV ve mailler yalnızca bunlardan üretilir. Şimdi boş geçip sonra da ekleyebilirsin.</p>
-      <FactsEditor facts={facts as never} />
+      <FactsEditor facts={facts as never} cv={{ aiAvailable: aiAvailable() }} />
       <WizardBar>
         <Link href="/baslangic/tercihler" className={buttonVariants({ variant: "outline", size: "lg" })}>Geri</Link>
         <form action={finishOnboarding}><ArrowSubmit pendingText="Bitiriliyor…">Bitir ve ilanlara geç</ArrowSubmit></form>

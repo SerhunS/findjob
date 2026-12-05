@@ -6,7 +6,10 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { fact, profile, user } from "@/db/schema";
 import { USER_LOCK_KEY } from "@/lib/constants";
-import { FACT_SPECS, isFactKind, parseFact } from "@/lib/facts";
+import { aiAvailable, extractWithAi } from "@/lib/cv-ai";
+import { extractCvRules, factKey, MAX_TEXT, type Draft } from "@/lib/cv-extract";
+import { fileToText, MAX_FILE_BYTES, sniff } from "@/lib/cv-file";
+import { FACT_SPECS, isFactKind, parseFact, type FactKind } from "@/lib/facts";
 import { getProfile, isOnboarded, markCvFactsChanged } from "@/lib/profile";
 import { cleanTags } from "@/lib/profile-select";
 import { requireSession } from "@/lib/session";
@@ -92,6 +95,79 @@ export async function deleteFact(fd: FormData) {
   await db.delete(fact).where(and(eq(fact.id, String(fd.get("id") ?? "")), eq(fact.userId, u.id)));
   await markCvFactsChanged(u.id);
   revalidatePath("/", "layout");
+}
+
+export type ExtractResult = { error: string } | { drafts: Draft[]; source: "rules" | "ai"; aiFailed: boolean; skipped: number };
+
+/** Özgeçmişten (PDF/docx/metin) gerçek TASLAKLARI ayıklar. Dosya saklanmaz; hiçbir şey kaydedilmez. */
+export async function extractCv(fd: FormData): Promise<ExtractResult> {
+  const { user: u } = await requireSession();
+  let text = String(fd.get("text") ?? "");
+  const file = fd.get("file");
+  if (file instanceof File && file.size > 0) {
+    if (file.size > MAX_FILE_BYTES) return { error: "Dosya en fazla 5 MB olabilir." };
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const type = sniff(buf);
+    if (!type) return { error: "Yalnızca PDF veya Word (.docx) dosyası yükleyebilirsin." };
+    try {
+      text = await fileToText(buf, type);
+    } catch {
+      return { error: "Dosya okunamadı. Metni kopyalayıp yapıştırmayı dene." };
+    }
+    if (!text.trim()) return { error: "Dosyada okunabilir metin yok (taranmış görsel olabilir). Metni yapıştırmayı dene." };
+  }
+  text = text.replace(/\r\n?/g, "\n").trim();
+  if (!text) return { error: "Bir dosya seç ya da özgeçmiş metnini yapıştır." };
+  if (text.length > MAX_TEXT) return { error: `Metin en fazla ${MAX_TEXT.toLocaleString("tr-TR")} karakter olabilir.` };
+
+  // Yapay zekâ yalnızca sunucuda ayar varsa ve kullanıcı onay verdiyse; her hatada kurallara düşülür.
+  const useAi = aiAvailable() && fd.has("ai");
+  if (aiAvailable()) await db.update(profile).set({ aiConsent: useAi }).where(eq(profile.userId, u.id));
+  const ai = useAi ? await extractWithAi(text) : null;
+  const all = ai ?? extractCvRules(text);
+
+  const existing = await db.select({ kind: fact.kind, data: fact.data }).from(fact).where(eq(fact.userId, u.id));
+  const have = new Set(existing.map((f) => factKey(f.kind as FactKind, f.data)));
+  const drafts = all.filter((d) => !have.has(factKey(d.kind, d.data)));
+  if (!drafts.length) return { error: all.length ? "Bulunan her şey zaten gerçeklerinde var." : "Bu metinden bir şey ayıklanamadı. Başlıkları (Deneyim, Eğitim, Yetenekler…) içeren tam metni yapıştırmayı dene." };
+  return { drafts, source: ai ? "ai" : "rules", aiFailed: useAi && !ai, skipped: all.length - drafts.length };
+}
+
+export type AddResult = { error: string } | { added: number; skipped: number };
+
+/** Önizlemede seçilen taslakları kaydeder. İstemciye güvenilmez: her öğe parseFact'ten geçer, kopyalar atlanır. */
+export async function addDraftFacts(json: string): Promise<AddResult> {
+  const { user: u } = await requireSession();
+  let items: unknown;
+  try {
+    items = JSON.parse(json);
+  } catch {
+    return { error: "Geçersiz istek." };
+  }
+  if (!Array.isArray(items) || !items.length || items.length > MAX_FACTS) return { error: "Eklenecek bir şey seçilmedi." };
+  const rows: { kind: FactKind; data: Record<string, string | string[]> }[] = [];
+  for (const it of items) {
+    const kind = it?.kind;
+    if (!isFactKind(kind) || !it.values || typeof it.values !== "object") return { error: "Geçersiz istek." };
+    const raw: Record<string, string> = {};
+    for (const s of FACT_SPECS[kind]) raw[s.key] = typeof it.values[s.key] === "string" ? it.values[s.key] : "";
+    const p = parseFact(kind, raw);
+    if ("error" in p) return { error: p.error };
+    rows.push({ kind, data: p.data });
+  }
+  const existing = await db.select({ kind: fact.kind, data: fact.data }).from(fact).where(eq(fact.userId, u.id));
+  const seen = new Set(existing.map((f) => factKey(f.kind as FactKind, f.data)));
+  const fresh = rows.filter((r) => {
+    const k = factKey(r.kind, r.data);
+    return !seen.has(k) && seen.add(k);
+  });
+  if (existing.length + fresh.length > MAX_FACTS) return { error: `En fazla ${MAX_FACTS} kayıt eklenebilir.` };
+  if (fresh.length) {
+    await db.insert(fact).values(fresh.map((r) => ({ id: randomUUID(), userId: u.id, kind: r.kind, data: r.data })));
+    await markCvFactsChanged(u.id);
+    revalidatePath("/", "layout");
+  }
+  return { added: fresh.length, skipped: rows.length - fresh.length };
 }
 
 /** Hesabı siler: kullanıcı satırı silinince profil, gerçekler, CV, oturum cascade gider; oylar anonim kalır. */
