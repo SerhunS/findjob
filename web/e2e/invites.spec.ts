@@ -100,8 +100,8 @@ test.describe("davetle kayıt (sunucu tarafı)", () => {
     await expect(page.locator("#ana-icerik [role=alert]")).toContainText("aydınlatma metnini");
     await page.locator("#kvkk").click();
     await page.getByRole("button", { name: "Hesap oluştur" }).click();
-    await page.waitForURL("**/baslangic/kimlik");
-    await expect(page.getByText("Adım 1/8")).toBeVisible();
+    await page.waitForURL("**/baslangic/hedef");
+    await expect(page.getByText("Adım 1/5")).toBeVisible();
   });
 });
 
@@ -132,7 +132,7 @@ test.describe("giriş, çıkış ve korumalı rotalar", () => {
   });
 
   test("korunan rotalar girişsiz /giris'e yönlendirilir", async ({ request }) => {
-    for (const p of ["/ilanlar", "/firmalar", "/dogrulama", "/temas", "/takip", "/profil/arama", "/baslangic/kimlik", "/admin/davetler", "/ilanlar/1/paket"]) {
+    for (const p of ["/ilanlar", "/firmalar", "/dogrulama", "/temas", "/takip", "/profil/arama", "/baslangic", "/admin/davetler", "/ilanlar/1/paket"]) {
       const res = await request.get(p, { maxRedirects: 0 });
       expect(res.status(), p).toBe(307);
       expect(res.headers().location, p).toContain("/giris?sonra=");
@@ -194,7 +194,7 @@ test.describe("admin davetler ve 5 kullanıcı sınırı", () => {
     await page.getByRole("button", { name: "Daveti iptal et" }).click();
     await expect(page.getByRole("row", { name: /İptal edilecek/ }).getByText("İptal", { exact: true })).toBeVisible();
 
-    const ctx = await browser.newContext({ baseURL: "http://localhost:3100" });
+    const ctx = await browser.newContext({ baseURL: `http://localhost:${process.env.E2E_PORT ?? 3100}` });
     const p2 = await ctx.newPage();
     await p2.goto(new URL(revokedLink).pathname);
     await expect(p2.getByRole("heading", { name: "Davet iptal edilmiş" })).toBeVisible();

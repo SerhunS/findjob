@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("sistem tercihi izlenir, kullanıcı değiştirebilir, ilk boyamada yanlış tema yok", async ({ browser }) => {
-  const ctx = await browser.newContext({ colorScheme: "dark", baseURL: "http://localhost:3100" });
+  const ctx = await browser.newContext({ colorScheme: "dark", baseURL: `http://localhost:${process.env.E2E_PORT ?? 3100}` });
   const page = await ctx.newPage();
   // İlk yüklemede hiçbir renk geçişi başlamamalı (= önce açık, sonra koyu parlaması yok).
   await page.addInitScript(() => {
@@ -23,13 +23,13 @@ test("sistem tercihi izlenir, kullanıcı değiştirebilir, ilk boyamada yanlı�
 });
 
 test("tema geçişi ~220 ms; azaltılmış harekette yok", async ({ browser }) => {
-  const a = await browser.newContext({ baseURL: "http://localhost:3100" });
+  const a = await browser.newContext({ baseURL: `http://localhost:${process.env.E2E_PORT ?? 3100}` });
   const p1 = await a.newPage();
   await p1.goto("/giris");
   const d = await p1.evaluate(() => getComputedStyle(document.body).transitionDuration);
   expect(d).toBe("0.22s");
   await a.close();
-  const b = await browser.newContext({ reducedMotion: "reduce", baseURL: "http://localhost:3100" });
+  const b = await browser.newContext({ reducedMotion: "reduce", baseURL: `http://localhost:${process.env.E2E_PORT ?? 3100}` });
   const p2 = await b.newPage();
   await p2.goto("/giris");
   const d2 = await p2.evaluate(() => getComputedStyle(document.body).transitionDuration);

@@ -63,7 +63,7 @@ export function SignUpForm({ code }: { code: string }) {
       queueMicrotask(() => errRef.current?.focus());
       return;
     }
-    router.replace("/baslangic/kimlik");
+    router.replace("/baslangic");
     router.refresh();
   }
 

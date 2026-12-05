@@ -8,7 +8,7 @@ process.env.TEST_DATABASE_URL = TEST_DB;
 process.env.DATABASE_URL = TEST_DB;
 // Sunucu ve testler aynı değeri kullanır (en az 32 karakter).
 process.env.SETUP_TOKEN = "test-kurulum-tokeni-0123456789-abcdef";
-const PORT = 3100;
+const PORT = Number(process.env.E2E_PORT ?? 3100);
 const CHROME = process.env.CHROME_PATH ?? (existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined);
 
 export default defineConfig({

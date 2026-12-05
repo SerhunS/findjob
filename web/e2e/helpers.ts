@@ -20,10 +20,14 @@ export async function resetDb(opts: { admin?: boolean } = {}) {
   return insertUser(ADMIN.email, ADMIN.name, "admin", ADMIN.password);
 }
 
-export async function insertUser(email: string, name: string, role: "admin" | "member", password = PASSWORD) {
+/** profile=false: başlangıcı tamamlamamış yeni kullanıcı. Varsayılan: tamamlanmış profil (uygulama sayfaları açılsın). */
+export async function insertUser(email: string, name: string, role: "admin" | "member", password = PASSWORD, profile = true) {
   const id = randomUUID();
   await sql`insert into "user" (id, name, email, role) values (${id}, ${name}, ${email}, ${role})`;
   await sql`insert into account (id, account_id, provider_id, user_id, password) values (${randomUUID()}, ${id}, 'credential', ${id}, ${await hashPassword(password)})`;
+  if (profile) {
+    await sql`insert into profile (user_id, seniority, fields, onboarding_step, kvkk_accepted_at) values (${id}, '{junior}', '{backend}', 3, now())`;
+  }
   return id;
 }
 
@@ -47,7 +51,7 @@ export async function userCount() {
 }
 
 export async function signUp(request: import("@playwright/test").APIRequestContext, body: Record<string, unknown>) {
-  const res = await request.post("/api/auth/sign-up/email", { data: body, headers: { origin: "http://localhost:3100" } });
+  const res = await request.post("/api/auth/sign-up/email", { data: body, headers: { origin: `http://localhost:${process.env.E2E_PORT ?? 3100}` } });
   return { status: res.status(), json: (await res.json().catch(() => ({}))) as { code?: string; message?: string } };
 }
 

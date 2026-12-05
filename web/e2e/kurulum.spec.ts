@@ -61,7 +61,7 @@ test.describe("/kurulum", () => {
   test("eşzamanlı iki deneme: yalnız bir admin", async ({ browser }) => {
     const pages = await Promise.all(
       [1, 2].map(async (i) => {
-        const ctx = await browser.newContext({ baseURL: "http://localhost:3100" });
+        const ctx = await browser.newContext({ baseURL: `http://localhost:${process.env.E2E_PORT ?? 3100}` });
         const p = await ctx.newPage();
         await p.goto(`/kurulum?token=${SETUP_TOKEN}`);
         await fill(p, `kisi${i}@test.local`);

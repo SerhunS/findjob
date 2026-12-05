@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DeleteAccount } from "@/components/profile/delete-account";
 import { LogoutButton } from "@/components/shell/logout-button";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { requireSession } from "@/lib/session";
@@ -25,7 +26,11 @@ export default async function HesapPage() {
       <section aria-labelledby="h-oturum" className="grid gap-3">
         <h2 id="h-oturum" className="text-lg font-semibold">Oturum ve veri</h2>
         <LogoutButton />
-        <p className="text-sm text-fg-muted">Şifre değiştirme ile hesap ve veri silme sonraki aşamada eklenecek. <Link href="/kvkk" className="underline underline-offset-4">KVKK aydınlatma metni</Link></p>
+        <p className="text-sm text-fg-muted">Şifre değiştirme sonraki aşamada eklenecek. <Link href="/kvkk" className="underline underline-offset-4">KVKK aydınlatma metni</Link></p>
+      </section>
+      <section aria-labelledby="h-sil" className="grid gap-3">
+        <h2 id="h-sil" className="text-lg font-semibold">Hesabı sil</h2>
+        <DeleteAccount email={user.email} />
       </section>
     </div>
   );

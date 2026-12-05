@@ -26,7 +26,10 @@ export async function proxy(req: NextRequest) {
     if (!session) return NextResponse.redirect(new URL("/giris", req.url));
     if ((session.user as { role?: string }).role !== "admin") return NextResponse.redirect(new URL("/ilanlar", req.url));
   }
-  return NextResponse.next();
+  // (app) düzeni yol bilmez; başlangıç yönlendirmesi /admin'i dışarıda bırakmak için buradan okur.
+  const headers = new Headers(req.headers);
+  headers.set("x-pathname", pathname);
+  return NextResponse.next({ request: { headers } });
 }
 
 export const config = {
