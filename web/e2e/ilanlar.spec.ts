@@ -1,0 +1,134 @@
+import { expect, test, type Page } from "@playwright/test";
+import { ADMIN, PASSWORD, insertUser, login, resetDb, sql } from "./helpers";
+import { seedDemo } from "./seed";
+
+test.beforeEach(async () => {
+  await resetDb();
+  await seedDemo(sql);
+});
+
+async function member(email: string, seniority: string[], fields: string[]) {
+  const id = await insertUser(email, email.split("@")[0], "member");
+  await sql`insert into profile (user_id, seniority, fields) values (${id}, ${seniority}::text[], ${fields}::text[])`;
+  return id;
+}
+
+async function as(page: Page, email: string, password = PASSWORD) {
+  await login(page, email, password);
+  await page.waitForURL("**/ilanlar");
+}
+
+const cards = (page: Page) => page.getByTestId("job-card");
+const titles = async (page: Page) => (await cards(page).locator("h3").allInnerTexts()).sort();
+
+test("serbest metin arama başlık, firma ve yerde çalışır; profili olmayana tamamlama bağlantısı", async ({ page }) => {
+  await as(page, ADMIN.email, ADMIN.password);
+  await expect(page.getByRole("link", { name: "Profilini tamamla" })).toHaveAttribute("href", "/baslangic");
+  await page.goto("/ilanlar?sekme=tumu");
+  await expect(cards(page)).toHaveCount(19); // 20 ilan - 1 kapalı
+
+  await page.getByRole("searchbox", { name: /firma veya yer ara/ }).fill("flutter");
+  await page.getByRole("button", { name: "Ara", exact: true }).click();
+  await expect(cards(page)).toHaveCount(1);
+  await expect(cards(page).first()).toContainText("Mobile Developer (Flutter)");
+  await expect(page.getByRole("link", { name: /filtresini kaldır/ })).toBeVisible();
+
+  await page.goto("/ilanlar?sekme=tumu&f=1&q=cetvel"); // firma adı
+  await expect(cards(page)).toHaveCount(3);
+  await page.goto("/ilanlar?sekme=tumu&f=1&q=berlin"); // yer
+  await expect(cards(page)).toHaveCount(2);
+  await page.goto("/ilanlar?sekme=tumu&f=1&q=%25"); // LIKE joker olarak yorumlanmaz
+  await expect(cards(page)).toHaveCount(0);
+});
+
+test("seviye süzgeci: seviyesi belirsiz ilanlar her zaman dahil; chip ile kaldırılır", async ({ page }) => {
+  await as(page, ADMIN.email, ADMIN.password);
+  await page.goto("/ilanlar?sekme=tumu&f=1&seviye=senior");
+  expect(await titles(page)).toEqual(["Fullstack Developer", "Machine Learning Engineer", "Senior Backend Engineer"]);
+  await page.getByRole("link", { name: "Senior (5+ yıl) filtresini kaldır" }).click();
+  await expect(cards(page)).toHaveCount(19);
+});
+
+test("all_engineering profili alanı boş mühendislik stajlarını görür; diğer alanları görmez", async ({ page }) => {
+  await member("staj@test.local", ["intern"], ["all_engineering"]);
+  await as(page, "staj@test.local");
+  await page.goto("/ilanlar?sekme=tumu");
+  const t = await titles(page);
+  expect(t).toContain("Elektrik-Elektronik Mühendisliği Stajyeri");
+  expect(t).toContain("Makine Mühendisliği Stajı");
+  expect(t).not.toContain("Senior Backend Engineer");
+  expect(t).not.toContain("Fullstack Developer");
+  expect(t).toHaveLength(4);
+});
+
+test("Bana uygun değil yalnızca o kullanıcı için gizler; Gizlenen sekmesinde geri alınır", async ({ browser }) => {
+  await member("a@test.local", ["junior"], ["backend"]);
+  await member("b@test.local", ["junior"], ["backend"]);
+  const a = await (await browser.newContext()).newPage();
+  const b = await (await browser.newContext()).newPage();
+  await as(a, "a@test.local");
+  await as(b, "b@test.local");
+
+  const target = a.getByTestId("job-card").filter({ hasText: "Backend Developer" }).first();
+  await expect(target).toBeVisible();
+  const name = await target.locator("h3").innerText();
+  await target.getByRole("button", { name: "Bana uygun değil" }).click();
+  await expect(a.getByTestId("job-card").filter({ has: a.locator("h3", { hasText: new RegExp(`^${name}$`) }) })).toHaveCount(0);
+
+  await a.goto("/ilanlar?sekme=gizlenen");
+  await expect(a.getByTestId("job-card")).toHaveCount(1);
+  await expect(a.getByTestId("job-card").first()).toContainText(name);
+
+  await b.goto("/ilanlar?sekme=tumu");
+  await expect(b.getByTestId("job-card").filter({ has: b.locator("h3", { hasText: new RegExp(`^${name}$`) }) })).toHaveCount(1);
+  await b.goto("/ilanlar?sekme=gizlenen");
+  await expect(b.getByTestId("job-card")).toHaveCount(0);
+
+  await a.getByRole("button", { name: "Geri al" }).click();
+  await expect(a.getByTestId("job-card")).toHaveCount(0);
+});
+
+test("Başvurdum ilanı Başvurulan sekmesine taşır", async ({ page }) => {
+  await member("c@test.local", ["junior"], ["backend"]);
+  await as(page, "c@test.local");
+  const card = page.getByTestId("job-card").filter({ has: page.locator("h3", { hasText: /^Backend Developer$/ }) });
+  await card.getByRole("button", { name: "Başvurdum" }).click();
+  await expect(card).toHaveCount(0); // Yeni sekmesinden çıkar
+  await page.goto("/ilanlar?sekme=basvurulan");
+  await expect(cards(page)).toHaveCount(1);
+  await expect(cards(page).first()).toContainText("Başvuruldu");
+  const [row] = await sql`select status from application`;
+  expect(row.status).toBe("applied");
+});
+
+test("ilan detayı gerçek veriyi gösterir, özgün bağlantı yeni sekmede güvenli açılır", async ({ page }) => {
+  await as(page, ADMIN.email, ADMIN.password);
+  await page.goto("/ilanlar/job-04");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Elektrik-Elektronik");
+  await expect(page.getByText("Sorumluluklar:")).toBeVisible();
+  const link = page.getByRole("link", { name: /İlana git/ });
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", /noopener/);
+  await page.getByRole("link", { name: "Cetvel Elektronik" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cetvel Elektronik");
+  await expect(page.getByTestId("job-card")).toHaveCount(3);
+  await expect(page.getByText("ik@cetvel-elektronik.example")).toBeVisible();
+  await page.goto("/ilanlar/yok");
+  await expect(page.getByText("Bu ilan bulunamadı.")).toBeVisible();
+});
+
+test("firma araması: ad, ülke/şehir, ilan sayısı ve hedef sekmesi", async ({ page }) => {
+  await as(page, ADMIN.email, ADMIN.password);
+  await page.goto("/firmalar");
+  await expect(page.getByTestId("company-card")).toHaveCount(7);
+  await page.getByRole("searchbox", { name: "Firma adı" }).fill("cetvel");
+  await page.getByRole("button", { name: "Ara", exact: true }).click();
+  await expect(page.getByTestId("company-card")).toHaveCount(1);
+  await expect(page.getByTestId("company-card")).toContainText("3 açık ilan");
+  await page.goto("/firmalar?yer=almanya");
+  await expect(page.getByTestId("company-card")).toHaveCount(1);
+  await expect(page.getByTestId("company-card")).toContainText("Delta Bilişim");
+  await page.goto("/firmalar?sekme=hedef");
+  await expect(page.getByTestId("company-card")).toHaveCount(1);
+  await expect(page.getByTestId("company-card")).toContainText("Boş Havuz");
+});

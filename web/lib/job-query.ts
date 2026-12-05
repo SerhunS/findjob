@@ -1,0 +1,145 @@
+import { and, desc, eq, gte, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import { db } from "../db";
+import { application, job, profile, vote } from "../db/schema";
+import { ALL_ENGINEERING, FIELD_OR_ALL_IDS, JOB_SENIORITY_IDS } from "./taxonomy";
+
+export const JOB_TABS = ["yeni", "tumu", "paket", "basvurulan", "gizlenen"] as const;
+export type JobTab = (typeof JOB_TABS)[number];
+export const PAGE_SIZE = 30;
+export const NEW_DAYS = 3;
+export const DAY_OPTIONS = [1, 3, 7, 14, 30] as const;
+
+export type JobFilters = {
+  tab: JobTab;
+  q: string;
+  seniority: string[];
+  fields: string[];
+  remote: "" | "1" | "0"; // "" hepsi, "1" yalnızca uzaktan, "0" uzaktan hariç
+  place: string;
+  source: string;
+  days: number | null;
+  page: number;
+};
+export type ProfileDefaults = { seniority: string[]; fields: string[]; remoteOk: boolean } | null;
+type Params = Record<string, string | string[] | undefined>;
+
+const list = (v: string | string[] | undefined) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
+const one = (v: string | string[] | undefined) => list(v)[0] ?? "";
+const only = (xs: string[], allowed: readonly string[]) => [...new Set(xs.filter((x) => allowed.includes(x)))];
+
+/**
+ * URL parametreleri -> süzgeç. `f=1` "form gönderildi" demektir: o zaman yalnızca URL geçerlidir.
+ * Aksi halde (yeni/tümü sekmelerinde) profil varsayılanları kullanılır; başvurulan/gizlenen/paket
+ * sekmelerinde profil süzgeci uygulanmaz ki kullanıcı kendi kayıtlarını görmeden kalmasın.
+ */
+export function parseJobParams(sp: Params, defaults: ProfileDefaults): JobFilters {
+  const t = one(sp.sekme);
+  const tab = (JOB_TABS as readonly string[]).includes(t) ? (t as JobTab) : "yeni";
+  const submitted = one(sp.f) === "1";
+  const useDefaults = !submitted && !!defaults && (tab === "yeni" || tab === "tumu");
+  const days = Number(one(sp.gun));
+  const page = Math.floor(Number(one(sp.sayfa)));
+  return {
+    tab,
+    q: one(sp.q).trim().slice(0, 100),
+    seniority: useDefaults ? defaults.seniority : only(list(sp.seviye), JOB_SENIORITY_IDS),
+    fields: useDefaults ? defaults.fields : only(list(sp.alan), FIELD_OR_ALL_IDS),
+    remote: one(sp.uzaktan) === "1" ? "1" : one(sp.uzaktan) === "0" ? "0" : useDefaults && !defaults.remoteOk ? "0" : "",
+    place: one(sp.yer).trim().slice(0, 60),
+    source: one(sp.kaynak).trim().slice(0, 60),
+    days: (DAY_OPTIONS as readonly number[]).includes(days) ? days : null,
+    page: page >= 1 ? Math.min(page, 1000) : 1,
+  };
+}
+
+/** Süzgeci URL'ye çevirir (f=1 ile: görünen süzgeç aynen korunur). `patch` ile bir alan değiştirilebilir. */
+export function jobHref(f: JobFilters, patch: Partial<JobFilters> = {}, base = "/ilanlar"): string {
+  const g = { ...f, ...patch };
+  const p = new URLSearchParams();
+  if (g.tab !== "yeni") p.set("sekme", g.tab);
+  p.set("f", "1");
+  if (g.q) p.set("q", g.q);
+  g.seniority.forEach((s) => p.append("seviye", s));
+  g.fields.forEach((s) => p.append("alan", s));
+  if (g.remote) p.set("uzaktan", g.remote);
+  if (g.place) p.set("yer", g.place);
+  if (g.source) p.set("kaynak", g.source);
+  if (g.days) p.set("gun", String(g.days));
+  if (g.page > 1) p.set("sayfa", String(g.page));
+  return `${base}?${p}`;
+}
+
+/** LIKE özel karakterlerini kaçırır; kullanıcı "%" yazınca her şey eşleşmesin. */
+export const likePattern = (s: string) => `%${s.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
+/** WHERE koşulları. `me`: oturumdaki kullanıcı; oy/başvuru birleşimleri (myVote, myApp) yalnızca ona aittir. */
+export function jobConditions(f: JobFilters, now: Date): SQL[] {
+  const c: (SQL | undefined)[] = [];
+  const day = 86_400_000;
+  const hidden = eq(vote.value, "not_for_me");
+  if (f.tab !== "basvurulan") c.push(isNull(job.closedAt));
+  if (f.tab === "yeni") c.push(gte(job.firstSeenAt, new Date(now.getTime() - NEW_DAYS * day)), isNull(vote.id), isNull(application.id));
+  if (f.tab === "tumu") c.push(or(isNull(vote.id), sql`${vote.value} <> 'not_for_me'`));
+  if (f.tab === "paket") c.push(eq(application.status, "prepared"));
+  if (f.tab === "basvurulan") c.push(inArray(application.status, ["applied", "interview", "rejected", "offer"]));
+  if (f.tab === "gizlenen") c.push(hidden);
+
+  if (f.q) {
+    const p = likePattern(f.q);
+    c.push(or(sql`${job.title} ilike ${p}`, sql`${job.companyName} ilike ${p}`, sql`${job.location} ilike ${p}`));
+  }
+  // Seviyesi bilinmeyen ilan her zaman gösterilir (lib/seniority.matchesSeniority ile aynı kural).
+  if (f.seniority.length) c.push(inArray(job.seniority, [...f.seniority, "unknown"]));
+  if (f.fields.length) {
+    const named = f.fields.filter((x) => x !== ALL_ENGINEERING);
+    const any: (SQL | undefined)[] = [];
+    if (named.length) any.push(sql`${job.fields} && array[${sql.join(named.map((x) => sql`${x}`), sql`, `)}]::text[]`);
+    // Tüm mühendislik: her staj ilanı (alanı boş olan mühendislik stajları dahil).
+    if (f.fields.includes(ALL_ENGINEERING)) any.push(eq(job.seniority, "intern"));
+    c.push(or(...any));
+  }
+  if (f.remote === "1") c.push(eq(job.remote, true));
+  if (f.remote === "0") c.push(sql`${job.remote} is not true`);
+  if (f.place) {
+    const p = likePattern(f.place);
+    c.push(or(sql`${job.location} ilike ${p}`, sql`${job.country} ilike ${p}`));
+  }
+  // Kaynak türü: "greenhouse:acme" -> "greenhouse".
+  if (f.source) c.push(sql`split_part(${job.source}, ':', 1) = ${f.source}`);
+  if (f.days) c.push(gte(sql`coalesce(${job.postedAt}, ${job.firstSeenAt})`, new Date(now.getTime() - f.days * day)));
+  return c.filter((x): x is SQL => !!x);
+}
+
+export async function getProfileDefaults(userId: string): Promise<ProfileDefaults> {
+  const [p] = await db.select({ seniority: profile.seniority, fields: profile.fields, remoteOk: profile.remoteOk }).from(profile).where(eq(profile.userId, userId));
+  return p ?? null;
+}
+
+// shortcut: sayfalama OFFSET ile; on binlerce ilanda keyset'e geçilmeli.
+export async function searchJobs(f: JobFilters, me: string, now = new Date()) {
+  const where = and(...jobConditions(f, now));
+  const base = () =>
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(job)
+      .leftJoin(vote, and(eq(vote.targetType, "job"), eq(vote.targetId, job.id), eq(vote.userId, me)))
+      .leftJoin(application, and(eq(application.jobId, job.id), eq(application.userId, me)))
+      .where(where);
+  const [{ n: total }] = await base();
+  const rows = await db
+    .select({ job, myVote: vote.value, myApp: application.status })
+    .from(job)
+    .leftJoin(vote, and(eq(vote.targetType, "job"), eq(vote.targetId, job.id), eq(vote.userId, me)))
+    .leftJoin(application, and(eq(application.jobId, job.id), eq(application.userId, me)))
+    .where(where)
+    .orderBy(desc(sql`coalesce(${job.postedAt}, ${job.firstSeenAt})`), desc(job.firstSeenAt))
+    .limit(PAGE_SIZE)
+    .offset((f.page - 1) * PAGE_SIZE);
+  return { rows, total, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+}
+
+export async function jobSources(): Promise<string[]> {
+  const t = sql<string>`split_part(${job.source}, ':', 1)`;
+  const r = await db.selectDistinct({ t }).from(job).orderBy(t);
+  return r.map((x) => x.t);
+}

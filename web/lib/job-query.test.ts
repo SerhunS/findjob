@@ -1,0 +1,63 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { and } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
+import { jobConditions, jobHref, likePattern, parseJobParams } from "./job-query";
+
+const profile = { seniority: ["intern"], fields: ["all_engineering"], remoteOk: false };
+const now = new Date("2026-12-05T12:00:00Z");
+const render = (f: ReturnType<typeof parseJobParams>) => new PgDialect().sqlToQuery(and(...jobConditions(f, now))!);
+
+test("profil varsayılanları yalnızca yeni/tümü sekmesinde ve form gönderilmediyse uygulanır", () => {
+  assert.deepEqual(parseJobParams({}, profile).fields, ["all_engineering"]);
+  assert.equal(parseJobParams({}, profile).remote, "0");
+  assert.deepEqual(parseJobParams({ sekme: "gizlenen" }, profile).seniority, []);
+  const sent = parseJobParams({ f: "1", seviye: "junior" }, profile);
+  assert.deepEqual(sent.seniority, ["junior"]);
+  assert.deepEqual(sent.fields, []);
+  assert.equal(parseJobParams({}, null).seniority.length, 0);
+});
+
+test("geçersiz değerler elenir, sayfa ve gün sınırlanır", () => {
+  const f = parseJobParams({ f: "1", seviye: ["senior", "bogus"], alan: "nope", gun: "99", sayfa: "-3", sekme: "x", uzaktan: "1" }, null);
+  assert.deepEqual(f.seniority, ["senior"]);
+  assert.deepEqual(f.fields, []);
+  assert.equal(f.days, null);
+  assert.equal(f.page, 1);
+  assert.equal(f.tab, "yeni");
+  assert.equal(f.remote, "1");
+});
+
+test("jobHref süzgeci f=1 ile korur ve gidiş-dönüş tutarlıdır", () => {
+  const f = parseJobParams({ f: "1", q: "Mühendis", seviye: ["intern", "junior"], gun: "7", sekme: "tumu" }, null);
+  const url = new URL(jobHref(f, { page: 2 }), "http://x");
+  assert.equal(url.searchParams.get("sayfa"), "2");
+  const back = parseJobParams(Object.fromEntries([...new Set(url.searchParams.keys())].map((k) => [k, url.searchParams.getAll(k)])), null);
+  assert.deepEqual({ ...back, page: 1 }, f);
+});
+
+test("SQL: seviye süzgeci bilinmeyeni her zaman içerir, parametreler bağlıdır", () => {
+  const q = render(parseJobParams({ f: "1", seviye: "senior", sekme: "tumu" }, null));
+  assert.ok(q.params.includes("unknown") && q.params.includes("senior"));
+});
+
+test("SQL: all_engineering staj ilanlarını (alanı boş olsa da) kapsar; adlı alan yoksa kesişim koşulu yok", () => {
+  const q = render(parseJobParams({ f: "1", alan: "all_engineering", sekme: "tumu" }, null));
+  assert.ok(q.params.includes("intern"));
+  assert.ok(!q.sql.includes("&&"));
+  const q2 = render(parseJobParams({ f: "1", alan: ["backend", "all_engineering"], sekme: "tumu" }, null));
+  assert.ok(q2.sql.includes("&&") && q2.params.includes("backend"));
+});
+
+test("arama metni kullanıcı girdisini parametre olarak bağlar ve LIKE karakterlerini kaçırır", () => {
+  assert.equal(likePattern("100%_a"), "%100\\%\\_a%");
+  const q = render(parseJobParams({ f: "1", q: "x'; drop table job;--", sekme: "tumu" }, null));
+  assert.ok(!q.sql.includes("drop table"));
+  assert.ok(q.params.includes("%x'; drop table job;--%"));
+});
+
+test("sekmeler: yeni oy/başvuru olmayanları, gizlenen yalnızca not_for_me'yi seçer", () => {
+  assert.ok(render(parseJobParams({ f: "1" }, null)).sql.includes('"vote"."id" is null'));
+  assert.ok(render(parseJobParams({ f: "1", sekme: "gizlenen" }, null)).params.includes("not_for_me"));
+  assert.ok(!render(parseJobParams({ f: "1", sekme: "basvurulan" }, null)).sql.includes("closed_at"));
+});
