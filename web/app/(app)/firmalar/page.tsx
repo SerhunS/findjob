@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Building2 } from "lucide-react";
-import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
@@ -9,11 +9,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { db } from "@/db";
-import { company, job } from "@/db/schema";
-import { voteCounts } from "@/components/verify/verify-panel";
+import { company, job, vote } from "@/db/schema";
+import { CompanyAddForm } from "@/components/company-add-form";
 import { InterestButton } from "@/components/interest-button";
 import { interestedIds } from "@/lib/interest";
 import { likePattern, PAGE_SIZE } from "@/lib/job-query";
+import { fmtScore, scoreFirm, scoreJob } from "@/lib/score";
+import { getScoreProfile } from "@/lib/score-data";
 import { requireSession } from "@/lib/session";
 import { voteStatus, VOTE_STATUS_LABEL, type VoteStatus } from "@/lib/verify-parse";
 
@@ -21,6 +23,7 @@ export const metadata: Metadata = { title: "Firmalar" };
 
 const BADGE: Record<VoteStatus, "ok" | "warn" | "muted"> = { verified: "ok", disputed: "warn", unverified: "muted" };
 const SHOWN_JOBS = 3;
+const JOB_CAP = 3000;
 
 const TABS = [
   { key: "ilanli", label: "İlanı olanlar" },
@@ -37,36 +40,46 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
   const page = Math.max(1, Math.min(1000, Math.floor(Number(sp.sayfa)) || 1));
 
   const openJobs = sql<number>`count(${job.id})::int`;
-  const where = and(
-    q ? or(ilike(company.name, likePattern(q)), ilike(company.domain, likePattern(q))) : undefined,
-  );
-  const grouped = db
-    .select({ id: company.id, name: company.name, city: company.city, country: company.country, n: openJobs.as("n") })
-    .from(company)
-    .leftJoin(job, and(eq(job.companyId, company.id), isNull(job.closedAt)))
-    .where(where)
-    .groupBy(company.id)
-    .having(active === "ilanli" ? sql`count(${job.id}) > 0` : undefined)
-    .as("g");
-  const [{ total }] = await db.select({ total: sql<number>`count(*)::int` }).from(grouped);
-  const rows = await db
-    .select()
-    .from(grouped)
-    .orderBy(desc(grouped.n), asc(grouped.name))
-    .limit(PAGE_SIZE)
-    .offset((page - 1) * PAGE_SIZE);
-  // Firmaya göre gruplu: her firmanın açık ilan başlıkları (ilk SHOWN_JOBS) firma kartının altında.
-  const ids = rows.map((r) => r.id);
-  const [counts, jobRows] = await Promise.all([
-    voteCounts("company", ids),
-    ids.length
-      ? db.select({ id: job.id, title: job.title, companyId: job.companyId }).from(job).where(and(inArray(job.companyId, ids), isNull(job.closedAt))).orderBy(desc(sql`coalesce(${job.postedAt}, ${job.firstSeenAt})`))
-      : Promise.resolve([]),
+  const where = and(q ? or(ilike(company.name, likePattern(q)), ilike(company.domain, likePattern(q))) : undefined);
+  // shortcut: puan sıralaması için eşleşen tüm firmalar + açık ilanlar (en yeni JOB_CAP) JS'te puanlanır, sayfa JS'te kesilir; binlerce firmada önceden hesaplanmış puana geçilmeli.
+  const [all, jobRows, voteRows, prof] = await Promise.all([
+    db
+      .select({ id: company.id, name: company.name, city: company.city, country: company.country, n: openJobs.as("n"), ev: sql<string | null>`(select string_agg(e.value, ' ') from company_evidence e where e.company_id = ${company.id})`.as("ev") })
+      .from(company)
+      .leftJoin(job, and(eq(job.companyId, company.id), isNull(job.closedAt)))
+      .where(where)
+      .groupBy(company.id)
+      .having(active === "ilanli" ? sql`count(${job.id}) > 0` : undefined),
+    db
+      .select({ id: job.id, companyId: job.companyId, title: job.title, fields: job.fields, seniority: job.seniority, remote: job.remote, description: sql<string | null>`left(${job.description}, 4000)` })
+      .from(job)
+      .where(and(isNotNull(job.companyId), isNull(job.closedAt)))
+      .orderBy(desc(sql`coalesce(${job.postedAt}, ${job.firstSeenAt})`))
+      .limit(JOB_CAP),
+    db
+      .select({ id: vote.targetId, value: vote.value, n: sql<number>`count(*)::int` })
+      .from(vote)
+      .where(and(eq(vote.targetType, "company"), inArray(vote.value, ["ok", "wrong"])))
+      .groupBy(vote.targetId, vote.value),
+    getScoreProfile(user.id),
   ]);
+  const counts = new Map<string, { ok: number; wrong: number }>();
+  for (const r of voteRows) counts.set(r.id, { ok: 0, wrong: 0, ...counts.get(r.id), [r.value]: r.n });
+  const status = (id: string) => voteStatus(counts.get(id)?.ok ?? 0, counts.get(id)?.wrong ?? 0);
   const jobsBy = Map.groupBy(jobRows, (j) => j.companyId!);
+  const ranked = all
+    .map((c) => {
+      const js = jobsBy.get(c.id) ?? [];
+      const fs = prof ? scoreFirm(prof, js, { verified: status(c.id) === "verified", name: c.name, evidence: c.ev }) : null;
+      // Gösterilecek ilanlar: en uygun önce (kararlı: eşitlikte en yeni önce).
+      const shownJobs = prof ? js.map((j) => ({ j, s: scoreJob(prof, j).score })).sort((x, y) => y.s - x.s).map((x) => x.j) : js;
+      return { ...c, fs, shownJobs };
+    })
+    .sort((a, b) => (b.fs?.score ?? -1) - (a.fs?.score ?? -1) || b.n - a.n || a.name.localeCompare(b.name, "tr"));
+  const total = ranked.length;
+  const rows = ranked.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const starred = await interestedIds(user.id, "company", rows.map((r) => r.id));
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const status = (id: string) => voteStatus(counts.get(id)?.ok ?? 0, counts.get(id)?.wrong ?? 0);
   const href = (p: number) => {
     const u = new URLSearchParams();
     if (active !== "ilanli") u.set("sekme", active);
@@ -80,6 +93,7 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
       <PageHeader no="02" section="FİRMALAR" lead="Hedef" title="firmalar" meta={`${total} firma`} />
       <div className="mx-auto grid max-w-5xl gap-6 px-4 py-6 sm:px-6 lg:px-8">
         <SubTabs tabs={TABS} active={active} base="/firmalar" label="Firma listeleri" />
+        <CompanyAddForm />
         <form method="get" action="/firmalar" role="search" className="grid gap-2 sm:grid-cols-[1fr_14rem_auto]">
           {active !== "ilanli" && <input type="hidden" name="sekme" value={active} />}
           <div className="grid gap-1.5">
@@ -101,8 +115,14 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
                     <h3 className="text-base font-semibold">
                       <Link href={`/firmalar/${encodeURIComponent(c.id)}`} className="underline-offset-4 hover:underline">{c.name}</Link>
                     </h3>
+                    {c.fs && c.fs.reasons.length > 0 && <p className="text-xs text-fg-muted">{c.fs.reasons.join(" · ")}</p>}
                   </div>
                   <p className="flex flex-wrap gap-1.5">
+                    {c.fs && (
+                      <Badge variant={c.fs.score >= 8 ? "ok" : "default"} className="tabular-nums" data-testid="firma-puan" title="Profiline uygunluk puanı">
+                        {fmtScore(c.fs.score)}/10
+                      </Badge>
+                    )}
                     <Badge variant={BADGE[status(c.id)]} data-testid="firma-dogrulama">{VOTE_STATUS_LABEL[status(c.id)]}</Badge>
                     <Badge variant={c.n > 0 ? "default" : "muted"}>{c.n} açık ilan</Badge>
                   </p>
@@ -110,12 +130,15 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
                 <div className="flex flex-wrap items-center gap-2">
                   <InterestButton type="company" id={c.id} on={starred.has(c.id)} />
                 </div>
-                {(jobsBy.get(c.id) ?? []).length > 0 && (
+                {c.shownJobs.length > 0 && (
                   <ul className="grid gap-0.5 border-t border-line pt-2 text-sm" aria-label={`${c.name} açık ilanları`}>
-                    {jobsBy.get(c.id)!.slice(0, SHOWN_JOBS).map((j) => (
-                      <li key={j.id}><Link href={`/ilanlar/${encodeURIComponent(j.id)}`} className="underline-offset-4 hover:underline">{j.title}</Link></li>
+                    {c.shownJobs.slice(0, SHOWN_JOBS).map((j, i) => (
+                      <li key={j.id}>
+                        {i === 0 && c.fs && <span className="text-fg-muted">En uygun: </span>}
+                        <Link href={`/ilanlar/${encodeURIComponent(j.id)}`} className="underline-offset-4 hover:underline">{j.title}</Link>
+                      </li>
                     ))}
-                    {jobsBy.get(c.id)!.length > SHOWN_JOBS && <li className="text-fg-muted">+{jobsBy.get(c.id)!.length - SHOWN_JOBS} ilan daha</li>}
+                    {c.shownJobs.length > SHOWN_JOBS && <li className="text-fg-muted">+{c.shownJobs.length - SHOWN_JOBS} ilan daha</li>}
                   </ul>
                 )}
               </li>

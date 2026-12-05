@@ -8,14 +8,18 @@ import { ExternalLinkText, JobCard } from "@/components/job-card";
 import { PageHeader } from "@/components/page-header";
 import { db } from "@/db";
 import { application, company, job, vote } from "@/db/schema";
-import { VerifyPanel } from "@/components/verify/verify-panel";
+import { VerifyPanel, voteCounts } from "@/components/verify/verify-panel";
+import { fmtScore, scoreFirm } from "@/lib/score";
+import { getScoreProfile } from "@/lib/score-data";
+import { voteStatus } from "@/lib/verify-parse";
 import { interestedIds } from "@/lib/interest";
 import { isAdmin, requireSession } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Firma detayı" };
 
-export default async function FirmaDetayPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function FirmaDetayPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ dogrulama?: string }> }) {
   const { id } = await params;
+  const { dogrulama } = await searchParams;
   const session = await requireSession();
   const { user } = session;
   const [c] = await db.select().from(company).where(eq(company.id, id));
@@ -41,14 +45,18 @@ export default async function FirmaDetayPage({ params }: { params: Promise<{ id:
       .orderBy(desc(sql`coalesce(${job.postedAt}, ${job.firstSeenAt})`)),
   ]);
   const [starredJobs, starredCo] = await Promise.all([interestedIds(user.id, "job", jobs.map((r) => r.job.id)), interestedIds(user.id, "company", [id])]);
+  const [prof, votes] = await Promise.all([getScoreProfile(user.id), voteCounts("company", [id])]);
+  const fs = prof ? scoreFirm(prof, jobs.map((r) => r.job), { verified: voteStatus(votes.get(id)?.ok ?? 0, votes.get(id)?.wrong ?? 0) === "verified", name: c.name }) : null;
   return (
     <>
       <PageHeader no="02" section="FİRMALAR" title={c.name} meta={c.domain ?? undefined} />
       <div className="mx-auto grid max-w-5xl gap-8 px-4 py-6 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center gap-3">
           <InterestButton type="company" id={id} on={starredCo.has(id)} size="default" />
-          <p className="text-sm text-fg-muted">Yıldızladığın firmalar İlgilendiklerim sayfasında toplanır.</p>
+          <p className="text-sm text-fg-muted">Hedef firmaların İlgilendiklerim sayfasında toplanır.</p>
         </div>
+        {fs && <p className="text-sm" data-testid="firma-puan-satiri"><strong>Uygunluk {fmtScore(fs.score)}/10</strong>{fs.reasons.length > 0 && <span className="text-fg-muted"> · {fs.reasons.join(" · ")}</span>}</p>}
+        {dogrulama === "hata" && <p role="alert" className="border-l-2 border-warn pl-3 text-sm">Firma kaydedildi ama otomatik doğrulama tamamlanamadı. Aşağıdan yeniden dene.</p>}
         {c.website && (
           <p className="text-sm"><ExternalLinkText url={c.website}>{c.website}</ExternalLinkText></p>
         )}

@@ -7,6 +7,7 @@ import { JobMenu } from "@/components/job-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Job } from "@/db/schema";
+import { fmtScore, type Score } from "@/lib/score";
 import { ageTR, dateTR, isNewJob } from "@/lib/utils";
 import { ALL_ENGINEERING_LABEL, FIELDS, SENIORITY, UNKNOWN_SENIORITY_LABEL } from "@/lib/taxonomy";
 
@@ -15,7 +16,7 @@ export const fieldLabel = (id: string) => (id === "all_engineering" ? ALL_ENGINE
 export const APP_STATUS_LABEL: Record<string, string> = { prepared: "Hazırlanıyor", applied: "Başvuruldu", interview: "Yanıt geldi: mülakat", rejected: "Yanıt geldi: ret", offer: "Yanıt geldi: teklif" };
 
 /** Kompakt ilan kartı. `actions`: oturumdaki kullanıcı için yıldız, doğrula, belge oluştur ve "…" menüsü. */
-export function JobCard({ job, myVote, myApp, interested = false, actions = true }: { job: Job; myVote?: string | null; myApp?: string | null; interested?: boolean; actions?: boolean }) {
+export function JobCard({ job, myVote, myApp, interested = false, actions = true, score }: { job: Job; myVote?: string | null; myApp?: string | null; interested?: boolean; actions?: boolean; score?: Score | null }) {
   const when = job.postedAt ?? job.firstSeenAt;
   const hidden = myVote === "not_for_me";
   return (
@@ -49,6 +50,11 @@ export function JobCard({ job, myVote, myApp, interested = false, actions = true
           <time dateTime={when.toISOString()} title={dateTR(when)}>{ageTR(when)}</time>
         </p>
         <p className="flex flex-wrap gap-1.5">
+          {score && (
+            <Badge variant={score.score >= 8 ? "ok" : "default"} className="tabular-nums" data-testid="job-score" title="Profiline uygunluk puanı">
+              {fmtScore(score.score)}/10
+            </Badge>
+          )}
           {isNewJob(job.firstSeenAt) && <Badge>Yeni</Badge>}
           {job.remote && <Badge variant="ok">Uzaktan</Badge>}
           <Badge variant={job.seniority === "unknown" ? "muted" : "default"}>{seniorityLabel(job.seniority)}</Badge>
@@ -60,6 +66,11 @@ export function JobCard({ job, myVote, myApp, interested = false, actions = true
           {myApp && <Badge variant="warn">{APP_STATUS_LABEL[myApp] ?? myApp}</Badge>}
           {job.closedAt && <Badge variant="bad">Kapandı</Badge>}
         </p>
+        {score && score.reasons.length > 0 && (
+          <p className="text-xs text-fg-muted" data-testid="job-reasons">
+            {score.reasons.join(" · ")}
+          </p>
+        )}
       </div>
       {actions && (
         <div className="flex flex-wrap items-start gap-2 sm:justify-end">
