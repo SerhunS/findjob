@@ -42,9 +42,17 @@ function pager() {
       }
     }
     try {
-      // shortcut: yönlendirmeler izlenir ve hedefin iç ağda olup olmadığı denetlenmez; sonuç yalnızca e-posta/başlık ayrıştırmada kullanılır.
-      const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "text/html,application/json;q=0.9,*/*;q=0.5" }, signal: AbortSignal.timeout(TIMEOUT_MS), redirect: "follow" });
-      return { status: res.status, url: res.url || url, text: (await res.text()).slice(0, MAX_BODY) };
+      // Yönlendirmeler elle izlenir; her adımda hedefin herkese açık bir adres olduğu denetlenir (iç ağa istek yok).
+      // shortcut: DNS çözümlemesi denetlenmez (ad → iç IP); yalnız URL biçimi/ana makine adı denetlenir.
+      let cur = url;
+      for (let hop = 0; hop < 5; hop++) {
+        const res = await fetch(cur, { headers: { "User-Agent": UA, Accept: "text/html,application/json;q=0.9,*/*;q=0.5" }, signal: AbortSignal.timeout(TIMEOUT_MS), redirect: "manual" });
+        const loc = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+        if (!loc) return { status: res.status, url: cur, text: (await res.text()).slice(0, MAX_BODY) };
+        cur = new URL(loc, cur).toString();
+        if (!isPublicUrl(cur)) return null;
+      }
+      return null;
     } catch {
       return null;
     }
