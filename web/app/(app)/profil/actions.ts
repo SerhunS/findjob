@@ -10,7 +10,7 @@ import { takeAiQuota } from "@/lib/ai-quota";
 import { aiAvailable, extractWithAi } from "@/lib/cv-ai";
 import { extractCvRules, factKey, MAX_TEXT, type Draft } from "@/lib/cv-extract";
 import { fileToText, MAX_FILE_BYTES, sniff } from "@/lib/cv-file";
-import { FACT_SPECS, isFactKind, parseFact, type FactKind } from "@/lib/facts";
+import { FACT_SPECS, SINGLE_KINDS, isFactKind, parseFact, type FactKind } from "@/lib/facts";
 import { getProfile, isOnboarded, markCvFactsChanged } from "@/lib/profile";
 import { cleanTags } from "@/lib/profile-select";
 import { requireSession } from "@/lib/session";
@@ -75,7 +75,9 @@ export async function saveFact(_prev: ActionState, fd: FormData): Promise<Action
   const parsed = parseFact(kind, raw);
   if ("error" in parsed) return { error: parsed.error };
 
-  const id = String(fd.get("id") ?? "");
+  let id = String(fd.get("id") ?? "");
+  // Özet ve iletişim tektir: varsa yenisi eklenmez, mevcut güncellenir.
+  if (!id && SINGLE_KINDS.includes(kind)) id = (await db.select({ id: fact.id }).from(fact).where(and(eq(fact.userId, u.id), eq(fact.kind, kind))).limit(1))[0]?.id ?? "";
   if (id) {
     // Yalnız kendi satırı ve aynı tür güncellenir.
     const r = await db.update(fact).set({ data: parsed.data, updatedAt: new Date() }).where(and(eq(fact.id, id), eq(fact.userId, u.id), eq(fact.kind, kind))).returning({ id: fact.id });
@@ -150,7 +152,9 @@ export async function extractCv(fd: FormData): Promise<ExtractResult> {
 
   const existing = await db.select({ kind: fact.kind, data: fact.data }).from(fact).where(eq(fact.userId, u.id));
   const have = new Set(existing.map((f) => factKey(f.kind as FactKind, f.data)));
-  const drafts = all.filter((d) => !have.has(factKey(d.kind, d.data)));
+  const haveSingle = new Set(existing.map((f) => f.kind));
+  // Tek kayıtlı türde (iletişim) mevcut bilgi ayıklanan taslakla ezilmez.
+  const drafts = all.filter((d) => !have.has(factKey(d.kind, d.data)) && !(d.kind === "contact" && haveSingle.has("contact")));
   if (!drafts.length) return { error: all.length ? "Bulunan her şey zaten gerçeklerinde var." : "Bu metinden bir şey ayıklanamadı. Başlıkları (Deneyim, Eğitim, Yetenekler…) içeren tam metni yapıştırmayı dene." };
   return { drafts, source: ai ? "ai" : "rules", aiFailed: useAi && !ai, aiLimited, skipped: all.length - drafts.length };
 }
@@ -179,7 +183,12 @@ export async function addDraftFacts(json: string): Promise<AddResult> {
   }
   const existing = await db.select({ kind: fact.kind, data: fact.data }).from(fact).where(eq(fact.userId, u.id));
   const seen = new Set(existing.map((f) => factKey(f.kind as FactKind, f.data)));
+  const haveSingle = new Set(existing.map((f) => f.kind));
   const fresh = rows.filter((r) => {
+    if (r.kind === "contact") {
+      if (haveSingle.has("contact")) return false;
+      haveSingle.add("contact");
+    }
     const k = factKey(r.kind, r.data);
     return !seen.has(k) && seen.add(k);
   });

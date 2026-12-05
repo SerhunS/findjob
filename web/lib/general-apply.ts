@@ -30,7 +30,7 @@ export async function generateGeneralDocs(userId: string, companyId: string): Pr
   const lang = companyLang({ country: c.country, website: c.website ?? ev.find((e) => e.k === "website")?.v ?? null, emails });
   const fields = prof?.fields ?? [];
   const field = chooseCvField(fields, []);
-  const cvData = buildCvDoc({ name: u.name, facts, field, lang });
+  const cvData = buildCvDoc({ name: u.name, facts, field });
   const [pdf, docx] = await Promise.all([cvPdf(cvData), cvDocx(cvData)]);
   const mail = await composeGeneralMail(generalInput({ lang, name: u.name, company: c.name, fields, facts, links: cvData.links }), { useAi: aiAvailable() && !!prof?.aiConsent });
 

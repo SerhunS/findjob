@@ -1,0 +1,2 @@
+ALTER TABLE "fact" DROP CONSTRAINT "fact_kind_check";--> statement-breakpoint
+ALTER TABLE "fact" ADD CONSTRAINT "fact_kind_check" CHECK ("fact"."kind" in ('contact', 'summary', 'experience', 'education', 'project', 'skill', 'certificate', 'language', 'link'));

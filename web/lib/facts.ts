@@ -1,6 +1,7 @@
 // "Gerçekler": her tür için basit alan tanımı. Form, doğrulama ve liste özeti aynı tanımdan çıkar.
 export const FACT_KIND_LIST = [
-  { kind: "summary", label: "Özet", add: "Özet ekle" },
+  { kind: "contact", label: "İletişim ve başlık", add: "İletişim ve başlık ekle", edit: "İletişimi düzenle" },
+  { kind: "summary", label: "Özet", add: "Özet ekle", edit: "Özeti düzenle" },
   { kind: "experience", label: "Deneyim", add: "Deneyim ekle" },
   { kind: "education", label: "Eğitim", add: "Eğitim ekle" },
   { kind: "project", label: "Proje", add: "Proje ekle" },
@@ -15,9 +16,17 @@ type Spec = { key: string; label: string; type: "text" | "month" | "textarea" | 
 const t = (key: string, label: string, required = false, max = 120): Spec => ({ key, label, type: "text", required, max });
 
 export const FACT_SPECS: Record<FactKind, Spec[]> = {
+  // CV şablonunun üst bloğu: başlık altında "Şehir, Ülke | telefon | e-posta | bağlantılar".
+  contact: [
+    t("headline", "Başlık (ör. Computer Engineer)", false, 60),
+    t("location", "Konum (ör. Izmir, Turkey)", false, 60),
+    t("phone", "Telefon", false, 30),
+    t("email", "E-posta", false, 80),
+  ],
   summary: [{ key: "text", label: "Özet", type: "textarea", required: true, max: 600 }],
   experience: [
     t("company", "Şirket", true),
+    t("location", "Konum (ör. Izmir, Turkey)", false, 60),
     t("title", "Pozisyon", true),
     { key: "start", label: "Başlangıç", type: "month", required: true },
     { key: "end", label: "Bitiş", type: "month", hint: "Sürüyorsa boş bırak." },
@@ -25,6 +34,7 @@ export const FACT_SPECS: Record<FactKind, Spec[]> = {
   ],
   education: [
     t("school", "Okul", true),
+    t("location", "Konum (ör. Manisa, Turkey)", false, 60),
     t("degree", "Bölüm / derece", true),
     { key: "start", label: "Başlangıç", type: "month" },
     { key: "end", label: "Bitiş", type: "month", hint: "Sürüyorsa boş bırak." },
@@ -33,7 +43,9 @@ export const FACT_SPECS: Record<FactKind, Spec[]> = {
   ],
   project: [
     t("name", "Proje adı", true),
-    { key: "description", label: "Açıklama", type: "textarea", required: true, max: 500 },
+    { key: "tech", label: "Teknolojiler", type: "list", max: 40, hint: "Virgülle ayır; CV'de adın sağında görünür." },
+    { key: "description", label: "Açıklama", type: "textarea", max: 500 },
+    { key: "bullets", label: "Maddeler", type: "lines", max: 300, hint: "Her satıra bir madde." },
     { key: "url", label: "Bağlantı", type: "url" },
   ],
   skill: [t("category", "Grup (ör. Diller)"), { key: "items", label: "Beceriler", type: "list", required: true, max: 60, hint: "Virgülle ayır." }],
@@ -41,6 +53,9 @@ export const FACT_SPECS: Record<FactKind, Spec[]> = {
   language: [t("name", "Dil", true, 40), t("level", "Düzey (ör. B2, ana dil)", false, 40)],
   link: [t("label", "Ad (ör. GitHub)", true, 60), { key: "url", label: "Adres", type: "url", required: true }],
 };
+
+/** Kullanıcı başına tek kayıt olan türler: doluysa yeni eklenmez, düzenlenir. */
+export const SINGLE_KINDS: readonly string[] = ["summary", "contact"];
 
 export const isFactKind = (k: unknown): k is FactKind => FACT_KIND_LIST.some((x) => x.kind === k);
 export const kindLabel = (k: string) => FACT_KIND_LIST.find((x) => x.kind === k)?.label ?? k;
@@ -97,6 +112,8 @@ const range = (d: Record<string, unknown>) => [str(d.start), str(d.end) || (str(
 export function factSummary(kind: string, data: unknown): { title: string; sub: string } {
   const d = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
   switch (kind) {
+    case "contact":
+      return { title: str(d.headline) || str(d.location) || "İletişim", sub: [str(d.location), str(d.phone), str(d.email)].filter((x) => x && x !== str(d.headline)).join(" · ") };
     case "summary":
       return { title: str(d.text).slice(0, 90), sub: "" };
     case "experience":

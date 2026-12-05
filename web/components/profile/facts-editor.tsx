@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { FACT_KIND_LIST, FACT_SPECS, completenessLine, factCounts, factSummary, factToForm, type FactKind } from "@/lib/facts";
+import { FACT_KIND_LIST, FACT_SPECS, SINGLE_KINDS, completenessLine, factCounts, factSummary, factToForm, type FactKind } from "@/lib/facts";
 
 export type FactRow = { id: string; kind: FactKind; data: unknown };
 type Editing = { kind: FactKind; fact?: FactRow };
@@ -71,8 +71,9 @@ export function FactsEditor({ facts, cv }: { facts: FactRow[]; cv?: { aiAvailabl
       <div role="group" aria-label="Yeni gerçek ekle" className="flex flex-wrap gap-2">
         {FACT_KIND_LIST.map((k) => {
           const n = counts[k.kind];
-          // Özet tek kayıttır: doluysa düzenlenir.
-          const summary = k.kind === "summary" ? facts.find((f) => f.kind === "summary") : undefined;
+          // Özet ve iletişim tek kayıttır: doluysa düzenlenir.
+          const summary = SINGLE_KINDS.includes(k.kind) ? facts.find((f) => f.kind === k.kind) : undefined;
+          const edit = "edit" in k ? k.edit : k.add;
           return (
             <Button
               key={k.kind}
@@ -80,12 +81,12 @@ export function FactsEditor({ facts, cv }: { facts: FactRow[]; cv?: { aiAvailabl
               variant="outline"
               size="sm"
               data-filled={n > 0}
-              aria-label={summary ? "Özeti düzenle" : n ? `${k.add} (${n} kayıtlı)` : k.add}
+              aria-label={summary ? edit : n ? `${k.add} (${n} kayıtlı)` : k.add}
               className={n ? "border-primary bg-surface-2 font-semibold" : undefined}
-              onClick={() => setEditing(summary ? { kind: "summary", fact: summary } : { kind: k.kind })}
+              onClick={() => setEditing(summary ? { kind: k.kind, fact: summary } : { kind: k.kind })}
             >
               {n ? <Check aria-hidden="true" /> : <Plus aria-hidden="true" />}
-              {summary ? "Özeti düzenle" : n ? `${k.label} (${n})` : k.add}
+              {summary ? edit : n ? `${k.label} (${n})` : k.add}
             </Button>
           );
         })}
