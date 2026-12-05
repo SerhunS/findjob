@@ -3,15 +3,16 @@ import { X } from "lucide-react";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LocationCombobox } from "@/components/location-combobox";
 import { Label } from "@/components/ui/label";
 import { cleanTags } from "@/lib/profile-select";
 import { cn } from "@/lib/utils";
 
 /** Serbest etiket girişi + hazır seçenekler. Değerler gizli alanlarla forma yazılır. */
-export function TagInput({ id, name, label, values, onChange, quick = [], placeholder }: { id: string; name: string; label: string; values: string[]; onChange: (v: string[]) => void; quick?: string[]; placeholder?: string }) {
+export function TagInput({ id, name, label, values, onChange, quick = [], placeholder, suggest }: { id: string; name: string; label: string; values: string[]; onChange: (v: string[]) => void; quick?: string[]; placeholder?: string; suggest?: boolean }) {
   const [text, setText] = React.useState("");
-  const add = () => {
-    if (text.trim()) onChange(cleanTags([...values, text]));
+  const add = (v = text) => {
+    if (v.trim()) onChange(cleanTags([...values, v]));
     setText("");
   };
   const toggle = (q: string) => onChange(values.includes(q) ? values.filter((v) => v !== q) : cleanTags([...values, q]));
@@ -20,16 +21,20 @@ export function TagInput({ id, name, label, values, onChange, quick = [], placeh
       <Label htmlFor={id}>{label}</Label>
       {values.map((v) => <input key={v} type="hidden" name={name} value={v} />)}
       <div className="flex gap-2">
-        <Input
-          id={id}
-          value={text}
-          placeholder={placeholder}
-          maxLength={60}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
-          onBlur={add}
-        />
-        <Button type="button" variant="outline" onClick={add} aria-label={`${label}: ekle`}>Ekle</Button>
+        {suggest ? (
+          <LocationCombobox id={id} value={text} onChange={setText} onPick={add} onSubmit={() => add()} taken={values} placeholder={placeholder} />
+        ) : (
+          <Input
+            id={id}
+            value={text}
+            placeholder={placeholder}
+            maxLength={60}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
+            onBlur={() => add()}
+          />
+        )}
+        <Button type="button" variant="outline" onClick={() => add()} aria-label={`${label}: ekle`}>Ekle</Button>
       </div>
       {(quick.length > 0 || values.length > 0) && (
         <ul className="flex flex-wrap gap-2" aria-label={`${label} seçimleri`}>

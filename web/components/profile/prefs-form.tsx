@@ -20,7 +20,7 @@ export function PrefsForm({ initial, onboarding }: { initial: { locations: strin
   const [state, action, pending] = React.useActionState(savePrefs, null);
   return (
     <form action={action} className="grid gap-6">
-      <TagInput id="konum" name="locations" label="Konumlar" values={locations} onChange={setLocations} quick={[WORLDWIDE]} placeholder="İstanbul, Berlin…" />
+      <TagInput id="konum" name="locations" label="Konumlar" values={locations} onChange={setLocations} quick={[WORLDWIDE]} placeholder="Şehir veya ülke yaz: Manisa, Berlin…" suggest />
       <div className="flex items-center gap-3">
         <Checkbox id="remoteOk" checked={remote} onCheckedChange={(v) => setRemote(v === true)} />
         <Label htmlFor="remoteOk" className="font-normal">Uzaktan çalışmaya açığım</Label>
