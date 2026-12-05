@@ -7,11 +7,11 @@ import { cn } from "@/lib/utils";
 const arrowBox = "ml-1 grid size-7 place-items-center rounded-[1px] bg-primary-foreground text-primary";
 
 /** D2 §6.6: etiketin sağında kare içinde ok. Yalnız ilerleten birincil eylemlerde. */
-export function ArrowLink({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) {
+export function ArrowLink({ href, children, className, variant }: { href: string; children: React.ReactNode; className?: string; variant?: "default" | "accent" }) {
   return (
-    <Link href={href} className={cn(buttonVariants({ size: "lg" }), "pr-2", className)}>
+    <Link href={href} className={cn(buttonVariants({ size: "lg", variant }), "pr-2", className)}>
       {children}
-      <span className={arrowBox}>
+      <span className={cn(arrowBox, variant === "accent" && "bg-accent-fg text-accent")}>
         <ArrowRight className="size-4" aria-hidden="true" />
       </span>
     </Link>

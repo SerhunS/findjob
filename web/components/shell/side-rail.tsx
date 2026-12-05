@@ -38,8 +38,8 @@ export function SideRail({ name, admin }: { name: string; admin: boolean }) {
       className="fixed inset-y-0 left-0 z-30 hidden w-16 flex-col border-r border-line bg-bg md:flex lg:w-[232px]"
     >
       <div className="flex h-16 items-center px-5 max-lg:justify-center max-lg:px-0">
-        <Wordmark href="/ilanlar" className="max-lg:hidden" />
-        <Link href="/ilanlar" aria-label="findjob ana sayfa" className="font-display text-xl font-extrabold lg:hidden" translate="no">
+        <Wordmark className="max-lg:hidden" />
+        <Link href="/" aria-label="findjob ana sayfa" className="font-display text-xl font-extrabold lg:hidden" translate="no">
           f<span className="text-accent">.</span>
         </Link>
       </div>
