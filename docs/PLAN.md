@@ -28,17 +28,18 @@ Hedef: Davetle girilen, ücretsiz, en fazla 10 kişilik iş arama sitesi. İlanl
 | F0-4 | Yeşil tema | orkestratör | Kontrast + test | bitti |
 | F0-6 | Tek seferlik /kurulum ile ilk admin | sonnet/medium | Test + push | bitti |
 | F0-7 | İlk yayın: Neon (Frankfurt) ✓ + Vercel projesi + ortam değişkenleri + migration | orkestratör | Canlı URL açılıyor, Serhun admin | bitti |
-| F1-1 | Şema v1: ilan, firma, kanıt, oy, profil (alan + seviye), gerçekler, rol CV, başvuru, tarama kotası + taksonomi + seviye tespiti | sonnet/medium | Migration + test | sürüyor |
+| F1-1 | Şema v1: ilan, firma, kanıt, oy, profil (alan + seviye), gerçekler, rol CV, başvuru, tarama kotası + taksonomi + seviye tespiti | sonnet/medium | Migration + test | bitti |
 | F1-2 | Toplama: Actions gece işi (kariyer.net + ATS + Remotive) → Neon | sonnet/medium | Gece koşusu yazıyor, tekrar yok | bekliyor |
 | F1-3 | Onboarding + profil + gerçekler + rol seçimi (≤5 rol) | sonnet/medium | Adımlar kaydediliyor | bekliyor |
 | F1-4 | Rol bazlı CV (PDF+Word) + ilana özel paket | sonnet/medium | 3 rol → 3 CV, yalnız gerçeklerden | bekliyor |
 | F1-5 | İlanlar sayfası: puanlı kartlar, "paketi hazırla", "başvurdum" | sonnet/medium | Gerçek veriyle çalışıyor | bekliyor |
 | F1-6 | Firmalar + doğrulama (✓/✗ kuralları) + temas | sonnet/medium | Kurallar testli | bekliyor |
 | F1-7 | Benim için tara (günde 1) + Celal verisinin taşınması | sonnet/medium | Kota + veri görünüyor | bekliyor |
-| F1-9 | İlan taraması Vercel'de: günlük cron + admin "Şimdi tara" (GitHub gizli ayarı gerekmez) | sonnet/medium | Canlıda ilan geliyor | sürüyor |
-| F1-10 | Konum önerileri: 81 il + dünya şehirleri ("mani" → "Manisa, Turkey") | sonnet/medium | Klavye + fare testli | sürüyor |
-| F1-11 | Özgeçmişten doldurma: PDF/Word/metin → önizleme → seçilenleri ekle; kural tabanlı + isteğe bağlı yapay zekâ | sonnet/medium | Uydurma madde yok, testli | sürüyor |
+| F1-9 | İlan taraması Vercel'de: günlük cron + admin "Şimdi tara" (GitHub gizli ayarı gerekmez) | sonnet/medium | Canlıda ilan geliyor | yayında; ilk tarama bekleniyor |
+| F1-10 | Konum önerileri: 81 il + dünya şehirleri ("mani" → "Manisa, Turkey") | sonnet/medium | Klavye + fare testli | bitti |
+| F1-11 | Özgeçmişten doldurma: PDF/Word/metin → önizleme → seçilenleri ekle; kural tabanlı + isteğe bağlı yapay zekâ | sonnet/medium | Uydurma madde yok, testli | bitti (yapay zekâ OmniRoute bağlanınca) |
 | F1-12 | OmniRoute: ücretsiz bir sunucuya kur, API anahtarıyla koru, siteye AI_BASE_URL / AI_API_KEY olarak bağla | orkestratör + kullanıcı | Site OmniRoute'tan yanıt alıyor | karar bekliyor (barınak) |
+| F1-13 | Yeni ana sayfa (CodeRabbit tarzı), logo ana sayfaya gider, renk oranı %3 yeşil / %50 siyah / %47 beyaz | sonnet/medium | Ekran görüntüleri + testler | bitti |
 | F1-8 | Denetim: ponytail-review + web-design-guidelines | sonnet/medium | Kritik bulgu yok | bekliyor |
 
 ## Alan ve seviye (5 Aralık kararı)
