@@ -40,6 +40,13 @@ Hedef: Davetle girilen, ücretsiz, en fazla 10 kişilik iş arama sitesi. İlanl
 | F1-11 | Özgeçmişten doldurma: PDF/Word/metin → önizleme → seçilenleri ekle; kural tabanlı + isteğe bağlı yapay zekâ | sonnet/medium | Uydurma madde yok, testli | bitti (yapay zekâ OmniRoute bağlanınca) |
 | F1-12 | OmniRoute: ücretsiz bir sunucuya kur, API anahtarıyla koru, siteye AI_BASE_URL / AI_API_KEY olarak bağla | orkestratör + kullanıcı | Site OmniRoute'tan yanıt alıyor | karar bekliyor (barınak) |
 | F1-13 | Yeni ana sayfa (CodeRabbit tarzı), logo ana sayfaya gider, renk oranı %3 yeşil / %50 siyah / %47 beyaz | sonnet/medium | Ekran görüntüleri + testler | bitti |
+| G1 | Başvuru belgeleri (CV PDF/Word + kısa mail), "Nasıl başvurulur", İlgilendiklerim, Belgeler, 4 sekmeli menü | sonnet/medium | 10 e2e | bitti |
+| G2 | Tek tıkla doğrulama (ilan açık mı, site, kariyer sayfası, e-posta, başvuru yöntemi) + ortak oylar | sonnet/medium | 4 e2e | bitti |
+| G3 | Açıklama tamamlama, teknik olmayan eleme, JSearch + Apify (LinkedIn), ilan ekle | sonnet/medium | e2e + birim | bitti; anahtarlar bekleniyor |
+| G4 | Yeşil birincil düğmeler, 80/17/3 oranı, tüm yüzeylerde tema geçişi, sabit renk denetimi | sonnet/medium | tema e2e | bitti |
+| G5 | CV ayıklayıcı: satır kırılması, konum, proje/teknoloji, beceri bölümü | sonnet/medium | birim | bitti |
+| G6 | Tüm mühendislik herkese açık, GPA, dolu bölüm göstergesi, mobil CV aktarma, yapay zekâ günlük 5 sınırı | sonnet/medium | e2e | bitti |
+| F1-12 | OmniRoute barınağı (S16: önce Groq, sonra Oracle önerildi) | kullanıcı | — | karar bekliyor |
 | F1-8 | Denetim: ponytail-review + web-design-guidelines | sonnet/medium | Kritik bulgu yok | bekliyor |
 
 ## Alan ve seviye (5 Aralık kararı)
