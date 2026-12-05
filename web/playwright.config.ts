@@ -6,6 +6,8 @@ export const TEST_DB = process.env.TEST_DATABASE_URL ?? "postgres://postgres@127
 process.env.TEST_DATABASE_URL = TEST_DB;
 // Test sürecinin içe aktardığı sunucu kodu (lib/invites) da yalnızca test veritabanına bağlanır.
 process.env.DATABASE_URL = TEST_DB;
+// Sunucu ve testler aynı değeri kullanır (en az 32 karakter).
+process.env.SETUP_TOKEN = "test-kurulum-tokeni-0123456789-abcdef";
 const PORT = 3100;
 const CHROME = process.env.CHROME_PATH ?? (existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined);
 
@@ -33,6 +35,7 @@ export default defineConfig({
       BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret-1234",
       BETTER_AUTH_URL: `http://localhost:${PORT}`,
       AUTH_RATE_LIMIT: "off",
+      SETUP_TOKEN: process.env.SETUP_TOKEN,
     },
   },
 });

@@ -5,9 +5,6 @@ import { ADMIN, PASSWORD, adminId, insertInvite, insertUser, login, resetDb, sig
 test.beforeEach(async () => {
   await resetDb();
 });
-test.afterAll(async () => {
-  await sql.end();
-});
 
 const body = (extra: Record<string, unknown> = {}, n = 1) => ({ name: `Kisi ${n}`, email: `kisi${n}@test.local`, password: PASSWORD, ...extra });
 

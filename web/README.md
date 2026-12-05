@@ -15,8 +15,21 @@ npm run seed:admin -- --email admin@ornek.com --password 'en-az-10-karakter' [--
 npm run dev                       # http://localhost:3000
 ```
 
+Canlıda ilk admini `seed:admin` yerine `/kurulum` ile oluştur (aşağıdaki "İlk kurulum"); böylece şifreni yalnız sen yazarsın.
+
 `seed:admin` tek admin kuralını uygular: zaten bir admin varsa yenisini oluşturmaz. Admin e-postası koda gömülü değildir.
 Neon için `DATABASE_URL` olarak havuzlu (pooled) bağlantı dizesini ver; aynı kod yerel PostgreSQL ile de çalışır.
+
+## İlk kurulum
+
+Canlıya ilk çıkışta admin hesabını, kimse şifreni görmeden tek seferlik `/kurulum` sayfasıyla oluşturursun.
+
+1. Vercel'de ortam değişkeni tanımla: `SETUP_TOKEN` (en az 32 karakter; `openssl rand -base64 32`) ve yeniden dağıt.
+2. `https://<alan-adın>/kurulum?token=<SETUP_TOKEN>` adresini aç.
+3. Ad, e-posta ve şifreni gir. Hesap `admin` olarak oluşur, giriş yapılır ve `/admin/davetler`'e gidilir.
+4. İstersen `SETUP_TOKEN`'ı Vercel'den kaldır.
+
+Sayfa yalnızca veritabanında hiç kullanıcı yokken ve token doğruyken açılır; diğer her durumda (token yok/yanlış, `SETUP_TOKEN` tanımsız ya da 32 karakterden kısa, en az bir kullanıcı var) 404 döner. Normal kayıt davetsiz yine reddedilir; bu sayfa davet kontrolünü gevşetmez. Kullanıcı sayısı kontrolü ve ekleme, davet/kayıtla aynı advisory kilit altında tek transaction'dadır: eşzamanlı iki istekten yalnız biri admin olur.
 
 ## Komutlar
 
@@ -45,7 +58,7 @@ export TEST_DATABASE_URL=postgres://postgres@127.0.0.1:54329/findjob_test
 npm run test:e2e                  # CHROME_PATH ile Chrome yolu verilebilir (varsayılan /usr/bin/google-chrome)
 ```
 
-Kapsam (19 test): davetsiz/geçersiz/kullanılmış/süresi dolmuş/iptal kod reddi, geçerli davetle kayıt, aynı davetin ikinci kullanımı, aynı koda eşzamanlı iki kayıttan yalnız birinin geçmesi, kayıt başarısızsa davet hakkının iadesi, rolün istemciden belirlenememesi, giriş/çıkış, 30 günlük çerez, korumalı rotaların girişsiz yönlendirilmesi, member kullanıcının `/admin`'e girememesi, admin arayüzünden davet üretme/iptal, 5 kullanıcıda davet üretiminin kapanması (arayüz + sunucu + kayıt), veritabanı tetikleyicisinin 6. kullanıcıyı (eşzamanlı eklemede de) reddetmesi, tema (sistem tercihi, ilk yüklemede geçiş/parlama yok, 220 ms geçiş, `prefers-reduced-motion`).
+Kapsam (25 test): davetsiz/geçersiz/kullanılmış/süresi dolmuş/iptal kod reddi, geçerli davetle kayıt, aynı davetin ikinci kullanımı, aynı koda eşzamanlı iki kayıttan yalnız birinin geçmesi, kayıt başarısızsa davet hakkının iadesi, rolün istemciden belirlenememesi, giriş/çıkış, 30 günlük çerez, korumalı rotaların girişsiz yönlendirilmesi, member kullanıcının `/admin`'e girememesi, admin arayüzünden davet üretme/iptal, 5 kullanıcıda davet üretiminin kapanması (arayüz + sunucu + kayıt), veritabanı tetikleyicisinin 6. kullanıcıyı (eşzamanlı eklemede de) reddetmesi, `/kurulum` (token yok/yanlış 404, ilk admin, ikinci deneme 404, kapanan formun reddi, eşzamanlı iki denemeden tek admin, davetsiz kayıt hâlâ reddedilir), tema (sistem tercihi, ilk yüklemede geçiş/parlama yok, 220 ms geçiş, `prefers-reduced-motion`).
 
 Ekran görüntüleri: test veritabanına karşı bir sunucu başlat, sonra
 `SHOTS_URL=http://localhost:3100 SCREENS_DIR=./screens npm run screens` (açık/karanlık × 390/1440 px; landing, giriş, ilanlar boş durumu, admin davetler).

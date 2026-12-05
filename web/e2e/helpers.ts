@@ -9,13 +9,15 @@ export const PASSWORD = "uzun-sifre-12345";
 
 export const sql = postgres(process.env.TEST_DATABASE_URL!, { max: 2, prepare: false, onnotice: () => {} });
 
-export async function resetDb() {
+export const SETUP_TOKEN = process.env.SETUP_TOKEN!;
+
+export async function resetDb(opts: { admin?: boolean } = {}) {
   await sql`drop schema if exists public cascade`;
   await sql`drop schema if exists drizzle cascade`;
   await sql`create schema public`;
   await migrate(drizzle(sql), { migrationsFolder: "./drizzle" });
-  const id = await insertUser(ADMIN.email, ADMIN.name, "admin", ADMIN.password);
-  return id;
+  if (opts.admin === false) return;
+  return insertUser(ADMIN.email, ADMIN.name, "admin", ADMIN.password);
 }
 
 export async function insertUser(email: string, name: string, role: "admin" | "member", password = PASSWORD) {

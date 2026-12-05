@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 
 // Herkese açık yollar (D2 §1.1). Geri kalan her şey giriş ister.
-const PUBLIC_EXACT = new Set(["/", "/giris", "/kvkk", "/hata"]);
+const PUBLIC_EXACT = new Set(["/", "/giris", "/kvkk", "/hata", "/kurulum"]);
 
 function isPublic(path: string) {
   return PUBLIC_EXACT.has(path) || path.startsWith("/davet/");
