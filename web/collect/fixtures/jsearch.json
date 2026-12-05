@@ -1,0 +1,6 @@
+{"status":"OK","data":[
+{"job_id":"js-1","job_title":"Backend Developer","employer_name":"Acme","job_publisher":"LinkedIn","job_apply_link":"https://www.linkedin.com/jobs/view/111","job_description":"<p>Go ve Postgres</p>","job_city":"Istanbul","job_state":"","job_country":"TR","job_is_remote":false,"job_posted_at_datetime_utc":"2026-12-01T10:00:00.000Z"},
+{"job_id":"js-2","job_title":"QA Engineer","employer_name":"Beta","job_publisher":"Indeed Turkey","job_apply_link":"https://tr.indeed.com/viewjob?jk=2","job_description":"Test","job_country":"TR","job_is_remote":true,"job_posted_at_timestamp":1764583200},
+{"job_id":"js-3","job_title":"Bağlantısız","employer_name":"C","job_apply_link":"javascript:x"},
+{"job_title":"Kimliksiz","job_apply_link":"https://x.com/a"}
+]}

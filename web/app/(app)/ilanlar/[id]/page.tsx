@@ -16,6 +16,7 @@ import { application, job, vote } from "@/db/schema";
 import { VerifyPanel } from "@/components/verify/verify-panel";
 import { docsByJob, emailsByCompany } from "@/lib/documents";
 import { interestedIds } from "@/lib/interest";
+import { ensureDescription } from "@/lib/job-detail";
 import { isAdmin, requireSession } from "@/lib/session";
 import { dateTR } from "@/lib/utils";
 
@@ -25,6 +26,7 @@ export default async function IlanDetayPage({ params }: { params: Promise<{ id: 
   const { id } = await params;
   const session = await requireSession();
   const { user } = session;
+  await ensureDescription(id);
   const [row] = await db.select().from(job).where(eq(job.id, id));
   if (!row) {
     return (

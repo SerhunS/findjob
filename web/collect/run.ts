@@ -9,10 +9,14 @@ import postgres from "postgres";
 import { company, job } from "../db/schema";
 import { COLLECT_LOCK_KEY } from "../lib/constants";
 import boardsJson from "./boards.json";
+import { fetchApify } from "./apify";
+import { dropNonTech } from "./ai-titles";
+import { fetchJSearch } from "./jsearch";
+import { buildQueries, rotate, type ProfileCombo } from "./queries";
 import { fetchBoard, parseGreenhouse, type BoardType } from "./boards";
 import { fetchKariyer, fetchKariyerDetail, kariyerDetailDelay, KARIYER_SOURCE } from "./kariyer";
 import { normalizeCompanyName, type RawJob } from "./normalize";
-import { keepJob, prepareJob } from "./prepare";
+import { keepOrMaybe, prepareJob } from "./prepare";
 import { fetchRemotive, parseRemotive, REMOTIVE_SOURCE } from "./remotive";
 
 const STALE_DAYS = 7;
@@ -21,16 +25,19 @@ const DETAIL_CAP_DEADLINE = 120; // Vercel fonksiyonunda (süre sınırlı) daha
 const WRITE_RESERVE_MS = 60_000; // yazma + son isteğin zaman aşımı için ayrılan pay; yeni istek bundan önce durur
 const CHUNK = 200;
 
-export type SourceSummary = { name: string; fetched: number; kept: number; inserted: number; updated: number; closed: number; errors: number; error?: string };
+export type SourceSummary = { name: string; fetched: number; kept: number; inserted: number; updated: number; closed: number; errors: number; error?: string; requests?: number };
 export type Summary = { startedAt: string; durationMs: number; partial: boolean; companies: number; sources: SourceSummary[] };
 export type CollectOpts = { deadlineMs?: number; log?: (s: string) => void };
-type SourceRun = { name: string; jobs: RawJob[]; closable: boolean };
-type Src = { name: string; run: () => Promise<{ jobs: RawJob[]; closable: boolean }> };
+// oneShot: dönüşümlü aramalar (JSearch/Apify); tam liste vermez, bu yüzden hiçbir zaman ilan kapatmaz ve "kısmi" sayılmaz.
+type Run = { jobs: RawJob[]; closable: boolean; oneShot?: boolean; requests?: number; error?: string };
+type SourceRun = Run & { name: string };
+type Src = { name: string; run: () => Promise<Run> };
+const JSEARCH_QUERIES = 6; // JSearch ücretsiz plan: ayda 200 istek -> gecede en fazla 6
 
 const chunks = <T>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
 const fixture = (n: string) => JSON.parse(readFileSync(join(process.cwd(), "collect", "fixtures", `${n}.json`), "utf8"));
 
-function sources(log: (m: string) => void, until: number): Src[] {
+function sources(log: (m: string) => void, until: number, combos: ProfileCombo[]): Src[] {
   // shortcut: COLLECT_FIXTURES yalnızca e2e (playwright webServer env) içindir; üretimde tanımlı olmamalı.
   if (process.env.COLLECT_FIXTURES === "1")
     return [
@@ -51,6 +58,12 @@ function sources(log: (m: string) => void, until: number): Src[] {
   ];
   for (const type of ["greenhouse", "lever", "ashby"] as const)
     for (const slug of boards[type] ?? []) list.push({ name: `${type}:${slug}`, run: async () => ({ jobs: await fetchBoard(type, slug), closable: true }) });
+  // LinkedIn kapsamı: anahtarlar yoksa kaynaklar hiç eklenmez.
+  const queries = buildQueries(combos);
+  const jsKey = process.env.RAPIDAPI_KEY;
+  if (jsKey) list.splice(2, 0, { name: "jsearch", run: async () => ({ ...(await fetchJSearch(rotate(queries, JSEARCH_QUERIES), jsKey, until)), closable: false, oneShot: true }) });
+  const apKey = process.env.APIFY_TOKEN;
+  if (apKey) list.push({ name: "linkedin:apify", run: async () => ({ ...(await fetchApify(rotate(queries, 2), apKey, until)), closable: false, oneShot: true }) });
   return list;
 }
 
@@ -74,9 +87,10 @@ export async function runCollection(opts: CollectOpts = {}): Promise<Summary> {
     let partial = false;
 
     // 1) Çek (bir kaynağın hatası diğerlerini durdurmaz)
+    const combos = await client<ProfileCombo[]>`select seniority, fields from profile`;
     const closable = new Set<string>();
     const kept: RawJob[] = [];
-    for (const src of sources(log, until)) {
+    for (const src of sources(log, until, combos)) {
       const s = stat(src.name);
       if (Date.now() >= until) {
         partial = true;
@@ -86,12 +100,17 @@ export async function runCollection(opts: CollectOpts = {}): Promise<Summary> {
       }
       try {
         const r: SourceRun = { name: src.name, ...(await src.run()) };
-        const k = r.jobs.filter(keepJob);
+        const k = r.jobs.filter(keepOrMaybe);
         s.fetched = r.jobs.length;
         s.kept = k.length;
         kept.push(...k);
+        if (r.requests != null) s.requests = r.requests;
+        if (r.error) {
+          s.errors++;
+          s.error = r.error;
+        }
         if (r.closable) closable.add(src.name);
-        else partial = true; // kariyer.net yarım kaldı
+        else if (!r.oneShot) partial = true; // kariyer.net yarım kaldı
         log(`kaynak ${r.name}: ${r.jobs.length} ilan çekildi, ${k.length} teknik/staj ilan kaldı`);
       } catch (e) {
         s.errors++;
@@ -134,9 +153,10 @@ export async function runCollection(opts: CollectOpts = {}): Promise<Summary> {
         await kariyerDetailDelay();
       }
       if (need.length) log(`kariyer.net detay: ${ok}/${need.length} açıklama alındı`);
-      // Açıklama sonrası teknik olmayanlar (ör. genel unvan) yeniden süzülür.
-      jobs = jobs.filter(keepJob);
     }
+    // Açıklama sonrası teknik olmayanlar elenir; belirsiz unvanlara yapay zekâ varsa o karar verir.
+    // shortcut: onaylanan belirsizler her gece yeniden sorulur; sayıları küçük, önbellek gerekirse eklenir.
+    jobs = await dropNonTech(jobs);
 
     // 4) Firmalar
     const names = new Map<string, string>(); // normalized -> görünen ad

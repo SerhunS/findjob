@@ -7,10 +7,10 @@ export function SummaryTable({ summary }: { summary: Summary }) {
         {Math.round(summary.durationMs / 1000)} sn sürdü, {summary.companies} firma{summary.partial && " · süre/hata nedeniyle kısmi tarama (kapatma yalnızca tamamlanan kaynaklarda yapıldı)"}
       </p>
       <div className="overflow-x-auto border border-line">
-        <table className="w-full min-w-[38rem] text-left text-sm">
+        <table className="w-full min-w-[42rem] text-left text-sm">
           <thead className="border-b border-line-strong bg-surface-2 text-fg-muted">
             <tr>
-              {["Kaynak", "Çekilen", "Yeni", "Güncel", "Kapanan", "Hata"].map((h) => <th key={h} scope="col" className="px-3 py-2 font-medium">{h}</th>)}
+              {["Kaynak", "Çekilen", "Yeni", "Güncel", "Kapanan", "İstek", "Hata"].map((h) => <th key={h} scope="col" className="px-3 py-2 font-medium">{h}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -21,6 +21,7 @@ export function SummaryTable({ summary }: { summary: Summary }) {
                 <td className="tabular px-3 py-2">{s.inserted}</td>
                 <td className="tabular px-3 py-2">{s.updated}</td>
                 <td className="tabular px-3 py-2">{s.closed}</td>
+                <td className="tabular px-3 py-2">{s.requests ?? ""}</td>
                 <td className="px-3 py-2 text-bad">{s.error ?? ""}</td>
               </tr>
             ))}

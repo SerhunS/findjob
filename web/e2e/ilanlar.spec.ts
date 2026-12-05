@@ -49,7 +49,7 @@ test("seviye süzgeci: seviyesi belirsiz ilanlar her zaman dahil; chip ile kald�
   await expect(cards(page)).toHaveCount(19);
 });
 
-test("all_engineering profili alanı boş mühendislik stajlarını görür; diğer alanları görmez", async ({ page }) => {
+test("all_engineering profili seçtiği seviyelerdeki tüm ilanları (alanı boş mühendislik dahil) görür; başka seviyeleri görmez", async ({ page }) => {
   await member("staj@test.local", ["intern"], ["all_engineering"]);
   await as(page, "staj@test.local");
   await page.goto("/ilanlar?sekme=tumu");
@@ -57,8 +57,9 @@ test("all_engineering profili alanı boş mühendislik stajlarını görür; di�
   expect(t).toContain("Elektrik-Elektronik Mühendisliği Stajyeri");
   expect(t).toContain("Makine Mühendisliği Stajı");
   expect(t).not.toContain("Senior Backend Engineer");
-  expect(t).not.toContain("Fullstack Developer");
-  expect(t).toHaveLength(4);
+  expect(t).toContain("Frontend Developer Intern"); // alanı olan staj da gelir
+  expect(t).toContain("Fullstack Developer"); // seviyesi belirsiz ilan her zaman gelir
+  expect(t).toHaveLength(5);
 });
 
 test("Bana uygun değil yalnızca o kullanıcı için gizler; Gizlenen sekmesinde geri alınır", async ({ browser }) => {

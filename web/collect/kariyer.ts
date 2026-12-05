@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { htmlToText, type RawJob } from "./normalize";
 
 export const KARIYER_SOURCE = "kariyer.net";
@@ -100,10 +102,12 @@ export async function fetchKariyer(log: (m: string) => void = () => {}, until = 
   return { jobs: [...byId.values()], complete };
 }
 
-export async function fetchKariyerDetail(externalId: string): Promise<string | null> {
+export async function fetchKariyerDetail(externalId: string, timeoutMs = 30_000): Promise<string | null> {
+  // shortcut: COLLECT_FIXTURES yalnızca e2e içindir (bkz. run.ts); ağ yerine örnek detay okunur.
+  if (process.env.COLLECT_FIXTURES === "1") return parseKariyerDetail(JSON.parse(readFileSync(join(process.cwd(), "collect", "fixtures", "kariyer-detail.json"), "utf8")));
   const res = await fetch(`${API}/job?jobId=${encodeURIComponent(externalId)}`, {
     headers: { "User-Agent": UA, Accept: "application/json" },
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`kariyer.net detay ${res.status}`);
   return parseKariyerDetail(await res.json());

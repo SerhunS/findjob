@@ -41,9 +41,10 @@ test("SQL: seviye süzgeci bilinmeyeni her zaman içerir, parametreler bağlıd�
   assert.ok(q.params.includes("unknown") && q.params.includes("senior"));
 });
 
-test("SQL: all_engineering staj ilanlarını (alanı boş olsa da) kapsar; adlı alan yoksa kesişim koşulu yok", () => {
-  const q = render(parseJobParams({ f: "1", alan: "all_engineering", sekme: "tumu" }, null));
-  assert.ok(q.params.includes("intern"));
+test("SQL: all_engineering her seviyedeki mühendislik ilanlarını (alanı boş olsa da) kapsar; seviye süzgeci ayrıca uygulanır", () => {
+  const q = render(parseJobParams({ f: "1", alan: "all_engineering", seviye: "senior", sekme: "tumu" }, null));
+  assert.ok(!q.sql.includes("&&") && q.sql.includes("true"));
+  assert.ok(q.params.includes("senior") && !q.params.includes("intern"));
   assert.ok(!q.sql.includes("&&"));
   const q2 = render(parseJobParams({ f: "1", alan: ["backend", "all_engineering"], sekme: "tumu" }, null));
   assert.ok(q2.sql.includes("&&") && q2.params.includes("backend"));

@@ -41,3 +41,22 @@ test("admin 'Şimdi ilan tara' ile tarar ve özeti görür", async ({ page }) =>
   await page.reload();
   await expect(page.getByTestId("son-tarama")).toContainText("admin");
 });
+
+test("admin 'Açıklamaları tamamla' yalnızca eksik kariyer.net açıklamalarını çeker, seviye ve alanı yeniden hesaplar", async ({ page }) => {
+  const ins = (id: string, title: string, desc: string | null) =>
+    sql`insert into job (id, source, external_id, url, title, description) values (${id}, 'kariyer.net', ${id}, ${"https://www.kariyer.net/is-ilani/" + id}, ${title}, ${desc})`;
+  await ins("k1", "Yazılım Geliştirici", null);
+  await ins("k2", "Yazılım Mühendisi Stajyeri", null);
+  await ins("k3", "Yazılım Geliştirici", "eski açıklama");
+  await login(page, ADMIN.email, ADMIN.password);
+  await page.waitForURL("**/ilanlar");
+  await page.goto("/admin/tarama");
+  await expect(page.getByTestId("eksik-aciklama")).toContainText("2 kariyer.net ilanının açıklaması eksik");
+  await page.getByRole("button", { name: "Açıklamaları tamamla" }).click();
+  await expect(page.getByTestId("tamamla-sonuc")).toHaveText("2 açıklama alındı, 0 ilanın açıklaması hâlâ eksik.", { timeout: 30_000 });
+  const rows = await sql`select id, description, seniority, fields from job order by id`;
+  expect(rows[0].description).toContain("React bilgisi");
+  expect(rows[0].seniority).toBe("junior");
+  expect(rows[1].seniority).toBe("intern");
+  expect(rows[2].description).toBe("eski açıklama");
+});

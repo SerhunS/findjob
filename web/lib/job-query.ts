@@ -95,8 +95,8 @@ export function jobConditions(f: JobFilters, now: Date): SQL[] {
     const named = f.fields.filter((x) => x !== ALL_ENGINEERING);
     const any: (SQL | undefined)[] = [];
     if (named.length) any.push(sql`${job.fields} && array[${sql.join(named.map((x) => sql`${x}`), sql`, `)}]::text[]`);
-    // Tüm mühendislik: her staj ilanı (alanı boş olan mühendislik stajları dahil).
-    if (f.fields.includes(ALL_ENGINEERING)) any.push(eq(job.seniority, "intern"));
+    // Tüm mühendislik: alan kısıtı yok (toplayıcı yalnız teknik + mühendislik ilanı saklar); kullanıcının seçtiği seviyeler yukarıda uygulanır.
+    if (f.fields.includes(ALL_ENGINEERING)) any.push(sql`true`);
     c.push(or(...any));
   }
   if (f.remote === "1") c.push(eq(job.remote, true));

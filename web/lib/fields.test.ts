@@ -58,3 +58,51 @@ test("isTechJob", () => {
   assert.equal(isTechJob("Bilgisayar Mühendisi"), true);
   assert.equal(isTechJob("Data Analyst"), true);
 });
+
+import { classifyTitle } from "./fields";
+
+test("teknik olmayan unvanlar elenir, teknikler kalır (≥20 unvan)", () => {
+  const out = [
+    "Industry Executive, Intel Community (AI Transformation)",
+    "Account Executive, Data Cloud",
+    "Senior Sales Specialist, AI Platform",
+    "Enterprise Account Executive - Data & AI",
+    "Product Marketing Manager, Machine Learning",
+    "Marketing Data Analyst",
+    "Recruiter, Engineering",
+    "Technical Recruiter - AI",
+    "Human Resources Business Partner, Data Org",
+    "HR Data Analyst",
+    "Finance Manager, Cloud Infrastructure",
+    "Legal Counsel, AI",
+    "Customer Success Manager, Data",
+    "Business Development Manager, Cybersecurity",
+    "Satış Uzmanı, Yapay Zeka Çözümleri",
+    "Pazarlama Müdürü - Bulut",
+    "İK Uzmanı (Yazılım Ekibi)",
+    "Muhasebe Uzmanı, Veri Giriş",
+    "Data Entry Operator",
+    "Partnerships Lead, AI",
+  ];
+  for (const t of out) assert.equal(isTechJob(t), false, t);
+  const keep = [
+    "Backend Developer",
+    "Senior Data Engineer",
+    "Machine Learning Engineer",
+    "Software Engineer, Sales Platform",
+    "Marketing Software Engineer",
+    "Yazılım Geliştirici",
+    "Siber Güvenlik Uzmanı",
+    "Finance Systems Software Engineer",
+    "DevOps Engineer, Customer Platform",
+    "QA Engineer",
+  ];
+  for (const t of keep) assert.equal(isTechJob(t), true, t);
+});
+
+test("classifyTitle: mühendis unvanlı teknik olmayan sözcük belirsizdir", () => {
+  assert.equal(classifyTitle("Sales Engineer, Data Platform"), "ambiguous");
+  assert.equal(classifyTitle("Customer Success Engineer, Data Cloud"), "ambiguous");
+  assert.equal(classifyTitle("Account Executive, Data Cloud"), "non_tech");
+  assert.equal(classifyTitle("Backend Developer"), "tech");
+});
