@@ -2,6 +2,7 @@
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import * as React from "react";
 import { deleteFact, saveFact } from "@/app/(app)/profil/actions";
+import { CvImport } from "@/components/profile/cv-import";
 import { FormError } from "@/components/auth/form-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +12,29 @@ import { FACT_KIND_LIST, FACT_SPECS, factSummary, factToForm, type FactKind } fr
 
 export type FactRow = { id: string; kind: FactKind; data: unknown };
 type Editing = { kind: FactKind; fact?: FactRow };
+
+/** Bir türün alanları (kaydetme formu ve CV önizlemesi ortak kullanır). onChange verilirse değerler yukarı bildirilir. */
+export function FactFields({ kind, init, idPrefix = "fact", onChange }: { kind: FactKind; init: Record<string, string>; idPrefix?: string; onChange?: (key: string, value: string) => void }) {
+  return (
+    <>
+      {FACT_SPECS[kind].map((s) => {
+        const id = `${idPrefix}-${s.key}`;
+        const common = { id, name: s.key, defaultValue: init[s.key] ?? "", required: s.required, maxLength: s.type === "textarea" ? s.max : undefined, onChange: onChange && ((e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(s.key, e.target.value)) };
+        return (
+          <div key={s.key} className="grid gap-1.5">
+            <Label htmlFor={id}>{s.label}{!s.required && <span className="font-normal text-fg-muted"> (isteğe bağlı)</span>}</Label>
+            {s.type === "textarea" || s.type === "lines" || s.type === "list" ? (
+              <Textarea {...common} rows={s.type === "lines" ? 4 : 3} />
+            ) : (
+              <Input {...common} type={s.type === "month" ? "month" : s.type === "url" ? "url" : "text"} maxLength={s.max} />
+            )}
+            {s.hint && <p className="text-sm text-fg-muted">{s.hint}</p>}
+          </div>
+        );
+      })}
+    </>
+  );
+}
 
 function FactForm({ editing, onDone }: { editing: Editing; onDone: () => void }) {
   const { kind, fact } = editing;
@@ -26,21 +50,7 @@ function FactForm({ editing, onDone }: { editing: Editing; onDone: () => void })
       <h3 className="text-base font-semibold">{title} {fact ? "düzenle" : "ekle"}</h3>
       <input type="hidden" name="kind" value={kind} />
       {fact && <input type="hidden" name="id" value={fact.id} />}
-      {FACT_SPECS[kind].map((s) => {
-        const id = `fact-${s.key}`;
-        const common = { id, name: s.key, defaultValue: init[s.key] ?? "", required: s.required, maxLength: s.type === "textarea" ? s.max : undefined };
-        return (
-          <div key={s.key} className="grid gap-1.5">
-            <Label htmlFor={id}>{s.label}{!s.required && <span className="font-normal text-fg-muted"> (isteğe bağlı)</span>}</Label>
-            {s.type === "textarea" || s.type === "lines" || s.type === "list" ? (
-              <Textarea {...common} rows={s.type === "lines" ? 4 : 3} />
-            ) : (
-              <Input {...common} type={s.type === "month" ? "month" : s.type === "url" ? "url" : "text"} maxLength={s.max} />
-            )}
-            {s.hint && <p className="text-sm text-fg-muted">{s.hint}</p>}
-          </div>
-        );
-      })}
+      <FactFields kind={kind} init={init} />
       <FormError message={state?.error ?? null} />
       <div className="flex gap-2">
         <Button type="submit" disabled={pending}>{pending ? "Kaydediliyor…" : "Kaydet"}</Button>
@@ -51,10 +61,11 @@ function FactForm({ editing, onDone }: { editing: Editing; onDone: () => void })
 }
 
 /** Gerçekler: türe göre grupla, ekle / düzenle / sil. Hem başlangıçta hem /profil/gercekler'de. */
-export function FactsEditor({ facts }: { facts: FactRow[] }) {
+export function FactsEditor({ facts, cv }: { facts: FactRow[]; cv?: { aiAvailable: boolean } }) {
   const [editing, setEditing] = React.useState<Editing | null>(null);
   return (
     <div className="grid gap-6">
+      {cv && <CvImport aiAvailable={cv.aiAvailable} defaultOpen={facts.length === 0} />}
       <div role="group" aria-label="Yeni gerçek ekle" className="flex flex-wrap gap-2">
         {FACT_KIND_LIST.map((k) => (
           <Button key={k.kind} type="button" variant="outline" size="sm" onClick={() => setEditing({ kind: k.kind })}>
