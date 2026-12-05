@@ -1,0 +1,191 @@
+{
+ "zaman_utc": "2026-12-05T02:49:24+00:00",
+ "kaynaklar": {
+  "kariyer.net": {
+   "arama_s1_size50": {
+    "durum": 200,
+    "sure_sn": 1.02,
+    "boyut_bayt": 124204,
+    "hata": null,
+    "kayit_sayisi": 53,
+    "ilk_kayit": {
+     "baslik": "İthalat Uzmanı",
+     "firma": "LİDER PETFOOD YEM SANAYİ VE TİCARET ANONİM ŞİRKETİ"
+    },
+    "content_type": "application/json; charset=utf-8"
+   },
+   "_engel_kaniti": null,
+   "arama_s1_size2000": {
+    "durum": 200,
+    "sure_sn": 4.44,
+    "boyut_bayt": 3420092,
+    "hata": null,
+    "kayit_sayisi": 2003,
+    "ilk_kayit": {
+     "baslik": "Aktif Satış Sorumlusu",
+     "firma": "A.I.R. SÜSPANSİYON SİSTEMLERİ A.Ş."
+    },
+    "content_type": "application/json; charset=utf-8"
+   },
+   "arama_s2_size2000": {
+    "durum": 200,
+    "sure_sn": 4.62,
+    "boyut_bayt": 3498324,
+    "hata": null,
+    "kayit_sayisi": 2003,
+    "ilk_kayit": {
+     "baslik": "Modelist Pastal Çizim Operatörü",
+     "firma": "Yıldızhan Teks. San. Tic. Ltd Şti. "
+    },
+    "content_type": "application/json; charset=utf-8"
+   },
+   "arama_s3_size2000": {
+    "durum": 200,
+    "sure_sn": 4.68,
+    "boyut_bayt": 3502278,
+    "hata": null,
+    "kayit_sayisi": 2003,
+    "ilk_kayit": {
+     "baslik": "Modelist Pastal Çizim Operatörü",
+     "firma": "Yıldızhan Teks. San. Tic. Ltd Şti. "
+    },
+    "content_type": "application/json; charset=utf-8"
+   },
+   "ilan_detay": {
+    "durum": 200,
+    "sure_sn": 0.58,
+    "boyut_bayt": 12390,
+    "hata": null,
+    "kayit_sayisi": 1,
+    "ilk_kayit": {
+     "baslik": "İthalat Uzmanı",
+     "firma": null
+    },
+    "content_type": "application/json; charset=utf-8",
+    "detay_metin_var": true
+   },
+   "arama_s1_size50_tarayici_ua": {
+    "durum": 200,
+    "sure_sn": 1.02,
+    "boyut_bayt": 124138,
+    "hata": null,
+    "kayit_sayisi": 53,
+    "ilk_kayit": {
+     "baslik": "Aktif Satış Sorumlusu",
+     "firma": "A.I.R. SÜSPANSİYON SİSTEMLERİ A.Ş."
+    },
+    "content_type": "application/json; charset=utf-8"
+   },
+   "_tarayici_ua_kaniti": {
+    "durum": 200,
+    "server": null,
+    "cf_ray": null,
+    "content_type": "application/json; charset=utf-8",
+    "hata": null,
+    "govde_ilk300": "{\"statusCode\":\"Success\",\"status\":\"Success\",\"data\":{\"breadCrumb\":{\"items\":[{\"text\":\"Ana Sayfa\",\"url\":\"https://www.kariyer.net\"},{\"text\":\"İş İlanları\",\"url\":\"https://www.kariyer.net/is-ilanlari\"}]},\"totalJobCount\":23055,\"totalJobCountWithOutSponsored\":23052,\"title\":\"İş İlanları - Güncel İş Fırsatları\""
+   },
+   "_toplam_istek": 6
+  },
+  "remotive": {
+   "durum": 200,
+   "sure_sn": 0.09,
+   "boyut_bayt": 299913,
+   "hata": null,
+   "kayit_sayisi": 16,
+   "ilk_kayit": {
+    "baslik": "Freelance Copywriter",
+    "firma": "Coalition Technologies "
+   },
+   "content_type": "application/json; charset=utf-8",
+   "url": "https://remotive.com/api/remote-jobs?limit=20"
+  },
+  "remoteok": {
+   "durum": 200,
+   "sure_sn": 0.52,
+   "boyut_bayt": 852927,
+   "hata": null,
+   "kayit_sayisi": 99,
+   "ilk_kayit": {
+    "baslik": "Commercial Account Executive, Named - East",
+    "firma": "GitLab"
+   },
+   "content_type": "application/json",
+   "url": "https://remoteok.com/api"
+  },
+  "arbeitnow": {
+   "durum": 200,
+   "sure_sn": 0.12,
+   "boyut_bayt": 2454222,
+   "hata": null,
+   "kayit_sayisi": 300,
+   "ilk_kayit": {
+    "baslik": "Robotics Software Engineer (m/f/d) – Mobile Robotic Platform & Infrastructure",
+    "firma": "Agilerobotsse"
+   },
+   "content_type": "application/json",
+   "url": "https://www.arbeitnow.com/api/job-board-api"
+  },
+  "jobicy": {
+   "durum": 200,
+   "sure_sn": 0.22,
+   "boyut_bayt": 167388,
+   "hata": null,
+   "kayit_sayisi": 20,
+   "ilk_kayit": {
+    "baslik": "Security Lead (Remote - Germany)",
+    "firma": "EverAI"
+   },
+   "content_type": "application/json; charset=utf-8",
+   "url": "https://jobicy.com/api/jobs?count=20"
+  },
+  "greenhouse": {
+   "durum": 200,
+   "sure_sn": 0.1,
+   "boyut_bayt": 162613,
+   "hata": null,
+   "kayit_sayisi": 231,
+   "ilk_kayit": {
+    "baslik": "Backend Engineer, GitLab Orbit",
+    "firma": null
+   },
+   "content_type": "application/json",
+   "url": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs",
+   "slug": "gitlab"
+  },
+  "lever": {
+   "durum": 200,
+   "sure_sn": 0.76,
+   "boyut_bayt": 1022439,
+   "hata": null,
+   "kayit_sayisi": 110,
+   "ilk_kayit": {
+    "baslik": "2027 Summer Internship, Research Scientist - PhD, Content Platform (London)",
+    "firma": null
+   },
+   "content_type": "application/json; charset=utf-8",
+   "url": "https://api.lever.co/v0/postings/spotify?mode=json",
+   "slug": "spotify"
+  },
+  "ashby": {
+   "durum": 200,
+   "sure_sn": 0.12,
+   "boyut_bayt": 3035977,
+   "hata": null,
+   "kayit_sayisi": 72,
+   "ilk_kayit": {
+    "baslik": "Engineering Manager - EU",
+    "firma": null
+   },
+   "content_type": "application/json; charset=utf-8",
+   "url": "https://api.ashbyhq.com/posting-api/job-board/ashby?includeCompensation=true",
+   "slug": "ashby",
+   "not": "uç nokta D1 §2'den; D1'de [D] (belgeden) işaretli"
+  }
+ },
+ "runner": {
+  "ip": "172.183.95.146",
+  "ulke": "US",
+  "sehir": "Chicago",
+  "org": "AS8075 Microsoft Corporation"
+ }
+}
