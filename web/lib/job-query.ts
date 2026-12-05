@@ -1,6 +1,8 @@
 import { and, desc, eq, gte, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../db";
 import { application, job, profile, vote } from "../db/schema";
+import { scoreJob, type Score } from "./score";
+import { getScoreProfile } from "./score-data";
 import { ALL_ENGINEERING, FIELD_OR_ALL_IDS, JOB_SENIORITY_IDS } from "./taxonomy";
 
 // "gizlenen" anahtarı eski bağlantılar için kalır; arayüzde "İlgilenmediklerim".
@@ -9,6 +11,10 @@ export type JobTab = (typeof JOB_TABS)[number];
 export const PAGE_SIZE = 30;
 export const NEW_DAYS = 3;
 export const DAY_OPTIONS = [1, 3, 7, 14, 30] as const;
+export const SORTS = ["puan", "yeni"] as const;
+export type JobSort = (typeof SORTS)[number];
+// shortcut: puan sıralaması en yeni SCORE_CAP ilan üzerinde JS'te yapılır; on binlerce ilanda SQL'e ya da önceden hesaplanmış puana geçilmeli.
+export const SCORE_CAP = 1500;
 
 export type JobFilters = {
   tab: JobTab;
@@ -19,6 +25,7 @@ export type JobFilters = {
   place: string;
   source: string;
   days: number | null;
+  sort: JobSort; // puan = uygunluk puanı (yeni/tümü sekmelerinde ve profil varsa), yeni = tarih
   page: number;
 };
 // shortcut: profil konumları (locations) henüz süzgece girmiyor; girince placeCity(label) ile şehir kısmı job.location ilike ile eşleştirilmeli ("Manisa, Turkey" -> "Manisa", "Manisa, Türkiye").
@@ -50,6 +57,7 @@ export function parseJobParams(sp: Params, defaults: ProfileDefaults): JobFilter
     place: one(sp.yer).trim().slice(0, 60),
     source: one(sp.kaynak).trim().slice(0, 60),
     days: (DAY_OPTIONS as readonly number[]).includes(days) ? days : null,
+    sort: one(sp.sirala) === "yeni" ? "yeni" : "puan",
     page: page >= 1 ? Math.min(page, 1000) : 1,
   };
 }
@@ -67,6 +75,7 @@ export function jobHref(f: JobFilters, patch: Partial<JobFilters> = {}, base = "
   if (g.place) p.set("yer", g.place);
   if (g.source) p.set("kaynak", g.source);
   if (g.days) p.set("gun", String(g.days));
+  if (g.sort === "yeni") p.set("sirala", "yeni");
   if (g.page > 1) p.set("sayfa", String(g.page));
   return `${base}?${p}`;
 }
@@ -121,7 +130,9 @@ export const jobOrder = (tab: JobTab) =>
       : [desc(sql`coalesce(${job.postedAt}, ${job.firstSeenAt})`), desc(job.firstSeenAt)];
 
 // shortcut: sayfalama OFFSET ile; on binlerce ilanda keyset'e geçilmeli.
-export async function searchJobs(f: JobFilters, me: string, now = new Date()) {
+export type JobRow = { job: typeof job.$inferSelect; myVote: string | null; myApp: string | null; score: Score | null };
+
+export async function searchJobs(f: JobFilters, me: string, now = new Date()): Promise<{ rows: JobRow[]; total: number; pages: number }> {
   const where = and(...jobConditions(f, now));
   const base = () =>
     db
@@ -130,17 +141,40 @@ export async function searchJobs(f: JobFilters, me: string, now = new Date()) {
       .leftJoin(vote, and(eq(vote.targetType, "job"), eq(vote.targetId, job.id), eq(vote.userId, me)))
       .leftJoin(application, and(eq(application.jobId, job.id), eq(application.userId, me)))
       .where(where);
-  const [{ n: total }] = await base();
-  const rows = await db
-    .select({ job, myVote: vote.value, myApp: application.status })
-    .from(job)
-    .leftJoin(vote, and(eq(vote.targetType, "job"), eq(vote.targetId, job.id), eq(vote.userId, me)))
-    .leftJoin(application, and(eq(application.jobId, job.id), eq(application.userId, me)))
-    .where(where)
-    .orderBy(...jobOrder(f.tab))
-    .limit(PAGE_SIZE)
-    .offset((f.page - 1) * PAGE_SIZE);
-  return { rows, total, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+  const [{ n: total }, sp] = await Promise.all([base().then((r) => r[0]), getScoreProfile(me)]);
+  const byScore = !!sp && f.sort === "puan" && (f.tab === "yeni" || f.tab === "tumu");
+  const full = () =>
+    db
+      .select({ job, myVote: vote.value, myApp: application.status })
+      .from(job)
+      .leftJoin(vote, and(eq(vote.targetType, "job"), eq(vote.targetId, job.id), eq(vote.userId, me)))
+      .leftJoin(application, and(eq(application.jobId, job.id), eq(application.userId, me)));
+  let raw;
+  let shown = total;
+  if (byScore && sp) {
+    // Aday ilanlar (en yeni SCORE_CAP): yalnız puan için gereken sütunlar, açıklama 4k'ya kısaltılmış; puanla, sırala, sayfayı kes.
+    const cand = await db
+      .select({ id: job.id, title: job.title, fields: job.fields, seniority: job.seniority, remote: job.remote, description: sql<string | null>`left(${job.description}, 4000)` })
+      .from(job)
+      .leftJoin(vote, and(eq(vote.targetType, "job"), eq(vote.targetId, job.id), eq(vote.userId, me)))
+      .leftJoin(application, and(eq(application.jobId, job.id), eq(application.userId, me)))
+      .where(where)
+      .orderBy(...jobOrder(f.tab))
+      .limit(SCORE_CAP);
+    shown = cand.length;
+    const ids = cand
+      .map((c) => ({ id: c.id, s: scoreJob(sp, c).score }))
+      .sort((a, b) => b.s - a.s) // kararlı sıralama: eşit puanda en yeni önce kalır
+      .slice((f.page - 1) * PAGE_SIZE, f.page * PAGE_SIZE)
+      .map((x) => x.id);
+    const got = ids.length ? await full().where(inArray(job.id, ids)) : [];
+    const at = new Map(got.map((r) => [r.job.id, r]));
+    raw = ids.map((id) => at.get(id)!).filter(Boolean);
+  } else {
+    raw = await full().where(where).orderBy(...jobOrder(f.tab)).limit(PAGE_SIZE).offset((f.page - 1) * PAGE_SIZE);
+  }
+  const rows = raw.map((r) => ({ ...r, score: sp ? scoreJob(sp, r.job) : null }));
+  return { rows, total, pages: Math.max(1, Math.ceil(shown / PAGE_SIZE)) };
 }
 
 export async function jobSources(): Promise<string[]> {

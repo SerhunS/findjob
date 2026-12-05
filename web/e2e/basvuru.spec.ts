@@ -40,8 +40,8 @@ test("ilan ve firma yıldızı İlgilendiklerim'de görünür; kartta yeni rozet
   await expect(card.getByRole("button", { name: "İlgileniyorum" })).toHaveAttribute("aria-pressed", "true");
 
   await page.goto("/firmalar/c-acme");
-  await page.getByRole("button", { name: "İlgileniyorum" }).first().click();
-  await expect(page.getByRole("button", { name: "İlgileniyorum" }).first()).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Hedef firma" }).first().click();
+  await expect(page.getByRole("button", { name: "Hedeflerimde" }).first()).toHaveAttribute("aria-pressed", "true");
 
   await page.goto("/ilgilendiklerim");
   await expect(page.getByTestId("interest-job")).toHaveCount(1);

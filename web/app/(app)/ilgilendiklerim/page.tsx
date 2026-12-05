@@ -53,7 +53,7 @@ export default async function IlgilendiklerimPage({ searchParams }: { searchPara
   const total = active === "ilanlar" ? jobs.length : companies.length;
   return (
     <>
-      <PageHeader no="03" section="İLGİLENDİKLERİM" lead="İlgilendiğin" title={active === "ilanlar" ? "ilanlar" : "firmalar"} meta={`${total} kayıt`} />
+      <PageHeader no="03" section="İLGİLENDİKLERİM" lead={active === "ilanlar" ? "İlgilendiğin" : "Hedef"} title={active === "ilanlar" ? "ilanlar" : "firmalar"} meta={`${total} kayıt`} />
       <div className="mx-auto grid max-w-5xl gap-6 px-4 py-6 sm:px-6 lg:px-8">
         <SubTabs tabs={TABS} active={active} base="/ilgilendiklerim" label="İlgilendiklerim bölümleri" />
         {active === "ilanlar" &&
@@ -92,8 +92,8 @@ export default async function IlgilendiklerimPage({ searchParams }: { searchPara
           ))}
         {active === "firmalar" &&
           (companies.length === 0 ? (
-            <EmptyState icon={<Star />} title="Henüz ilgilendiğin firma yok.">
-              Firma kartındaki <strong>İlgileniyorum</strong> düğmesiyle firmaları buraya ekle. <Link href="/firmalar" className="underline underline-offset-4">Firmalara git</Link>.
+            <EmptyState icon={<Star />} title="Henüz hedef firman yok.">
+              Firma kartındaki <strong>Hedef firma</strong> düğmesiyle firmaları buraya ekle. <Link href="/firmalar" className="underline underline-offset-4">Firmalara git</Link>.
             </EmptyState>
           ) : (
             <ul className="grid gap-4">

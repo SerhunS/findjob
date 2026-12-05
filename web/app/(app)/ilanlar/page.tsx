@@ -142,6 +142,17 @@ export default async function IlanlarPage({ searchParams }: { searchParams: Prom
           </ul>
         )}
 
+        {defaults && (f.tab === "yeni" || f.tab === "tumu") && (
+          <p className="flex flex-wrap items-center gap-x-1 text-sm" data-testid="siralama">
+            <span className="text-fg-muted">Sırala:</span>
+            {([["puan", "Uygunluk"], ["yeni", "En yeni"]] as const).map(([k, label]) => (
+              <Link key={k} href={jobHref(f, { sort: k, page: 1 })} aria-current={f.sort === k ? "true" : undefined} className={`inline-flex min-h-11 items-center px-2 underline-offset-4 ${f.sort === k ? "font-semibold underline" : "text-fg-muted hover:underline"}`}>
+                {label}
+              </Link>
+            ))}
+          </p>
+        )}
+
         {rows.length === 0 ? (
           <EmptyState icon={<Briefcase />} title={EMPTY[f.tab]}>
             {active.length > 0 ? "Filtreleri gevşetmeyi dene." : "İlk tarama genelde gece çalışır. İlanlar geldiğinde burada listelenir."}
@@ -149,7 +160,7 @@ export default async function IlanlarPage({ searchParams }: { searchParams: Prom
         ) : (
           <ul className="grid gap-3">
             {rows.map((r) => (
-              <JobCard key={r.job.id} job={r.job} myVote={r.myVote} myApp={r.myApp} interested={starred.has(r.job.id)} />
+              <JobCard key={r.job.id} job={r.job} myVote={r.myVote} myApp={r.myApp} interested={starred.has(r.job.id)} score={r.score} />
             ))}
           </ul>
         )}

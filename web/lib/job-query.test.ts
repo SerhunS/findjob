@@ -69,3 +69,12 @@ test("kaldırılan 'paket' sekmesi Yeni'ye düşer; sıralama sekmeye göre", ()
   assert.equal(jobOrder("gizlenen").length, 1);
   assert.equal(jobOrder("tumu").length, 2);
 });
+
+test("sıralama: varsayılan puan, sirala=yeni tarih; jobHref yalnız yeni'yi yazar", () => {
+  assert.equal(parseJobParams({}, null).sort, "puan");
+  assert.equal(parseJobParams({ sirala: "yeni" }, null).sort, "yeni");
+  assert.equal(parseJobParams({ sirala: "bogus" }, null).sort, "puan");
+  assert.ok(!jobHref(parseJobParams({}, null)).includes("sirala"));
+  const f = parseJobParams({ f: "1", sirala: "yeni" }, null);
+  assert.equal(new URL(jobHref(f), "http://x").searchParams.get("sirala"), "yeni");
+});
