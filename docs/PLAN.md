@@ -14,10 +14,10 @@ Hedef: Davetle girilen, ücretsiz, en fazla 10 kişilik iş arama sitesi. İlanl
 |---|---|
 | kariyer.net + 3 ATS (Greenhouse, Lever, Ashby) + Remotive | Adzuna, Jooble, HN, diğer remote siteler |
 | Kural tabanlı puan | Embedding / semantik puan (F2) |
-| Yapay zekâ yok; kural tabanlı CV seçimi | Cloudflare Workers AI ile yeniden ifade (rıza anahtarıyla) |
+| Kural tabanlı ayıklama + OmniRoute üzerinden ücretsiz modeller | Daha güçlü modeller, embedding |
 | İlansız firma: yalnız ilanı görülen firmalar + Celal'in eski listesi | ATS dizini, Wikidata, teknoparklar |
 | Mail: kullanıcının kendi penceresinde hazır mail | Sunucudan gönderim |
-| OmniRoute yok | AI katmanı gelince değerlendirilir |
+| OmniRoute ayrı bir ücretsiz sunucuda (F1-12) | Kendi sunucumuz |
 
 ## Görevler
 
@@ -35,6 +35,10 @@ Hedef: Davetle girilen, ücretsiz, en fazla 10 kişilik iş arama sitesi. İlanl
 | F1-5 | İlanlar sayfası: puanlı kartlar, "paketi hazırla", "başvurdum" | sonnet/medium | Gerçek veriyle çalışıyor | bekliyor |
 | F1-6 | Firmalar + doğrulama (✓/✗ kuralları) + temas | sonnet/medium | Kurallar testli | bekliyor |
 | F1-7 | Benim için tara (günde 1) + Celal verisinin taşınması | sonnet/medium | Kota + veri görünüyor | bekliyor |
+| F1-9 | İlan taraması Vercel'de: günlük cron + admin "Şimdi tara" (GitHub gizli ayarı gerekmez) | sonnet/medium | Canlıda ilan geliyor | sürüyor |
+| F1-10 | Konum önerileri: 81 il + dünya şehirleri ("mani" → "Manisa, Turkey") | sonnet/medium | Klavye + fare testli | sürüyor |
+| F1-11 | Özgeçmişten doldurma: PDF/Word/metin → önizleme → seçilenleri ekle; kural tabanlı + isteğe bağlı yapay zekâ | sonnet/medium | Uydurma madde yok, testli | sürüyor |
+| F1-12 | OmniRoute: ücretsiz bir sunucuya kur, API anahtarıyla koru, siteye AI_BASE_URL / AI_API_KEY olarak bağla | orkestratör + kullanıcı | Site OmniRoute'tan yanıt alıyor | karar bekliyor (barınak) |
 | F1-8 | Denetim: ponytail-review + web-design-guidelines | sonnet/medium | Kritik bulgu yok | bekliyor |
 
 ## Alan ve seviye (5 Aralık kararı)
@@ -43,5 +47,15 @@ Hedef: Davetle girilen, ücretsiz, en fazla 10 kişilik iş arama sitesi. İlanl
 - Alan: bilgisayar/yazılım dalları, en fazla 5; her alan ayrı CV.
 - "Tüm mühendislik alanları" yalnız seviyede Stajyer seçiliyse seçilebilir. O kullanıcıya tek genel CV üretilir, staj ilanları tüm mühendislik dallarından gelir.
 - Her ilana seviye kural tabanlı atanır (başlık + metin). Bulunamazsa "belirsiz" olur ve herkese gösterilir.
+
+## Yapay zekâ (5 Aralık kararı)
+
+- Yapay zekâ projede kullanılır; sağlayıcının veriyle model eğitmesi kullanıcı için sorun değil (Beyza'nın kararı).
+- Tek giriş noktası **OmniRoute**: ücretsiz sağlayıcıları tek adresten, otomatik yedeklemeyle kullanır. Site ona OpenAI uyumlu istemciyle bağlanır (AI_BASE_URL, AI_API_KEY, AI_MODEL=auto). Aynı ayarla Cloudflare veya Groq da takılabilir.
+- OmniRoute Vercel'de çalışmaz (sürekli açık sunucu + SQLite ister). Barınak seçenekleri F1-12'de: Hugging Face Spaces (Docker, ücretsiz, uykuya geçer), Render ücretsiz (uykuya geçer, disk yok), Serhun'un bilgisayarı + Cloudflare Tunnel (bilgisayar açıkken çalışır), Railway (yalnız deneme süresi ücretsiz).
+- Herkese açık uçta API anahtarı zorunlu (REQUIRE_API_KEY).
+- CV ayıklamada yapay zekâ kutusu varsayılan açık; kişi kapatabilir. KVKK metnine "metin ücretsiz yapay zekâ sağlayıcılarına gönderilir" satırı eklenir.
+- Yapay zekâ çıktısı her zaman denetlenir: kaynak metinde geçmeyen madde atılır; hata/zaman aşımında kural tabanlı ayıklamaya düşer. Hiçbir şey önizlemesiz kaydedilmez.
+- Sonraki kullanımlar: ilan alan/seviye sınıflandırması (gece taramasında), ilana göre CV vurgu seçimi, ön yazı taslağı.
 
 Kararlar: research/D1, D2, D3 ve LOG.md.
