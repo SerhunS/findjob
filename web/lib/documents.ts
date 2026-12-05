@@ -1,5 +1,5 @@
 // İlana özel başvuru belgeleri: CV (PDF + Word) ve mail. Yalnızca sunucuda; her yeniden üretim önceki belgelerin yerini alır.
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { db } from "../db";
 import { application, companyEvidence, cv, document, fact, job, profile, user } from "../db/schema";
@@ -66,7 +66,7 @@ export const docMeta = {
   createdAt: document.createdAt,
 };
 
-type Meta = { id: string; kind: string; filename: string; body: string | null; jobId: string | null; companyId: string | null; createdAt: Date };
+export type Meta = { id: string; kind: string; filename: string; body: string | null; jobId: string | null; companyId: string | null; createdAt: Date };
 export async function docsByJob(userId: string, jobIds: string[]): Promise<Map<string, Meta[]>> {
   const m = new Map<string, Meta[]>();
   if (!jobIds.length) return m;
@@ -82,5 +82,28 @@ export async function emailsByCompany(companyIds: string[]): Promise<Map<string,
   if (!ids.length) return m;
   const rows = await db.select({ c: companyEvidence.companyId, v: companyEvidence.value }).from(companyEvidence).where(and(inArray(companyEvidence.companyId, ids), eq(companyEvidence.kind, "email")));
   for (const r of rows) m.set(r.c, [...(m.get(r.c) ?? []), r.v]);
+  return m;
+}
+
+/** Firmaya genel başvuru belgeleri (job_id null) ve bu firmaya gönderilmiş genel mailler. */
+export async function generalDocsByCompany(userId: string, companyIds: string[]): Promise<Map<string, Meta[]>> {
+  const m = new Map<string, Meta[]>();
+  if (!companyIds.length) return m;
+  const rows = await db.select(docMeta).from(document).where(and(eq(document.userId, userId), isNull(document.jobId), inArray(document.companyId, companyIds))).orderBy(asc(document.kind));
+  for (const r of rows) m.set(r.companyId!, [...(m.get(r.companyId!) ?? []), r]);
+  return m;
+}
+
+/** Firma kanıtları: e-postalar ve kariyer sayfaları. */
+export async function evidenceByCompany(companyIds: string[]): Promise<Map<string, { emails: string[]; careers: string[] }>> {
+  const m = new Map<string, { emails: string[]; careers: string[] }>();
+  const ids = companyIds.filter(Boolean);
+  if (!ids.length) return m;
+  const rows = await db.select({ c: companyEvidence.companyId, k: companyEvidence.kind, v: companyEvidence.value }).from(companyEvidence).where(and(inArray(companyEvidence.companyId, ids), inArray(companyEvidence.kind, ["email", "careers"]))).orderBy(asc(companyEvidence.createdAt));
+  for (const r of rows) {
+    const e = m.get(r.c) ?? { emails: [], careers: [] };
+    (r.k === "email" ? e.emails : e.careers).push(r.v);
+    m.set(r.c, e);
+  }
   return m;
 }

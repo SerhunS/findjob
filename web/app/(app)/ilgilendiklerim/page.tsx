@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Star } from "lucide-react";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import Link from "next/link";
 import { ApplyBox, docHref, MailPreview } from "@/components/apply-docs";
 import { EmptyState } from "@/components/empty-state";
@@ -11,7 +11,8 @@ import { SubTabs } from "@/components/sub-tabs";
 import { Badge } from "@/components/ui/badge";
 import { db } from "@/db";
 import { application, company, document, interest, job } from "@/db/schema";
-import { docMeta, docsByJob, emailsByCompany } from "@/lib/documents";
+import { GeneralApplyBox } from "@/components/general-apply";
+import { docMeta, docsByJob, emailsByCompany, evidenceByCompany, generalDocsByCompany } from "@/lib/documents";
 import { requireSession } from "@/lib/session";
 import { ageTR } from "@/lib/utils";
 
@@ -46,9 +47,11 @@ export default async function IlgilendiklerimPage({ searchParams }: { searchPara
         .select({ ...docMeta, jobTitle: job.title })
         .from(document)
         .leftJoin(job, eq(job.id, document.jobId))
-        .where(and(eq(document.userId, user.id), inArray(document.companyId, companies.map((x) => x.c.id)), inArray(document.kind, ["cv_pdf", "cv_docx"])))
+        .where(and(eq(document.userId, user.id), inArray(document.companyId, companies.map((x) => x.c.id)), isNotNull(document.jobId), inArray(document.kind, ["cv_pdf", "cv_docx"])))
         .orderBy(desc(document.createdAt))
     : [];
+
+  const [coEvidence, coGeneral] = companies.length ? await Promise.all([evidenceByCompany(companies.map((x) => x.c.id)), generalDocsByCompany(user.id, companies.map((x) => x.c.id))]) : [new Map<string, { emails: string[]; careers: string[] }>(), new Map()];
 
   const total = active === "ilanlar" ? jobs.length : companies.length;
   return (
@@ -109,6 +112,7 @@ export default async function IlgilendiklerimPage({ searchParams }: { searchPara
                       </div>
                       <InterestButton type="company" id={c.id} on />
                     </div>
+                    <GeneralApplyBox company={c} emails={coEvidence.get(c.id)?.emails ?? []} careers={coEvidence.get(c.id)?.careers ?? []} docs={coGeneral.get(c.id) ?? []} />
                     {docs.length === 0 ? (
                       <p className="text-sm text-fg-muted">Bu firmanın ilanları için henüz belge oluşturmadın.</p>
                     ) : (

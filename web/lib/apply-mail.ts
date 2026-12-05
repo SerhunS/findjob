@@ -89,7 +89,7 @@ export function validateMailBody(body: string, i: MailInput): boolean {
   for (const m of body.matchAll(/[\p{L}\p{N}][\p{L}\p{N}+#.'-]*/gu)) {
     const raw = m[0];
     const w = fold(raw).split("'")[0].replace(/[.-]+$/, ""); // "Acme'de" -> "acme"
-    const sentenceStart = !/\S/.test(body.slice(0, m.index)) || /[.!?:\n]\s*$/.test(body.slice(0, m.index));
+    const sentenceStart = !/\S/.test(body.slice(0, m.index)) || /[.!?:\n][\s\-•]*$/.test(body.slice(0, m.index));
     const unknown = !srcText.includes(w);
     if (unknown && (/\d/.test(raw) || (!sentenceStart && /^\p{Lu}/u.test(raw)))) return false;
     if (w.length > 3) {
