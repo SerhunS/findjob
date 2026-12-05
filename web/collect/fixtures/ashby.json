@@ -1,0 +1,5 @@
+{"jobs":[
+{"id":"c1c1-0001","title":"Staff Platform Engineer","jobUrl":"https://jobs.ashbyhq.com/demo/c1c1-0001","location":"Berlin, Germany","isRemote":false,"isListed":true,"publishedAt":"2026-11-30T12:00:00.000+00:00","descriptionPlain":"Kubernetes at scale.","address":{"postalAddress":{"addressCountry":"Germany"}}},
+{"id":"c1c1-0002","title":"Hidden Role","jobUrl":"https://jobs.ashbyhq.com/demo/c1c1-0002","isListed":false},
+{"id":"c1c1-0003","title":"Mobile Engineer","jobUrl":"https://jobs.ashbyhq.com/demo/c1c1-0003","isRemote":true,"descriptionHtml":"<p>Swift &amp; Kotlin</p>"}
+]}

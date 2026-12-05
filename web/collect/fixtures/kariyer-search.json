@@ -1,0 +1,7 @@
+{"statusCode":"Success","data":{"totalJobCount":4,"jobs":{"items":[
+{"id":900001,"title":"Yazılım Mühendisi Stajyeri","companyName":"Örnek Teknoloji A.Ş.","jobUrl":"/is-ilani/ornek-teknoloji-yazilim-stajyer-900001","locationText":"İstanbul(Avrupa)","workModel":"Hybrid","showTime":"2026-11-16T08:40","postingDate":"2026-11-16"},
+{"id":900002,"title":"Makine Mühendisi Stajyeri","companyName":"Demo Makina San. Tic. Ltd. Şti.","jobUrl":"/is-ilani/demo-makina-900002","locationText":"Kocaeli","workModel":"OnSite","postingDate":"2026-11-15","redirectedInformation":{"redirectedJobUrl":"https://jobs.example.com/apply/55?utm_source=kariyer&id=55"}},
+{"id":900003,"title":"Satış Temsilcisi","companyName":"Gizli Firma","jobUrl":"/is-ilani/satis-900003","locationText":"Ankara","workModel":"Remote","showTime":"2026-11-14T10:00"},
+{"id":900001,"title":"Yazılım Mühendisi Stajyeri","companyName":"Örnek Teknoloji A.Ş.","jobUrl":"/is-ilani/ornek-teknoloji-yazilim-stajyer-900001","locationText":"İstanbul(Avrupa)"},
+{"id":900004,"title":"Kötü Bağlantı","companyName":"X","jobUrl":"//evil.example/x"}
+]}}}

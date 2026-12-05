@@ -14,8 +14,9 @@
     "seed:admin": "tsx scripts/seed-admin.ts",
     "test:e2e": "npm run build && playwright test",
     "test": "playwright test",
-    "test:unit": "node --import tsx --test lib/*.test.ts",
+    "test:unit": "node --import tsx --test lib/*.test.ts collect/*.test.ts",
     "test:db": "tsx scripts/db-check.ts",
+    "collect": "tsx scripts/collect.ts",
     "screens": "tsx scripts/screens.ts"
   },
   "dependencies": {

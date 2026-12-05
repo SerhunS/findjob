@@ -1,0 +1,6 @@
+{
+  "_not": "TOHUM LİSTE: Türkiye/AB/uzaktan işe alım yapan tanınmış teknoloji firmaları. Slug'lar elle düzenlenir; geçersiz slug yalnızca o kartın hata vermesine yol açar.",
+  "greenhouse": ["gitlab", "cloudflare", "datadog", "databricks", "airbnb"],
+  "lever": ["spotify", "palantir"],
+  "ashby": ["ashby", "linear", "notion"]
+}

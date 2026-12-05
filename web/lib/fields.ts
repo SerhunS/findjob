@@ -1,0 +1,47 @@
+import { norm } from "./seniority";
+import type { Field } from "./taxonomy";
+
+// Başlık kuralları (norm sonrası: küçük harf, aksansız, Türkçe ı/İ -> i).
+// Sıra yalnızca çıktı sırasını belirler; her alan bağımsız denenir.
+const RULES: [Field, RegExp][] = [
+  ["fullstack", /\b(full ?stack|fullstack)\b/],
+  ["backend", /(\b(back ?end|server side|java|golang|go (developer|engineer)|node\.?js|php|dotnet|ruby|rails|spring|django|laravel|python (developer|engineer|gelistirici))\b|c#|\.net\b)/],
+  ["frontend", /\b(front ?end|react|angular|vue|next ?js|javascript|typescript|ui (developer|engineer)|web (developer|gelistirici|developer))\b/],
+  ["mobile", /\b(mobile|mobil|ios|android|react native|flutter|swift|kotlin)\b/],
+  ["devops", /\b(devops|sre|site reliability|kubernetes|infrastructure|ci ?cd|cloud (engineer|architect|developer|muhendis\w*|devops|platform)|bulut)\b/],
+  ["network", /\b(network|sysadmin|(systems?|sistem) (administrator|yonetici\w*|muhendis\w*|uzman\w*|destek)|ag (muhendis\w*|yonetici\w*|uzman\w*)|cisco|ccna|noc|telekom\w*)\b/],
+  ["security", /\b(cyber\w*|siber|infosec|appsec|pentest\w*|penetration|bilgi guvenlig\w*|(information|application|cloud|network|product) security|security (engineer|analyst|architect|researcher|specialist))\b/],
+  ["data", /\b(data|veri|machine learning|ai|ml|llm|nlp|yapay zeka|analytics|etl|scientist)\b/],
+  ["embedded", /\b(embedded|firmware|gomulu|fpga|rtos|microcontroller|mikro\w+)\b/],
+  ["qa", /\b(qa|quality assurance|sdet|tester|yazilim test\w*|test (engineer|automation|analyst|muhendis\w*|uzman\w*|otomasyon\w*))\b/],
+  ["game", /\b(game|gameplay|oyun|unreal|unity (developer|engineer))\b/],
+  ["it_support", /\b(it support|help ?desk|service desk|desktop support|technical support|teknik destek|bilgi islem)\b/],
+];
+
+// Alan belirtmeyen genel yazılım unvanları.
+const GENERIC = /\b(software|developer|programmer|yazilim|bilgisayar muhendis\w*|computer engineer\w*|gelistirici|programci)\b/;
+// "Data Entry" gibi veri alanı sayılmayacak unvanlar.
+const NOT_TECH = /\b(data entry|veri giris\w*)\b/;
+
+const clean = (s: string) => norm(s).replace(/[-_/()|,:;]/g, " ");
+
+// shortcut: kural tabanlı; "Member of Technical Staff" gibi alansız unvanlar tespit edilmez, kalite oylarla düzelir (F5).
+export function detectFields(title: string, description = ""): Field[] {
+  const t = clean(title);
+  if (NOT_TECH.test(t)) return [];
+  const fromTitle = RULES.filter(([, re]) => re.test(t)).map(([f]) => f);
+  if (fromTitle.length) return fromTitle.slice(0, 3);
+  if (!GENERIC.test(t)) return [];
+  // Genel unvan: açıklamadaki sık geçen terimlere bak; yoksa backend + fullstack varsay.
+  const d = clean(description).slice(0, 4000);
+  const scored = RULES.map(([f, re]) => [f, d.match(new RegExp(re.source, "g"))?.length ?? 0] as const)
+    .filter(([f, n]) => n >= 2 && f !== "fullstack")
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 2)
+    .map(([f]) => f);
+  return scored.length ? scored : ["backend", "fullstack"];
+}
+
+export function isTechJob(title: string, description = ""): boolean {
+  return detectFields(title, description).length > 0;
+}

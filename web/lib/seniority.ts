@@ -1,7 +1,7 @@
 import type { JobSeniority, Seniority } from "./taxonomy";
 
 // Küçük harf + Türkçe İ/ı + aksan temizliği: "Yıl", "STAJYER", "Mühendis" -> "yil", "stajyer", "muhendis".
-function norm(s: string): string {
+export function norm(s: string): string {
   return s
     .replace(/[İIı]/g, "i")
     .toLowerCase()
