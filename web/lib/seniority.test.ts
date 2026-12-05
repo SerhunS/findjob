@@ -6,6 +6,8 @@ const cases: [string, string | undefined, string][] = [
   ["Software Engineering Intern", undefined, "intern"],
   ["Summer Internship 2027", undefined, "intern"],
   ["Yazılım Stajyeri", undefined, "intern"],
+  ["Backend Developer", "We have 10 years of company history. Python, Go.", "unknown"],
+  ["Backend Developer", "At least 6 years of professional experience.", "senior"],
   ["Uzun Dönem Stajyer – Backend", undefined, "intern"],
   ["UZUN DÖNEM STAJ PROGRAMI", undefined, "intern"],
   ["New Grad Software Engineer", undefined, "new_grad"],
@@ -35,7 +37,6 @@ const cases: [string, string | undefined, string][] = [
   ["Backend Developer", "Stajyer değil, tam zamanlı çalışan arıyoruz", "unknown"],
   ["Junior Backend Developer", "Senior engineers will mentor you", "junior"],
   ["Backend Developer", "senior engineers will mentor you", "unknown"],
-  ["Backend Developer", "10 years of company history", "senior"],
   ["Yazılım Uzmanı", undefined, "unknown"],
 ];
 for (const [title, desc, want] of cases) {

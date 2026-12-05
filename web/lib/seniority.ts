@@ -37,11 +37,15 @@ function bucket(years: number): Seniority {
   return "senior";
 }
 
-function fromYears(text: string): Seniority | null {
+// Açıklamada yıl ifadesi yanında deneyim sözcüğü yoksa sayılmaz ("10 years of company history").
+const EXP = /(experience|experienced|deneyim|tecrube|professional|industry)/;
+const nearExp = (text: string, m: RegExpExecArray) => EXP.test(text.slice(Math.max(0, m.index - 30), m.index + m[0].length + 40));
+
+function fromYears(text: string, needExp = false): Seniority | null {
   const r = RANGE.exec(text);
-  if (r) return bucket(Math.floor((Number(r[1]) + Number(r[2])) / 2));
+  if (r && (!needExp || nearExp(text, r))) return bucket(Math.floor((Number(r[1]) + Number(r[2])) / 2));
   const s = SINGLE.exec(text);
-  return s ? bucket(Number(s[1])) : null;
+  return s && (!needExp || nearExp(text, s)) ? bucket(Number(s[1])) : null;
 }
 
 function fromKeywords(text: string, rules: [Seniority, RegExp][]): Seniority | null {
@@ -56,7 +60,7 @@ export function detectSeniority(title: string, description = ""): JobSeniority {
   // Başlık kazanır. Açıklamadaki "senior mühendisler size mentorluk yapar" gibi cümleler başlığı ezmez.
   const fromTitle = fromKeywords(ti, RULES) ?? fromYears(ti);
   if (fromTitle) return fromTitle;
-  const y = fromYears(de);
+  const y = fromYears(de, true);
   if (y) return y;
   // Açıklamada yalnızca güçlü yeni mezun ifadeleri sayılır ("stajyerlere mentorluk" yanıltıcı olabilir).
   return fromKeywords(de, RULES.filter(([l]) => l === "new_grad")) ?? "unknown";
