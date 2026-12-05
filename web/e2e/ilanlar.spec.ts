@@ -116,7 +116,7 @@ test("ilan detayı gerçek veriyi gösterir, özgün bağlantı yeni sekmede gü
   await page.getByRole("link", { name: "Cetvel Elektronik" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cetvel Elektronik");
   await expect(page.getByTestId("job-card")).toHaveCount(3);
-  await expect(page.getByText("ik@cetvel-elektronik.example")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Kanıtlar" }).getByText("ik@cetvel-elektronik.example")).toBeVisible();
   await page.goto("/ilanlar/yok");
   await expect(page.getByText("Bu ilan bulunamadı.")).toBeVisible();
 });

@@ -3,12 +3,14 @@ import { SearchX } from "lucide-react";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
+import { GeneralApplyBox } from "@/components/general-apply";
 import { InterestButton } from "@/components/interest-button";
 import { ExternalLinkText, JobCard } from "@/components/job-card";
 import { PageHeader } from "@/components/page-header";
 import { db } from "@/db";
 import { application, company, job, vote } from "@/db/schema";
 import { VerifyPanel } from "@/components/verify/verify-panel";
+import { evidenceByCompany, generalDocsByCompany } from "@/lib/documents";
 import { interestedIds } from "@/lib/interest";
 import { isAdmin, requireSession } from "@/lib/session";
 
@@ -31,7 +33,9 @@ export default async function FirmaDetayPage({ params }: { params: Promise<{ id:
       </>
     );
   }
-  const [jobs] = await Promise.all([
+  const [[evidence], gdocs, jobs] = await Promise.all([
+    evidenceByCompany([id]).then((m) => [m.get(id) ?? { emails: [], careers: [] }]),
+    generalDocsByCompany(user.id, [id]),
     db
       .select({ job, myVote: vote.value, myApp: application.status })
       .from(job)
@@ -52,6 +56,7 @@ export default async function FirmaDetayPage({ params }: { params: Promise<{ id:
         {c.website && (
           <p className="text-sm"><ExternalLinkText url={c.website}>{c.website}</ExternalLinkText></p>
         )}
+        <GeneralApplyBox company={c} emails={evidence.emails} careers={evidence.careers} docs={gdocs.get(id) ?? []} />
         <VerifyPanel type="company" id={c.id} companyId={c.id} userId={user.id} admin={isAdmin(session)} verifiedAt={c.verifiedAt} />
         <section aria-labelledby="ilanlar" className="grid gap-3">
           <h2 id="ilanlar" className="caption-mono text-fg-muted">Açık ilanlar ({jobs.length})</h2>
