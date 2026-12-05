@@ -308,6 +308,20 @@ export const scanRequest = pgTable(
   ],
 );
 
+// İlan taraması koşuları (cron / admin / CLI); son koşunun özeti admin "Tarama" sayfasında gösterilir.
+export const COLLECT_TRIGGERS = ["cron", "admin", "cli"] as const;
+export const collectRun = pgTable(
+  "collect_run",
+  {
+    id: text("id").primaryKey(),
+    startedAt: tz("started_at").notNull(),
+    finishedAt: tz("finished_at").notNull(),
+    trigger: text("trigger").notNull(),
+    summary: jsonb("summary").notNull(),
+  },
+  (t) => [check("collect_run_trigger_check", inList(t.trigger, COLLECT_TRIGGERS))],
+);
+
 export type User = typeof user.$inferSelect;
 export type Invite = typeof invites.$inferSelect;
 export type Profile = typeof profile.$inferSelect;

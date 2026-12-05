@@ -29,6 +29,13 @@
       "when": 1796490000000,
       "tag": "0003_user_limit_10",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796491268106,
+      "tag": "0004_collect_run",
+      "breakpoints": true
     }
   ]
 }

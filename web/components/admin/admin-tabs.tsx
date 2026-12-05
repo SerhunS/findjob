@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 const TABS = [
   { href: "/admin/davetler", label: "Davetler" },
   { href: "/admin/kullanicilar", label: "Kullanıcılar" },
+  { href: "/admin/tarama", label: "Tarama" },
 ];
 
 export function AdminTabs() {
