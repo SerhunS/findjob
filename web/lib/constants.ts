@@ -1,4 +1,4 @@
-export const MAX_USERS = 5;
+export const MAX_USERS = 10;
 export const INVITE_TTL_DAYS = 7;
 export const SESSION_DAYS = 30;
 // Kayıt ve davet üretimi arasında yarışı önleyen advisory kilit anahtarı

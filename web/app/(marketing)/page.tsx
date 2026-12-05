@@ -27,7 +27,7 @@ const NOT = [
 ] as const;
 
 const FAQ = [
-  ["Kimler kullanabilir?", "Davet linki alanlar. Site en fazla beş kişilik kapalı bir gruba açıktır; kayıt yalnızca davetle yapılır."],
+  ["Kimler kullanabilir?", "Davet linki alanlar. Site en fazla on kişilik kapalı bir gruba açıktır; kayıt yalnızca davetle yapılır."],
   ["Ücretli mi?", "Hayır. Site ücretsiz altyapıda çalışır ve ücretsiz kalacak şekilde tasarlandı."],
   ["Verilerim nerede?", "Barındırma Vercel’de, veritabanı Neon’dadır. Ayrıntılar aydınlatma metninde."],
   ["Mail benim adıma mı gider?", "Hayır. Hazırlanan mail kendi mail penceresinde açılır; göndermeden önce sen okur, düzenler ve gönderirsin."],

@@ -1,6 +1,6 @@
 # FindJob – Web v3 (ponytail planı)
 
-Hedef: Davetle girilen, ücretsiz, en fazla 5 kişilik iş arama sitesi. İlanları bulur, rol bazlı CV ve ilana özel paket üretir, firmaları doğrular.
+Hedef: Davetle girilen, ücretsiz, en fazla 10 kişilik iş arama sitesi. İlanları bulur, rol bazlı CV ve ilana özel paket üretir, firmaları doğrular.
 
 ## Çalışma kuralları
 

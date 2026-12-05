@@ -1,4 +1,5 @@
 "use client";
+import { MAX_USERS } from "@/lib/constants";
 import { Check, Copy, Lock } from "lucide-react";
 import * as React from "react";
 import { ArrowSubmit } from "@/components/arrow-button";
@@ -30,7 +31,7 @@ export function InviteGenerator({ full }: { full: boolean }) {
         {full ? (
           <p role="status" className="flex items-center gap-2 text-sm text-warn">
             <Lock className="size-4" aria-hidden="true" />
-            5 kullanıcı sınırına ulaşıldı. Yeni davet üretilemez.
+            {MAX_USERS} kullanıcı sınırına ulaşıldı. Yeni davet üretilemez.
           </p>
         ) : (
           <ArrowSubmit pending={pending} pendingText="Üretiliyor…" className="w-fit">Davet linki üret</ArrowSubmit>

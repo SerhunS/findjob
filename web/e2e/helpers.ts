@@ -47,7 +47,7 @@ export async function userCount() {
 }
 
 export async function signUp(request: import("@playwright/test").APIRequestContext, body: Record<string, unknown>) {
-  const res = await request.post("/api/auth/sign-up/email", { data: body, headers: { origin: "http://localhost:3100" } });
+  const res = await request.post("/api/auth/sign-up/email", { data: body, headers: { origin: `http://localhost:${process.env.E2E_PORT ?? 3100}` } });
   return { status: res.status(), json: (await res.json().catch(() => ({}))) as { code?: string; message?: string } };
 }
 

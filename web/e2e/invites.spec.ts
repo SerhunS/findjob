@@ -1,3 +1,4 @@
+import { MAX_USERS } from "../lib/constants";
 import { expect, test } from "@playwright/test";
 import { InviteError, createInvite } from "../lib/invites";
 import { ADMIN, PASSWORD, adminId, insertInvite, insertUser, login, resetDb, signUp, sql, userCount } from "./helpers";
@@ -161,23 +162,23 @@ test.describe("giriş, çıkış ve korumalı rotalar", () => {
   });
 });
 
-test("5 kullanıcı sınırı veritabanında da zorlanır (tetikleyici)", async () => {
-  for (let i = 2; i <= 5; i++) await insertUser(`d${i}@test.local`, `Kullanıcı ${i}`, "member");
-  expect(await userCount()).toBe(5);
-  await expect(insertUser("d6@test.local", "Altıncı", "member")).rejects.toThrow(/user_limit_reached/);
-  // eşzamanlı ekleme: önce biri silinip dört kullanıcıya inilir, ardından iki ekleme yarışır
-  await sql`delete from "user" where email = 'd5@test.local'`;
+test("kullanıcı sınırı veritabanında da zorlanır (tetikleyici)", async () => {
+  for (let i = 2; i <= MAX_USERS; i++) await insertUser(`d${i}@test.local`, `Kullanıcı ${i}`, "member");
+  expect(await userCount()).toBe(MAX_USERS);
+  await expect(insertUser("fazla@test.local", "Fazla", "member")).rejects.toThrow(/user_limit_reached/);
+  // eşzamanlı ekleme: önce biri silinip sınırın bir altına inilir, ardından iki ekleme yarışır
+  await sql`delete from "user" where email = ${`d${MAX_USERS}@test.local`}`;
   const r = await Promise.allSettled([insertUser("e1@test.local", "E1", "member"), insertUser("e2@test.local", "E2", "member")]);
   expect(r.filter((x) => x.status === "fulfilled")).toHaveLength(1);
-  expect(await userCount()).toBe(5);
+  expect(await userCount()).toBe(MAX_USERS);
 });
 
-test.describe("admin davetler ve 5 kullanıcı sınırı", () => {
+test.describe("admin davetler ve kullanıcı sınırı", () => {
   test("admin arayüzden davet üretir, link ile kayıt olunur, iptal edilen davet çalışmaz", async ({ page, browser }) => {
     await login(page, ADMIN.email, ADMIN.password);
     await page.waitForURL("**/ilanlar");
     await page.goto("/admin/davetler");
-    await expect(page.getByTestId("kullanici-sayaci")).toContainText("1/5");
+    await expect(page.getByTestId("kullanici-sayaci")).toContainText(`1/${MAX_USERS}`);
     await page.locator("#note").fill("Ayşe için");
     await page.getByRole("button", { name: "Davet linki üret" }).click();
     const link = await page.locator("#yeni-link").inputValue();
@@ -194,7 +195,7 @@ test.describe("admin davetler ve 5 kullanıcı sınırı", () => {
     await page.getByRole("button", { name: "Daveti iptal et" }).click();
     await expect(page.getByRole("row", { name: /İptal edilecek/ }).getByText("İptal", { exact: true })).toBeVisible();
 
-    const ctx = await browser.newContext({ baseURL: "http://localhost:3100" });
+    const ctx = await browser.newContext({ baseURL: `http://localhost:${process.env.E2E_PORT ?? 3100}` });
     const p2 = await ctx.newPage();
     await p2.goto(new URL(revokedLink).pathname);
     await expect(p2.getByRole("heading", { name: "Davet iptal edilmiş" })).toBeVisible();
@@ -203,35 +204,35 @@ test.describe("admin davetler ve 5 kullanıcı sınırı", () => {
     await ctx.close();
   });
 
-  test("5 kullanıcı dolunca davet üretilemez (arayüz, sunucu ve kayıt)", async ({ page, request }) => {
+  test("sınır dolunca davet üretilemez (arayüz, sunucu ve kayıt)", async ({ page, request }) => {
     const pending = await insertInvite(); // henüz kullanılmamış davet
-    for (let i = 2; i <= 4; i++) await insertUser(`u${i}@test.local`, `Kullanıcı ${i}`, "member");
-    expect(await userCount()).toBe(4);
+    for (let i = 2; i <= MAX_USERS - 1; i++) await insertUser(`u${i}@test.local`, `Kullanıcı ${i}`, "member");
+    expect(await userCount()).toBe(MAX_USERS - 1);
 
-    // 4 kullanıcıyla davet üretilebilir
+    // sınırın bir altında davet üretilebilir
     await login(page, ADMIN.email, ADMIN.password);
     await page.waitForURL("**/ilanlar");
     await page.goto("/admin/davetler");
-    await expect(page.getByTestId("kullanici-sayaci")).toContainText("4/5");
+    await expect(page.getByTestId("kullanici-sayaci")).toContainText(`${MAX_USERS - 1}/${MAX_USERS}`);
     await page.getByRole("button", { name: "Davet linki üret" }).click();
     await expect(page.locator("#yeni-link")).toBeVisible();
 
-    // 5. kullanıcı kayıt olur
-    expect((await signUp(request, body({ inviteCode: pending }, 5))).status).toBe(200);
-    expect(await userCount()).toBe(5);
+    // son kullanıcı kayıt olur
+    expect((await signUp(request, body({ inviteCode: pending }, MAX_USERS))).status).toBe(200);
+    expect(await userCount()).toBe(MAX_USERS);
 
-    // 6. kullanıcı: arayüz üretimi kapatır
+    // sınır doldu: arayüz üretimi kapatır
     await page.reload();
-    await expect(page.getByTestId("kullanici-sayaci")).toContainText("5/5");
+    await expect(page.getByTestId("kullanici-sayaci")).toContainText(`${MAX_USERS}/${MAX_USERS}`);
     await expect(page.getByRole("button", { name: "Davet linki üret" })).toHaveCount(0);
-    await expect(page.getByText("5 kullanıcı sınırına ulaşıldı")).toBeVisible();
+    await expect(page.getByText(`${MAX_USERS} kullanıcı sınırına ulaşıldı`)).toBeVisible();
 
-    // Daha önce üretilmiş davetle 6. kayıt sunucuda reddedilir
+    // Daha önce üretilmiş davetle fazladan kayıt sunucuda reddedilir
     const stale = await insertInvite();
-    const r = await signUp(request, body({ inviteCode: stale }, 6));
+    const r = await signUp(request, body({ inviteCode: stale }, MAX_USERS + 1));
     expect(r.status).toBe(403);
     expect(r.json.code).toBe("USER_LIMIT");
-    expect(await userCount()).toBe(5);
+    expect(await userCount()).toBe(MAX_USERS);
     const [inv] = await sql`select used_at from invites where code = ${stale}`;
     expect(inv.used_at).toBeNull(); // davet tüketilmedi
 
