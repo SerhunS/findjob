@@ -1,0 +1,12 @@
+# LOG — FindJob – Vercel'e Taşıma
+
+- 2026-12-05 · orkestratör · Proje açıldı, plan taslağı yazıldı. Vercel get-started.md okundu. Bulut çalışma alanından vercel.com'a erişim yok (CLI kurulumu ve giriş buradan yapılamıyor); kurulum Vercel konnektörü + kullanıcının hesabıyla yapılacak. Vercel Hobby sınırları: zamanlanmış iş günde 1, fonksiyon en fazla 300 sn, yalnızca kişisel/ticari olmayan kullanım.
+- 2026-12-05 · orkestratör · Vercel (Hobby, takım "beyser") ve Neon (Free, org "Celal Serhun") konnektörleri bağlandı ve doğrulandı.
+- 2026-12-05 · G0 tur 1 kararları: davetle kayıt; basit e-posta+şifre (doğrulama yok, ≤5 kişi); firma/ilan ortak havuz, kullanıcı verisi ayrı; alan = Bilgisayar + Yazılım Müh. tüm dallar, profil aşama aşama, CV bilgisi metin olarak "gerçekler"; kapsam tüm dünya; CV: form + PDF ikisi; mail: kullanıcının kendi penceresinde; gece ortak tarama + günde 1 "Benim için tara"; ✓ herkese, ✗ yalnız "bilgi yanlış" ise herkese; stil Brandigo, kartlar; KVKK + silme; repo SerhunS/findjob özel; Celal ilk kullanıcı, PC verisi taşınır.
+- 2026-12-05 · Dalga D: D1 veri/doğrulama çözümü ve D2 site haritası/tasarım, 2× opus/high (kullanıcı isteği) paralel başlatıldı.
+- 2026-12-05 · G0 tur 2: paket Vercel'de anında; tarama hakkı 00:00 yenilenir, hata→iade; çelişen oy "Tartışmalı", oylayanı yalnız admin görür; silinen hesabın oyları anonim kalır; şifre sıfırlama admin linkiyle; tek admin Serhun; ücretsiz yapay zekâ mümkün olan her yere; PDF'ten gerçek çıkarma isteğe bağlı; Celal'in eski onayları taşınmaz.
+- 2026-12-05 · D3 (opus/high, kullanıcı isteği): ücretsiz yapay zekâ entegrasyonu + zayıf noktaların gözden geçirilmesi başlatıldı.
+- 2026-12-05 · G0 tur 2 (kalan): S10 açık + karanlık tema, yumuşak geçiş; S11 repo SerhunS/findjob açıldı; S12 başlangıç onaylandı.
+- 2026-12-05 · Engel: GitHub hesabı bu Claude oturumuna bağlı değil (add_repo: "link your GitHub account"). Repo erişimi ve kariyer.net Actions spike'ı (F0-1) bunu bekliyor.
+- 2026-12-05 · Sapma: D3 (opus/high) ilk koşusu kullanıcı kesintisiyle durdu; kullanıcının "devam et" talimatıyla yeniden başlatıldı. Auth kütüphanesi orkestratör kararıyla Better Auth (kendi Neon DB'mizde) olarak sabitlendi. Google Fonts bu ortamdan erişilemez → Fontsource. Yerelde PostgreSQL 16 var; Neon'a yalnız MCP üzerinden erişiliyor.
+- 2026-12-05 · Dalga 1 kısmi: F0-3 web iskeleti (sonnet/medium) başlatıldı — D3'ten bağımsız. F0-2 şema D3 sonucunu bekliyor (embedding/pgvector kararı), F0-1 GitHub bağlantısını bekliyor.
