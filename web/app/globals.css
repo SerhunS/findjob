@@ -1,0 +1,238 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *, [data-surface="ink"] *));
+
+/*
+  Tasarım token'ları (D2 §6). Dört ayrı set:
+    paper/açık  :root                      paper/karanlık  .dark
+    ink/açık    [data-surface="ink"]       ink/karanlık    .dark [data-surface="ink"]
+  "ink" bölgeler (gezinme rayı, hero bantları) her iki temada koyudur; karanlık temada
+  sayfa zemininden ayrışsın diye daha derin bir siyah kullanır. Kontrast oranları: npm run contrast.
+*/
+:root {
+  --bg: #F4F2EE;
+  --surface: #FBFAF8;
+  --surface-2: #ECE9E3;
+  --line: #DDD9D2;
+  --line-strong: #B5B0A7;
+  --control-border: #8A877F;
+  --fg: #111112;
+  --fg-muted: #5C5A56;
+  --fg-subtle: #8A877F;
+  --accent: #CC2A1A;
+  --accent-fg: #FFFFFF;
+  --primary: #111112;
+  --primary-fg: #F4F2EE;
+  --ok: #1F7A47;
+  --warn: #8A5A00;
+  --bad: #C42B1C;
+  --scrim: rgba(14, 14, 15, 0.6);
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0E0E0F;
+  --surface: #161618;
+  --surface-2: #1C1C1F;
+  --line: #2A2A2E;
+  --line-strong: #46464C;
+  --control-border: #7A7873;
+  --fg: #F4F2EE;
+  --fg-muted: #A3A19C;
+  --fg-subtle: #7E7C77;
+  --accent: #FF5A4A;
+  --accent-fg: #0E0E0F;
+  --primary: #F4F2EE;
+  --primary-fg: #111112;
+  --ok: #4CC38A;
+  --warn: #E5B045;
+  --bad: #FF6B5C;
+  color-scheme: dark;
+}
+
+[data-surface="ink"] {
+  --bg: #0E0E0F;
+  --surface: #161618;
+  --surface-2: #1C1C1F;
+  --line: #2A2A2E;
+  --line-strong: #46464C;
+  --control-border: #7A7873;
+  --fg: #F4F2EE;
+  --fg-muted: #A3A19C;
+  --fg-subtle: #7E7C77;
+  --accent: #FF5A4A;
+  --accent-fg: #0E0E0F;
+  --primary: #F4F2EE;
+  --primary-fg: #111112;
+  --ok: #4CC38A;
+  --warn: #E5B045;
+  --bad: #FF6B5C;
+  color-scheme: dark;
+}
+
+.dark [data-surface="ink"] {
+  --bg: #08080A;
+  --surface: #111113;
+  --surface-2: #17171A;
+  --line: #26262A;
+  --line-strong: #46464C;
+  --control-border: #7A7873;
+  --fg: #F4F2EE;
+  --fg-muted: #A3A19C;
+  --fg-subtle: #7E7C77;
+  --accent: #FF5A4A;
+  --accent-fg: #08080A;
+  --primary: #F4F2EE;
+  --primary-fg: #111112;
+  --ok: #4CC38A;
+  --warn: #E5B045;
+  --bad: #FF6B5C;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-control: var(--control-border);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+
+  /* shadcn/ui eşlemesi (D2 §6.7) */
+  --color-background: var(--bg);
+  --color-foreground: var(--fg);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--fg);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--fg);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--fg-muted);
+  --color-primary-foreground: var(--primary-fg);
+  --color-secondary: var(--surface-2);
+  --color-secondary-foreground: var(--fg);
+  --color-accent-foreground: var(--accent-fg);
+  --color-destructive: var(--bad);
+  --color-border: var(--line);
+  --color-input: var(--control-border);
+  --color-ring: var(--accent);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: "Archivo Variable", var(--font-geist-sans), system-ui, sans-serif;
+
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 6px;
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--fg);
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-bottom: 6rem;
+  }
+  body {
+    min-height: 100dvh;
+    background-color: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  a, button, [role="button"], input, select, textarea, summary { touch-action: manipulation; }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  ::selection { background: var(--accent); color: var(--accent-fg); }
+  [data-surface="ink"] { background-color: var(--bg); color: var(--fg); }
+
+  /* Tema geçişi: renk, zemin, kenarlık ~220 ms (D2 hareket ilkeleri + görev kararı) */
+  *, ::before, ::after {
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+    transition-duration: 220ms;
+    transition-timing-function: ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Tipografi ölçeği (D2 §6.2) */
+@utility display-xl {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 2rem + 6vw, 7.5rem);
+  line-height: 0.92;
+  font-weight: 800;
+  font-stretch: 90%;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+@utility display-l {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 1.5rem + 4vw, 5rem);
+  line-height: 0.95;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+@utility h1-display {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem);
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+@utility caption-mono {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+@utility label-giant {
+  font-family: var(--font-display);
+  font-size: clamp(6rem, 12vw, 12rem);
+  line-height: 0.85;
+  font-weight: 900;
+  font-stretch: 125%;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--line-strong);
+  white-space: nowrap;
+  user-select: none;
+}
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}

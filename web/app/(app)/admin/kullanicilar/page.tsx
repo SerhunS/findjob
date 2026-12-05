@@ -1,0 +1,47 @@
+import type { Metadata } from "next";
+import { desc } from "drizzle-orm";
+import { AdminTabs } from "@/components/admin/admin-tabs";
+import { PageHeader } from "@/components/page-header";
+import { Badge } from "@/components/ui/badge";
+import { db } from "@/db";
+import { user } from "@/db/schema";
+import { MAX_USERS } from "@/lib/constants";
+import { dateTR } from "@/lib/utils";
+
+export const metadata: Metadata = { title: "Kullanıcılar" };
+export const dynamic = "force-dynamic";
+
+export default async function KullanicilarPage() {
+  const rows = await db.select({ id: user.id, name: user.name, email: user.email, role: user.role, createdAt: user.createdAt }).from(user).orderBy(desc(user.createdAt));
+  return (
+    <>
+      <PageHeader section="ADMİN" lead="Kayıtlı" title="kullanıcılar" meta={`${rows.length}/${MAX_USERS} kullanıcı`} />
+      <div className="mx-auto grid max-w-5xl min-w-0 grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:px-8">
+        <AdminTabs />
+        <div className="relative overflow-x-auto border border-line">
+          <table className="w-full min-w-[30rem] text-left text-sm">
+            <thead className="border-b border-line-strong bg-surface-2 text-fg-muted">
+              <tr>
+                <th scope="col" className="px-3 py-2 font-medium">Ad</th>
+                <th scope="col" className="px-3 py-2 font-medium">E-posta</th>
+                <th scope="col" className="px-3 py-2 font-medium">Rol</th>
+                <th scope="col" className="px-3 py-2 font-medium">Katılma</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((u) => (
+                <tr key={u.id} className="border-b border-line last:border-0">
+                  <td className="break-words px-3 py-3">{u.name}</td>
+                  <td className="break-all px-3 py-3 text-fg-muted">{u.email}</td>
+                  <td className="px-3 py-3"><Badge variant={u.role === "admin" ? "default" : "muted"}>{u.role === "admin" ? "Admin" : "Kullanıcı"}</Badge></td>
+                  <td className="px-3 py-3 tabular text-fg-muted">{dateTR(u.createdAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-sm text-fg-muted">Şifre sıfırlama linki ve kullanıcı silme sonraki aşamada eklenecek.</p>
+      </div>
+    </>
+  );
+}
