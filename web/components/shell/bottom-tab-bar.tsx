@@ -8,7 +8,6 @@ export function BottomTabBar() {
   const pathname = usePathname();
   return (
     <nav
-      data-surface="ink"
       aria-label="Ana gezinme"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] md:hidden"
     >

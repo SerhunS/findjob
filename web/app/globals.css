@@ -6,8 +6,10 @@
   Tasarım token'ları (D2 §6). Dört ayrı set:
     paper/açık  :root                      paper/karanlık  .dark
     ink/açık    [data-surface="ink"]       ink/karanlık    .dark [data-surface="ink"]
-  "ink" bölgeler (gezinme rayı, hero bantları) her iki temada koyudur; karanlık temada
-  sayfa zemininden ayrışsın diye daha derin bir siyah kullanır. Kontrast oranları: npm run contrast.
+  Oran: açık tema ≈ %80 beyaz / %17 siyah / %3 yeşil; karanlık tema ≈ %80 siyah / %17 beyaz / %3 yeşil.
+  "ink" bölgeler (gezinme rayı, sayfa başlık bantları) açık temada siyah, karanlık temada BEYAZDIR
+  (ters çevrilmiş); içindeki metin ters renktedir. Yeşil (--accent) yalnız vurgu: birincil düğme,
+  etkin gezinme çizgisi, odak halkası, küçük durum noktaları. Kontrast oranları: npm run contrast.
 */
 :root {
   --bg: #FFFFFF;
@@ -71,23 +73,23 @@
 }
 
 .dark [data-surface="ink"] {
-  --bg: #08080A;
-  --surface: #111113;
-  --surface-2: #17171A;
-  --line: #26262A;
-  --line-strong: #46464C;
-  --control-border: #7A7A7A;
-  --fg: #F5F5F5;
-  --fg-muted: #A3A3A3;
-  --fg-subtle: #7D7D7D;
-  --accent: #1DB954;
-  --accent-fg: #08080A;
-  --primary: #F5F5F5;
-  --primary-fg: #111112;
-  --ok: #4CC38A;
-  --warn: #E5B045;
-  --bad: #FF6B5C;
-  color-scheme: dark;
+  --bg: #FFFFFF;
+  --surface: #FFFFFF;
+  --surface-2: #F3F3F3;
+  --line: #E0E0E0;
+  --line-strong: #B3B3B3;
+  --control-border: #878787;
+  --fg: #111112;
+  --fg-muted: #5A5A5A;
+  --fg-subtle: #878787;
+  --accent: #117A37;
+  --accent-fg: #FFFFFF;
+  --primary: #111112;
+  --primary-fg: #FFFFFF;
+  --ok: #1F7A47;
+  --warn: #8A5A00;
+  --bad: #C42B1C;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -176,6 +178,18 @@
     transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
     transition-duration: 220ms;
     transition-timing-function: ease;
+  }
+  /*
+    Tema değişimi sırasında (ThemeProvider html'e .theme-switching ekler, ~400 ms) HER öğe aynı
+    süre/eğriyle geçer. Bileşenlerdeki Tailwind "transition-[...]" yardımcıları (150 ms, kısıtlı
+    özellik listesi) base katmanını ezdiği için burada !important gerekir; yalnız geçiş anında etkindir,
+    bu yüzden normal hover/animasyonlar yavaşlamaz.
+  */
+  html.theme-switching *, html.theme-switching ::before, html.theme-switching ::after {
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, outline-color, -webkit-text-stroke-color, opacity !important;
+    transition-duration: 220ms !important;
+    transition-timing-function: ease !important;
+    transition-delay: 0s !important;
   }
 }
 
