@@ -14,14 +14,9 @@ const nextConfig: NextConfig = {
       { source: "/ilanlar/:id/paket", destination: "/ilanlar/:id", permanent: false },
     ];
   },
-  // PDF üretimi Geist TTF dosyalarını çalışma anında okur; sunucusuz pakete katılmaları gerekir.
-  // shortcut: Vercel'de doğrulanamadı (yerel `next start` ile çalışır); canlıda PDF boş/hatalı gelirse buraya bakın.
-  outputFileTracingIncludes: {
-    "/ilanlar": ["./node_modules/geist/dist/fonts/geist-sans/Geist-{Regular,Bold}.ttf"],
-    "/ilanlar/**": ["./node_modules/geist/dist/fonts/geist-sans/Geist-{Regular,Bold}.ttf"],
-    "/firmalar/**": ["./node_modules/geist/dist/fonts/geist-sans/Geist-{Regular,Bold}.ttf"],
-    "/ilgilendiklerim": ["./node_modules/geist/dist/fonts/geist-sans/Geist-{Regular,Bold}.ttf"],
-  },
+  // CV üretimi çalışma anında assets/fonts (Liberation Sans TTF) ve assets/cv-template dosyalarını okur; sunucusuz pakete katılmaları gerekir.
+  // shortcut: Vercel'de doğrulanamadı (yerel `next start` ile çalışır); canlıda PDF/DOCX boş/hatalı gelirse buraya bakın.
+  outputFileTracingIncludes: Object.fromEntries(["/ilanlar", "/ilanlar/**", "/firmalar/**", "/ilgilendiklerim"].map((r) => [r, ["./assets/fonts/*.ttf", "./assets/cv-template/**/*"]])),
   turbopack: {
     rules: {
       "*.css": {

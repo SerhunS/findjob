@@ -4,7 +4,7 @@ import { completenessLine, factSummary, factToForm, parseFact } from "./facts";
 
 test("deneyim: madde satırları listeye dönüşür", () => {
   const r = parseFact("experience", { company: "Acme", title: "Destek", start: "2024-01", end: "", bullets: "A\n\n B \r\nC" });
-  assert.deepEqual(r, { data: { company: "Acme", title: "Destek", start: "2024-01", end: "", bullets: ["A", "B", "C"] } });
+  assert.deepEqual(r, { data: { company: "Acme", location: "", title: "Destek", start: "2024-01", end: "", bullets: ["A", "B", "C"] } });
 });
 
 test("zorunlu alan, ay biçimi ve tarih sırası", () => {

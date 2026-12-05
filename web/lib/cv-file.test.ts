@@ -8,7 +8,7 @@ test("PDF ve DOCX: ilk baytlarla tür tanıma ve metin ayıklama", async () => {
   for (const [type, buf] of [["pdf", buildPdf(CV_LINES)], ["docx", await buildDocx(CV_LINES)]] as const) {
     assert.equal(sniff(buf), type);
     const kinds = extractCvRules(await fileToText(buf, type)).map((d) => d.kind);
-    assert.deepEqual(kinds, ["summary", "experience", "education", "skill", "skill", "link"]);
+    assert.deepEqual(kinds, ["contact", "summary", "experience", "education", "skill", "skill", "link"]);
   }
 });
 

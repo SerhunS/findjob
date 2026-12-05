@@ -27,7 +27,7 @@ export async function generateApplicationDocs(userId: string, jobId: string): Pr
   const ad = [row.title, row.description ?? ""].join("\n");
   const lang = detectLang(ad);
   const field = chooseCvField(prof?.fields ?? [], row.fields);
-  const cvData = buildCvDoc({ name: u.name, facts, field, lang });
+  const cvData = buildCvDoc({ name: u.name, facts, field });
   const [pdf, docx] = await Promise.all([cvPdf(cvData), cvDocx(cvData)]);
   const where = lang === "en" ? `on ${sourceLabel(row.source, row.url)}` : `${sourceLabel(row.source, row.url)} üzerinde`;
   const mail = await composeMail(

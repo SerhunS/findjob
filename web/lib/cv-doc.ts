@@ -20,45 +20,88 @@ export function chooseCvField(profileFields: string[], jobFields: string[]): str
 }
 
 export type FactRow = { kind: string; data: unknown };
-export type CvItem = { head?: string; sub?: string; text?: string; bullets?: string[] };
-export type CvSection = { title: string; items: CvItem[] };
-export type CvDoc = { lang: Lang; name: string; headline: string; links: string[]; sections: CvSection[] };
-
-const TITLES: Record<Lang, Record<string, string>> = {
-  tr: { summary: "Özet", experience: "Deneyim", education: "Eğitim", project: "Projeler", skill: "Beceriler", certificate: "Sertifikalar", language: "Diller" },
-  en: { summary: "Summary", experience: "Experience", education: "Education", project: "Projects", skill: "Skills", certificate: "Certificates", language: "Languages" },
+export type CvJob = { company: string; location: string; title: string; dates: string; bullets: string[] };
+export type CvProject = { name: string; tech: string; bullets: string[] };
+export type CvSchool = { school: string; location: string; degree: string; dates: string; bullets: string[] };
+// Şablonun yapısı: sabit İngilizce başlıklar ve sabit bölüm sırası; sütun/ikon yok.
+export type CvDoc = {
+  name: string;
+  headline: string;
+  contact: string[];
+  summary: string;
+  experience: CvJob[];
+  skills: { category: string; items: string }[];
+  certifications: string[];
+  projects: CvProject[];
+  education: CvSchool[];
+  languages: string;
+  /** Mail için: "Etiket: adres". Belgede protokolsüz adres olarak contact satırında görünür. */
+  links: string[];
 };
-const ORDER = ["summary", "experience", "education", "project", "skill", "certificate", "language"];
+
+/** Şablondaki paragraf türleri; DOCX (XML örnekleri) ve PDF aynı blok listesini çizer. */
+export type Block = { t: "name" | "headline" | "contact" | "heading" | "body" | "entry" | "entryTitle" | "project" | "bullet" | "skill"; a: string; b?: string; before?: number };
 
 const s = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const a = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && !!x.trim()) : []);
 const rec = (d: unknown) => (d && typeof d === "object" ? (d as Record<string, unknown>) : {});
-const month = (m: string) => (/^\d{4}-\d{2}$/.test(m) ? `${m.slice(5)}/${m.slice(0, 4)}` : m);
-const range = (d: Record<string, unknown>, lang: Lang) => {
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const month = (m: string) => (/^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? `${MON[+m.slice(5) - 1]} ${m.slice(0, 4)}` : m);
+const range = (d: Record<string, unknown>) => {
   const start = s(d.start);
   if (!start) return s(d.end) ? month(s(d.end)) : "";
-  return `${month(start)} – ${s(d.end) ? month(s(d.end)) : lang === "tr" ? "Devam" : "Present"}`;
+  return `${month(start)} – ${s(d.end) ? month(s(d.end)) : "Present"}`;
 };
-const pipe = (...x: string[]) => x.filter(Boolean).join(" | ");
+const bare = (u: string) => u.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
 
 export function fieldHeadline(field: string): string {
   return field === ALL_ENGINEERING ? "" : (FIELDS.find((f) => f.id === field)?.label ?? "");
 }
 
-export function buildCvDoc(o: { name: string; facts: FactRow[]; field: string; lang: Lang }): CvDoc {
-  const { lang } = o;
+// shortcut: gerçekler kullanıcının sırasıyla yazılır; ilana göre sıralama/öne çıkarma yok (sonra yapay zekâ ile). Özet her CV'de aynı.
+export function buildCvDoc(o: { name: string; facts: FactRow[]; field: string }): CvDoc {
   const by = (k: string) => o.facts.filter((f) => f.kind === k).map((f) => rec(f.data));
-  const items: Record<string, CvItem[]> = {
-    summary: by("summary").map((d) => ({ text: s(d.text) })),
-    experience: by("experience").map((d) => ({ head: pipe(s(d.title), s(d.company)), sub: range(d, lang), bullets: a(d.bullets) })),
-    education: by("education").map((d) => ({ head: pipe(s(d.degree), s(d.school)), sub: range(d, lang), text: s(d.note) })),
-    project: by("project").map((d) => ({ head: s(d.name), sub: s(d.url), text: s(d.description) })),
-    skill: by("skill").map((d) => ({ text: [s(d.category), a(d.items).join(", ")].filter(Boolean).join(": ") })),
-    certificate: by("certificate").map((d) => ({ head: s(d.name), sub: [s(d.issuer), month(s(d.date))].filter(Boolean).join(" · ") })),
-    language: [{ text: by("language").map((d) => (s(d.level) ? `${s(d.name)} (${s(d.level)})` : s(d.name))).join(", ") }],
+  const contact = by("contact")[0] ?? {};
+  const links = by("link").filter((d) => s(d.url));
+  const certs = by("certificate").map((d) => {
+    const year = s(d.date).slice(0, 4);
+    return `${s(d.name)}${s(d.issuer) ? ` – ${s(d.issuer)}` : ""}${year ? `, ${year}` : ""}`;
+  });
+  return {
+    name: o.name,
+    // Kullanıcının başlığı önce; yoksa ilanın alan etiketi.
+    headline: s(contact.headline) || fieldHeadline(o.field),
+    contact: [s(contact.location), s(contact.phone), s(contact.email), ...links.map((d) => bare(s(d.url)))].filter(Boolean),
+    summary: by("summary").map((d) => s(d.text))[0] ?? "",
+    experience: by("experience").map((d) => ({ company: s(d.company), location: s(d.location), title: s(d.title), dates: range(d), bullets: a(d.bullets) })),
+    skills: by("skill").map((d) => ({ category: s(d.category), items: a(d.items).join(", ") })).filter((x) => x.items),
+    certifications: certs.filter((c) => s(c)),
+    projects: by("project").map((d) => ({ name: s(d.name), tech: a(d.tech).join(", "), bullets: [s(d.description), ...a(d.bullets)].filter(Boolean) })),
+    education: by("education").map((d) => ({
+      school: s(d.school),
+      location: s(d.location),
+      degree: s(d.degree) + (s(d.gpa) ? `, GPA ${s(d.gpa)}` : ""),
+      dates: range(d),
+      bullets: s(d.note) ? [s(d.note)] : [],
+    })),
+    languages: by("language").map((d) => (s(d.level) ? `${s(d.name)} (${s(d.level)})` : s(d.name))).join(" | "),
+    links: links.map((d) => `${s(d.label) || "Link"}: ${s(d.url)}`),
   };
-  const sections = ORDER.map((k) => ({ title: TITLES[lang][k], items: items[k].filter((i) => i.head || i.text) })).filter((x) => x.items.length);
-  // shortcut: gerçekler sırayla yazılır; ilana göre öne çıkarma/sıralama yok. Gerekirse puanla (apply-mail.rankFacts).
-  const links = by("link").filter((d) => s(d.url)).map((d) => `${s(d.label) || "Link"}: ${s(d.url)}`);
-  return { lang, name: o.name, headline: fieldHeadline(o.field), links, sections };
+}
+
+/** Şablon sırasıyla paragraf blokları; boş bölümler (başlığıyla) atlanır. */
+export function cvBlocks(cv: CvDoc): Block[] {
+  const out: Block[] = [{ t: "name", a: cv.name }];
+  if (cv.headline) out.push({ t: "headline", a: cv.headline });
+  if (cv.contact.length) out.push({ t: "contact", a: cv.contact.join(" | ") });
+  const sec = (title: string, body: Block[]) => body.length && out.push({ t: "heading", a: title }, ...body);
+  const bullets = (l: string[]): Block[] => l.map((x) => ({ t: "bullet", a: x }));
+  sec("PROFESSIONAL SUMMARY", cv.summary ? [{ t: "body", a: cv.summary }] : []);
+  sec("PROFESSIONAL EXPERIENCE", cv.experience.flatMap((e, i): Block[] => [{ t: "entry", a: e.company, b: e.location, before: i ? 120 : 20 }, { t: "entryTitle", a: e.title, b: e.dates }, ...bullets(e.bullets)]));
+  sec("CORE SKILLS", cv.skills.map((k): Block => ({ t: "skill", a: k.category ? `${k.category}:` : "", b: (k.category ? " " : "") + k.items })));
+  sec("CERTIFICATIONS", bullets(cv.certifications));
+  sec("PROJECTS", cv.projects.flatMap((p, i): Block[] => [{ t: "project", a: p.name, b: p.tech, before: i ? 100 : 20 }, ...bullets(p.bullets)]));
+  sec("EDUCATION", cv.education.flatMap((e): Block[] => [{ t: "entry", a: e.school, b: e.location, before: 20 }, { t: "entryTitle", a: e.degree, b: e.dates }, ...bullets(e.bullets)]));
+  sec("LANGUAGES", cv.languages ? [{ t: "body", a: cv.languages }] : []);
+  return out;
 }

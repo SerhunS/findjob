@@ -157,7 +157,7 @@ export const profile = pgTable(
 );
 
 // "Gerçekler": CV'lerin tek kaynağı; kullanıcının doğruladığı yapılandırılmış kayıtlar.
-export const FACT_KINDS = ["summary", "experience", "education", "project", "skill", "certificate", "language", "link"] as const;
+export const FACT_KINDS = ["contact", "summary", "experience", "education", "project", "skill", "certificate", "language", "link"] as const;
 export const fact = pgTable(
   "fact",
   {

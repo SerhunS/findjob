@@ -25,13 +25,14 @@ test("PDF yükle, önizle, birini işaretsiz bırak, ekle; yalnız seçilenler k
   await prev.getByRole("checkbox", { name: /PostgreSQL/ }).click();
   // satır içi düzenleme
   await prev.getByRole("button", { name: /^Düzenle: Backend Developer/ }).click();
-  await page.locator("#cv-1-title").fill("Senior Backend Developer");
-  await prev.getByRole("button", { name: "Seçilenleri ekle (5)" }).click();
-  await expect(page.getByRole("status")).toHaveText("5 gerçek eklendi.");
+  await prev.locator('input[id$="-title"][value="Backend Developer"]').fill("Senior Backend Developer");
+  await prev.getByRole("button", { name: "Seçilenleri ekle (6)" }).click();
+  await expect(page.getByRole("status")).toHaveText("6 gerçek eklendi.");
   await expect(page.getByText("Senior Backend Developer · Acme Software")).toBeVisible();
 
   const rows = await kinds();
-  expect(rows.map((r) => r.kind).sort()).toEqual(["education", "experience", "link", "skill", "summary"]);
+  expect(rows.map((r) => r.kind).sort()).toEqual(["contact", "education", "experience", "link", "skill", "summary"]);
+  expect(rows.find((r) => r.kind === "contact")!.data).toMatchObject({ email: "ada@example.com" });
   expect(rows.find((r) => r.kind === "experience")!.data).toMatchObject({ company: "Acme Software", title: "Senior Backend Developer", start: "2022-06", end: "" });
   expect(rows.find((r) => r.kind === "skill")!.data).toMatchObject({ category: "Languages", items: ["TypeScript", "Python"] });
   expect(JSON.stringify(rows)).not.toContain("PostgreSQL");

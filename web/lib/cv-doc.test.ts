@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildCvDoc, chooseCvField, detectLang } from "./cv-doc";
+import { buildCvDoc, chooseCvField, cvBlocks, detectLang } from "./cv-doc";
 
 test("chooseCvField: ilanla kesişen ilk profil alanı; yoksa ilk alan; all_engineering genel CV", () => {
   assert.equal(chooseCvField(["frontend", "backend"], ["backend", "devops"]), "backend");
@@ -16,22 +16,37 @@ test("detectLang: Türkçe ve İngilizce ilan", () => {
   assert.equal(detectLang("Backend Developer"), "tr"); // belirsizse Türkçe
 });
 
-const FACTS = [
-  { kind: "summary", data: { text: "Backend odaklı mühendis." } },
-  { kind: "experience", data: { company: "Acme", title: "Geliştirici", start: "2022-06", end: "", bullets: ["API yazdım"] } },
-  { kind: "skill", data: { category: "Diller", items: ["TypeScript", "Python"] } },
-  { kind: "link", data: { label: "GitHub", url: "https://github.com/x" } },
-];
+import { SYNTH_FACTS, SYNTH_NAME } from "./fixtures/cv-synthetic";
 
-test("buildCvDoc: yalnız gerçekler; ilan diline göre başlık; bağlantılar başlıkta", () => {
-  const tr = buildCvDoc({ name: "Ada Yılmaz", facts: FACTS, field: "backend", lang: "tr" });
-  assert.deepEqual(tr.sections.map((s) => s.title), ["Özet", "Deneyim", "Beceriler"]);
-  assert.equal(tr.headline, "Backend");
-  assert.deepEqual(tr.links, ["GitHub: https://github.com/x"]);
-  assert.equal(tr.sections[1].items[0].sub, "06/2022 – Devam");
-  const en = buildCvDoc({ name: "Ada", facts: FACTS, field: "all_engineering", lang: "en" });
-  assert.deepEqual(en.sections.map((s) => s.title), ["Summary", "Experience", "Skills"]);
-  assert.equal(en.headline, "");
-  assert.equal(en.sections[1].items[0].sub, "06/2022 – Present");
-  assert.equal(buildCvDoc({ name: "X", facts: [], field: "backend", lang: "tr" }).sections.length, 0);
+test("buildCvDoc: şablon alanları; tarih 'Mon YYYY – Present'; bağlantılar protokolsüz iletişim satırında", () => {
+  const cv = buildCvDoc({ name: SYNTH_NAME, facts: SYNTH_FACTS, field: "all_engineering" });
+  assert.equal(cv.headline, "Software Engineer");
+  assert.deepEqual(cv.contact, ["Bursa, Turkey", "+90 555 000 12 34", "defne.karaca@example.com", "linkedin.com/in/defne-karaca-example", "github.com/defnekaraca-example"]);
+  assert.deepEqual(cv.links, ["LinkedIn: https://www.linkedin.com/in/defne-karaca-example", "GitHub: https://github.com/defnekaraca-example"]);
+  assert.equal(cv.experience[0].dates, "Oct 2026 – Present");
+  assert.equal(cv.experience[1].dates, "Apr 2026 – Jun 2026");
+  assert.equal(cv.experience[0].location, "Remote (EU clients)");
+  assert.deepEqual(cv.certifications, ["Network Associate (Example Cert) – Example Academy, 2026", "SQL (Basic & Advanced) – ExampleRank, 2025"]);
+  assert.equal(cv.projects[0].tech, "Python, FastAPI, Wireshark, Docker");
+  assert.equal(cv.languages, "Turkish (Native) | English (B2, Professional)");
+  assert.deepEqual(cv.skills[0], { category: "Networking", items: cv.skills[0].items });
+});
+
+test("cvBlocks: bölüm sırası sabit, kullanıcı sırası korunur, boş bölümler atlanır, ilk giriş boşlukları", () => {
+  const blocks = cvBlocks(buildCvDoc({ name: SYNTH_NAME, facts: SYNTH_FACTS, field: "backend" }));
+  assert.deepEqual(blocks.filter((b) => b.t === "heading").map((b) => b.a), ["PROFESSIONAL SUMMARY", "PROFESSIONAL EXPERIENCE", "CORE SKILLS", "CERTIFICATIONS", "PROJECTS", "EDUCATION", "LANGUAGES"]);
+  assert.deepEqual(blocks.filter((b) => b.t === "entry").slice(0, 4).map((b) => b.before), [20, 120, 120, 120]);
+  assert.deepEqual(blocks.filter((b) => b.t === "project").map((b) => b.before), [20, 100, 100, 100]);
+  assert.equal(blocks[0].a, SYNTH_NAME);
+  const company = blocks.filter((b) => b.t === "entry").map((b) => b.a);
+  assert.deepEqual(company.slice(0, 2), ["Kestrel Support Labs", "Municipal Data Office of Bursa"]);
+  const min = cvBlocks(buildCvDoc({ name: "X", facts: [{ kind: "summary", data: { text: "Merhaba" } }], field: "all_engineering" }));
+  assert.deepEqual(min.map((b) => b.t), ["name", "heading", "body"]);
+});
+
+test("başlık: kullanıcının başlığı önce, yoksa ilanın alan etiketi, o da yoksa boş", () => {
+  const f = [{ kind: "summary", data: { text: "x" } }];
+  assert.equal(buildCvDoc({ name: "X", facts: f, field: "backend" }).headline, "Backend");
+  assert.equal(buildCvDoc({ name: "X", facts: f, field: "all_engineering" }).headline, "");
+  assert.equal(buildCvDoc({ name: "X", facts: [...f, { kind: "contact", data: { headline: "QA Engineer" } }], field: "backend" }).headline, "QA Engineer");
 });

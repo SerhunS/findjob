@@ -1,5 +1,5 @@
 // Kural tabanlı CV ayıklayıcı: düz metni "gerçekler" taslaklarına çevirir. Yalnızca metinde geçen şeyler kullanılır.
-// shortcut: e-posta adresleri ayıklanmaz (link türü yalnız http/https kabul eder); yalnız yıl yazılan başlangıç -01, bitiş -12 olur.
+// shortcut: e-posta/telefon yalnız üst bloktaki iletişim satırından ayıklanır; yalnız yıl yazılan başlangıç -01, bitiş -12 olur.
 import { PLACES, fold as placeFold } from "./places";
 import { FACT_KIND_LIST, FACT_SPECS, factToForm, parseFact, type FactData, type FactKind } from "./facts";
 
@@ -130,16 +130,22 @@ const COUNTRIES = new Set([...PLACES.map((p) => placeFold(p.country)), "turkiye"
 const CITIES = new Set(PLACES.flatMap((p) => (p.city ? [placeFold(p.city)] : [])));
 const COMPANY_SUFFIX = /^(?:inc|ltd|llc|corp|co|gmbh|ag|limited|corporation|a\.ş\.|as|plc|sa|bv)\.?$/i;
 
-/** "Şirket Şehir, Ülke" / "Şirket, Şehir, Ülke" -> "Şirket". Konum alanı olmadığından atılır; ülke tanınmıyorsa satıra dokunmaz. */
-function stripLocation(s: string): string {
+/** "Şirket Şehir, Ülke" / "Şirket, Şehir, Ülke" -> ["Şirket", "Şehir, Ülke"]. Ülke tanınmıyorsa satıra dokunmaz (konum boş). */
+function splitLocation(s: string): [string, string] {
   const m = /^(.+?)\s*,\s*([\p{L}.' ]{2,30})$/u.exec(s.trim());
-  if (!m || !COUNTRIES.has(placeFold(m[2].trim()))) return s;
-  if (m[1].includes(",")) return m[1].slice(0, m[1].lastIndexOf(",")).trim();
+  if (!m || !COUNTRIES.has(placeFold(m[2].trim()))) return [s, ""];
+  const country = m[2].trim();
+  if (m[1].includes(",")) {
+    const i = m[1].lastIndexOf(",");
+    return [m[1].slice(0, i).trim(), `${m[1].slice(i + 1).trim()}, ${country}`];
+  }
   const w = m[1].trim().split(/\s+/);
-  for (const n of [2, 1]) if (w.length > n && CITIES.has(placeFold(w.slice(-n).join(" ")))) return w.slice(0, -n).join(" ");
+  for (const n of [2, 1]) if (w.length > n && CITIES.has(placeFold(w.slice(-n).join(" ")))) return [w.slice(0, -n).join(" "), `${w.slice(-n).join(" ")}, ${country}`];
   // shortcut: bilinmeyen şehir tek sözcük sayılır; 3+ sözcükte ve şirket eki değilse atılır, çok sözcüklü bilinmeyen şehirler adda kalır.
-  return w.length > 2 && !COMPANY_SUFFIX.test(w[w.length - 1]) ? w.slice(0, -1).join(" ") : w.join(" ");
+  return w.length > 2 && !COMPANY_SUFFIX.test(w[w.length - 1]) ? [w.slice(0, -1).join(" "), `${w[w.length - 1]}, ${country}`] : [w.join(" "), country];
 }
+const stripLocation = (s: string) => splitLocation(s)[0];
+const locationOf = (lines: string[]) => lines.map((l) => splitLocation(l)[1]).find(Boolean) ?? "";
 
 const CONT_END = /[,;:(/&–-]$|\b(?:and|or|with|for|to|of|in|the|a|on|by|from|than|into|over|across|as|using|via)$/i;
 /** PDF satır kırılmalarını birleştirir: madde sürerken küçük harf/"(" ile başlayan ya da önceki satırı devam eden noktalama/bağlaçla biten satır öncekine eklenir. */
@@ -222,6 +228,7 @@ function bullets(body: string[]): string[] {
 function experience(lines: string[]): Draft[] {
   return entriesByDate(joinWraps(lines)).map((e) => {
     const p = pieces(e.head.map(stripLocation)).slice(0, 3);
+    const location = locationOf(e.head);
     const hits = p.flatMap((x, i) => (TITLE_KW.test(fold(x)) ? [i] : []));
     const ti = hits.find((i) => !COMPANYISH.test(fold(p[i]))) ?? hits[0] ?? -1; // "Danışmanlık A.Ş." şirkettir, pozisyon değil
     let company = "", title = "";
@@ -230,7 +237,7 @@ function experience(lines: string[]): Draft[] {
       company = p.find((_, i) => i !== ti) ?? "";
     } else if (p.length === 1) company = p[0];
     else [company = "", title = ""] = p;
-    return mk("experience", { company: cut(company, 120), title: cut(title, 120), start: e.range!.start, end: e.range!.end, bullets: bullets(e.body) });
+    return mk("experience", { company: cut(company, 120), location: cut(location, 60), title: cut(title, 120), start: e.range!.start, end: e.range!.end, bullets: bullets(e.body) });
   });
 }
 
@@ -248,13 +255,14 @@ function education(lines: string[]): Draft[] {
     const all = [...e.head, ...e.body.filter(Boolean).slice(0, 2)];
     const gpa = all.map((l) => GPA.exec(l)?.[0]).find(Boolean) ?? "";
     const strip = (l: string) => stripLocation(trimSep(l.replace(GPA, " ")));
+    const location = locationOf([...e.head, ...e.body.filter(Boolean).slice(0, 2)].map((l) => trimSep(l.replace(GPA, " "))));
     const hp = pieces(e.head.map(strip));
     const bp = pieces(e.body.filter(Boolean).slice(0, 2).map(strip));
     const pool = [...hp, ...bp].filter(Boolean);
     const school = pool.find((x) => SCHOOL_KW.test(fold(x))) ?? "";
     const rest = pool.filter((x) => x !== school);
     const degree = rest.find((x) => DEGREE_KW.test(fold(x))) ?? rest[0] ?? "";
-    return mk("education", { school: cut(school, 120), degree: cut(degree, 120), start: e.range?.start ?? "", end: e.range?.end ?? "", gpa: cut(gpa.replace(/^\D+/, ""), 20) });
+    return mk("education", { school: cut(school, 120), location: cut(location, 60), degree: cut(degree, 120), start: e.range?.start ?? "", end: e.range?.end ?? "", gpa: cut(gpa.replace(/^\D+/, ""), 20) });
   });
 }
 
@@ -378,6 +386,23 @@ function links(head: string[], extra: string[], all: string): Draft[] {
   });
 }
 
+const EMAIL_RE = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
+const PHONE_RE = /\+?\(?\d[\d\s().-]{7,18}\d/;
+/** Üst blok: ad, (başlık), "Şehir, Ülke | telefon | e-posta | bağlantılar". Bulunan alanlar doldurulur; bulunmayan boş kalır. */
+// shortcut: başlık yalnız ilk satır ad gibiyse (en çok 4 sözcük, rakamsız) ve ikinci satır kısa, e-posta/telefon/adres içermeyen bir satırsa alınır.
+function contact(head: string[]): Draft[] {
+  const lines = head.filter(Boolean).slice(0, 8);
+  const email = lines.map((l) => EMAIL_RE.exec(l)?.[0]).find(Boolean) ?? "";
+  const phone = lines.map((l) => PHONE_RE.exec(l.replace(EMAIL_RE, " ").replace(URL_RE, " "))?.[0]).find(Boolean)?.trim() ?? "";
+  const parts = lines.flatMap((l) => l.split(/\s*[|·•;]\s*|\s{3,}/)).map((x) => x.trim());
+  const location = parts.find((x) => !EMAIL_RE.test(x) && !/\d/.test(x) && /^[\p{L}.' -]{2,30},\s*[\p{L}.' ]{2,30}$/u.test(x) && splitLocation(x)[1]) ?? "";
+  const first = lines[0] ?? "";
+  const second = lines[1] ?? "";
+  const plain = (l: string) => !!l && l.length <= 60 && !/\d|@|https?:|www\.|\|/.test(l) && !splitLocation(l)[1];
+  const headline = plain(first) && first.split(/\s+/).length <= 4 && plain(second) ? second : "";
+  return email || phone || location ? [mk("contact", { headline: cut(headline, 60), location: cut(location, 60), phone, email: cut(email, 80) })] : [];
+}
+
 function summary(lines: string[]): Draft[] {
   const t = lines.filter(Boolean).map(unbullet).join(" ").trim();
   if (t.length < 20) return [];
@@ -391,6 +416,7 @@ export function extractCvRules(text: string): Draft[] {
   const { head, secs } = sectionize(text.slice(0, MAX_TEXT));
   const get = (s: Section) => secs.get(s) ?? [];
   const drafts = [
+    ...contact(head),
     ...summary(get("summary")),
     ...experience(get("experience")),
     ...education(get("education")),

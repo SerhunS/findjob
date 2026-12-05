@@ -1,0 +1,12 @@
+{
+ "name": "<w:p><w:pPr><w:spacing w:after=\"20\"/><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:b/><w:bCs/><w:sz w:val=\"36\"/><w:szCs w:val=\"36\"/></w:rPr><w:t xml:space=\"preserve\">{{a}}</w:t></w:r></w:p>",
+ "headline": "<w:p><w:pPr><w:spacing w:after=\"20\"/><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:b/><w:bCs/><w:sz w:val=\"21\"/><w:szCs w:val=\"21\"/></w:rPr><w:t xml:space=\"preserve\">{{a}}</w:t></w:r></w:p>",
+ "contact": "<w:p><w:pPr><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:sz w:val=\"16\"/><w:szCs w:val=\"16\"/></w:rPr><w:t xml:space=\"preserve\">{{a}}</w:t></w:r></w:p>",
+ "heading": "<w:p><w:pPr><w:keepNext/><w:pBdr><w:bottom w:val=\"single\" w:sz=\"6\" w:space=\"1\" w:color=\"000000\"/></w:pBdr><w:spacing w:before=\"200\" w:after=\"80\"/><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:b/><w:bCs/></w:rPr><w:t xml:space=\"preserve\">{{a}}</w:t></w:r></w:p>",
+ "body": "<w:p><w:r><w:t xml:space=\"preserve\">{{a}}</w:t></w:r></w:p>",
+ "entry": "<w:p><w:pPr><w:keepNext/><w:tabs><w:tab w:val=\"right\" w:pos=\"10206\"/></w:tabs><w:spacing w:before=\"{{before}}\"/></w:pPr><w:r><w:rPr><w:b/><w:bCs/></w:rPr><w:t xml:space=\"preserve\">{{a}}</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t xml:space=\"preserve\">{{b}}</w:t></w:r></w:p>",
+ "entryTitle": "<w:p><w:pPr><w:keepNext/><w:tabs><w:tab w:val=\"right\" w:pos=\"10206\"/></w:tabs></w:pPr><w:r><w:rPr><w:i/><w:iCs/></w:rPr><w:t xml:space=\"preserve\">{{a}}</w:t></w:r><w:r><w:tab/></w:r><w:r><w:t xml:space=\"preserve\">{{b}}</w:t></w:r></w:p>",
+ "project": "<w:p><w:pPr><w:keepNext/><w:tabs><w:tab w:val=\"right\" w:pos=\"10206\"/></w:tabs><w:spacing w:before=\"{{before}}\"/></w:pPr><w:r><w:rPr><w:b/><w:bCs/></w:rPr><w:t xml:space=\"preserve\">{{a}}</w:t></w:r><w:r><w:tab/></w:r><w:r><w:rPr><w:i/><w:iCs/></w:rPr><w:t xml:space=\"preserve\">{{b}}</w:t></w:r></w:p>",
+ "bullet": "<w:p><w:pPr><w:pStyle w:val=\"ListeParagraf\"/><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"2\"/></w:numPr><w:spacing w:after=\"40\"/></w:pPr><w:r><w:t xml:space=\"preserve\">{{a}}</w:t></w:r></w:p>",
+ "skill": "<w:p><w:pPr><w:spacing w:after=\"50\"/></w:pPr><w:r><w:rPr><w:b/><w:bCs/></w:rPr><w:t xml:space=\"preserve\">{{a}}</w:t></w:r><w:r><w:t xml:space=\"preserve\">{{b}}</w:t></w:r></w:p>"
+}

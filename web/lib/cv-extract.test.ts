@@ -91,9 +91,9 @@ test("Türkçe CV: bölümler ve tarihler", () => {
   assert.deepEqual(of(d, "summary")[0].text, "Bilgisayar mühendisliği öğrencisi; web servisleri ve test otomasyonu ile ilgileniyor.");
   const ex = of(d, "experience");
   assert.equal(ex.length, 2);
-  assert.deepEqual(ex[0], { company: "Örnek Yazılım A.Ş.", title: "Teknik Destek Uzmanı", start: "2024-06", end: "2024-09", bullets: ["Müşteri taleplerini CRM üzerinden çözdü", "Sipariş sistemi hatalarını inceledi"] });
-  assert.deepEqual(ex[1], { company: "Deneme Teknoloji", title: "Stajyer", start: "2023-06", end: "2023-08", bullets: ["Test senaryoları yazdı"] });
-  assert.deepEqual(of(d, "education"), [{ school: "Örnek Üniversitesi", degree: "Bilgisayar Mühendisliği, Lisans", start: "2020-01", end: "", gpa: "3,10/4,00", note: "" }]);
+  assert.deepEqual(ex[0], { company: "Örnek Yazılım A.Ş.", location: "", title: "Teknik Destek Uzmanı", start: "2024-06", end: "2024-09", bullets: ["Müşteri taleplerini CRM üzerinden çözdü", "Sipariş sistemi hatalarını inceledi"] });
+  assert.deepEqual(ex[1], { company: "Deneme Teknoloji", location: "", title: "Stajyer", start: "2023-06", end: "2023-08", bullets: ["Test senaryoları yazdı"] });
+  assert.deepEqual(of(d, "education"), [{ school: "Örnek Üniversitesi", location: "", degree: "Bilgisayar Mühendisliği, Lisans", start: "2020-01", end: "", gpa: "3,10/4,00", note: "" }]);
   const pr = of(d, "project")[0];
   assert.equal(pr.name, "Sipariş Takip");
   assert.equal(pr.url, "https://github.com/ayseornek/siparis");
@@ -111,8 +111,8 @@ test("İngilizce CV: ayrı satırlı başlık, sarkan madde, tarihsiz biçimler"
   assert.match(String(of(d, "summary")[0].text), /^Support engineer/);
   const ex = of(d, "experience");
   assert.equal(ex.length, 2);
-  assert.deepEqual(ex[0], { company: "Example Corp", title: "Senior Support Engineer", start: "2021-01", end: "", bullets: ["Led a team of four", "Wrote runbooks for the on-call rotation"] });
-  assert.deepEqual(ex[1], { company: "Other Co", title: "Support Analyst", start: "2018-01", end: "2020-12", bullets: [] });
+  assert.deepEqual(ex[0], { company: "Example Corp", location: "", title: "Senior Support Engineer", start: "2021-01", end: "", bullets: ["Led a team of four", "Wrote runbooks for the on-call rotation"] });
+  assert.deepEqual(ex[1], { company: "Other Co", location: "", title: "Support Analyst", start: "2018-01", end: "2020-12", bullets: [] });
   const ed = of(d, "education")[0];
   assert.equal(ed.school, "Sample University");
   assert.equal(ed.degree, "BSc Computer Science");
@@ -183,6 +183,10 @@ test("PDF düzeni: kırık satırlar, konum ayırma, proje/teknoloji, beceri bö
   ]);
   assert.deepEqual([ex[1].company, ex[1].title], ["Globex Consulting Ltd", "Junior Tester"]);
   assert.deepEqual(of(d, "education").map((e) => e.school), ["Sample University"]);
+  // Konum artık atılmaz: ilgili alana yazılır; iletişim satırı da ayıklanır.
+  assert.deepEqual(ex.map((e) => e.location), ["Izmir, Turkey", "Berlin, Germany"]);
+  assert.deepEqual(of(d, "education").map((e) => e.location), ["Manisa, Turkey"]);
+  assert.deepEqual(of(d, "contact"), [{ headline: "", location: "Izmir, Turkey", phone: "", email: "jane@example.com" }]);
   const pr = of(d, "project");
   assert.deepEqual(pr.map((x) => x.name), ["Orbit Tracker", "Pixel Forge"]);
   assert.match(String(pr[0].description), /^React, Node\.js, PostgreSQL\. Dashboard for satellite passes with live updates and alerts\.$/);
@@ -206,4 +210,30 @@ test("factKey: büyük/küçük harf ve boşluk farkı aynı kayıt sayılır", 
   const a = factKey("language", { name: "English", level: "B2" });
   assert.equal(a, factKey("language", { name: " english ", level: "b2" }));
   assert.notEqual(a, factKey("language", { name: "English", level: "C1" }));
+});
+
+test("iletişim: ad altındaki başlık, konum, telefon ve e-posta ayıklanır; konumsuz/iletişimsiz metinde taslak çıkmaz", () => {
+  const d = extractCvRules(`Jane Sample
+Computer Engineer
+Izmir, Turkey | +90 555 000 11 22 | jane@example.com | linkedin.com/in/jane-sample | github.com/janesample
+
+PROFESSIONAL SUMMARY
+Engineer with a focus on reliable backend services and test automation.
+`);
+  assert.deepEqual(of(d, "contact"), [{ headline: "Computer Engineer", location: "Izmir, Turkey", phone: "+90 555 000 11 22", email: "jane@example.com" }]);
+  assert.equal(of(extractCvRules("Jane Sample\nComputer Engineer\n\nPROFESSIONAL SUMMARY\nEngineer with a focus on reliable backend services."), "contact").length, 0);
+});
+
+test("konum: şirket adı + 'Şehir, Ülke' ayrılır; tanınmayan ülkede satır olduğu gibi kalır", () => {
+  const d = extractCvRules(`EXPERIENCE
+Acme Robotics, Izmir, Turkey
+Engineer Jan 2022 – Present
+• Built things.
+Foo Bar, Atlantis
+Tester Jan 2020 – Dec 2021
+• Tested things.
+`);
+  const ex = of(d, "experience");
+  assert.deepEqual([ex[0].company, ex[0].location], ["Acme Robotics", "Izmir, Turkey"]);
+  assert.equal(ex[1].location, "");
 });
