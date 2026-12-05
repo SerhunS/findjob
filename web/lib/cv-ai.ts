@@ -2,12 +2,13 @@
 // Çıktı güvenilmez sayılır: şemaya göre doğrulanır, kaynak metinde geçmeyen öğeler atılır. Hata/zaman aşımında null döner (kurallara düşülür).
 import { FACT_KIND_LIST, FACT_SPECS, factToForm, isFactKind, parseFact, type FactData } from "./facts";
 import { fold, mk, type Draft } from "./cv-extract";
+import { aiChat } from "./ai";
 
-export const AI_TIMEOUT_MS = 15_000;
+export { AI_TIMEOUT_MS, aiAvailable } from "./ai";
+
 const AI_INPUT_MAX = 12_000;
 const MAX_ITEMS = 60;
 
-export const aiAvailable = () => !!process.env.AI_BASE_URL;
 
 const norm = (s: string) => fold(s).replace(/\s+/g, " ").trim();
 const wordsOf = (s: string) => norm(s).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 3);
@@ -68,42 +69,11 @@ kind değerleri ve data alanları:
 ${FACT_KIND_LIST.map((k) => `- ${k.kind}: ${FACT_SPECS[k.kind].map((s) => `${s.key}${s.type === "month" ? " (YYYY-AA)" : s.type === "lines" || s.type === "list" ? " (string dizisi)" : ""}`).join(", ")}`).join("\n")}
 Deneyim/eğitim bitiş tarihi sürüyorsa end boş string olsun. Metindeki değerleri aynen kopyala. Yalnız JSON döndür.`;
 
-function parseJson(s: string): unknown {
-  const t = s.trim().replace(/^```(?:json)?\s*|\s*```$/g, "");
-  try {
-    return JSON.parse(t);
-  } catch {
-    const m = /\{[\s\S]*\}/.exec(t);
-    return m ? JSON.parse(m[0]) : null;
-  }
-}
 
 /** Başarısız olursa (ağ, HTTP, JSON, zaman aşımı, boş sonuç) null: çağıran kurallara düşer. */
 export async function extractWithAi(text: string, fetchImpl: typeof fetch = fetch): Promise<Draft[] | null> {
-  const base = process.env.AI_BASE_URL?.replace(/\/+$/, "");
-  if (!base) return null;
-  try {
-    const res = await fetchImpl(`${base}/chat/completions`, {
-      method: "POST",
-      headers: { "content-type": "application/json", ...(process.env.AI_API_KEY ? { authorization: `Bearer ${process.env.AI_API_KEY}` } : {}) },
-      body: JSON.stringify({
-        model: process.env.AI_MODEL || "auto",
-        temperature: 0,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: PROMPT },
-          { role: "user", content: text.slice(0, AI_INPUT_MAX) },
-        ],
-      }),
-      signal: AbortSignal.timeout(AI_TIMEOUT_MS),
-    });
-    if (!res.ok) return null;
-    const j = (await res.json()) as { choices?: { message?: { content?: unknown } }[] };
-    const content = j.choices?.[0]?.message?.content;
-    const parsed = typeof content === "string" ? parseJson(content) : content;
-    const drafts = validateAiOutput(parsed, text);
-    return drafts.length ? drafts : null;
-  } catch {
-    return null;
-  }
+  const parsed = await aiChat({ system: PROMPT, user: text.slice(0, AI_INPUT_MAX), json: true, fetchImpl });
+  if (parsed == null) return null;
+  const drafts = validateAiOutput(parsed, text);
+  return drafts.length ? drafts : null;
 }
