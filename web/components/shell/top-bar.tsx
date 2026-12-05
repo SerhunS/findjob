@@ -15,7 +15,7 @@ export function TopBar({ name, email, admin }: { name: string; email: string; ad
   const signOut = useSignOut();
   return (
     <div data-surface="ink" className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-bg pl-4 pr-2 pt-[env(safe-area-inset-top)] md:hidden">
-      <Wordmark href="/ilanlar" />
+      <Wordmark />
       <div className="flex items-center gap-1">
         <ThemeCycle />
         <DropdownMenu>

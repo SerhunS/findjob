@@ -45,7 +45,7 @@ export default async function AdimPage({ params }: { params: Promise<{ adim: str
     <div className="grid gap-6">
       <StepProgress n={n} />
       <h1 className="h1-display">Gerçeklerin</h1>
-      <p className="border-l-2 border-accent pl-3 text-sm text-fg-muted">Burada yazdıkların <strong className="text-fg">gerçeklerin</strong> olur. CV ve mailler yalnızca bunlardan üretilir. Şimdi boş geçip sonra da ekleyebilirsin.</p>
+      <p className="border-l-2 border-line-strong pl-3 text-sm text-fg-muted">Burada yazdıkların <strong className="text-fg">gerçeklerin</strong> olur. CV ve mailler yalnızca bunlardan üretilir. Şimdi boş geçip sonra da ekleyebilirsin.</p>
       <FactsEditor facts={facts as never} />
       <WizardBar>
         <Link href="/baslangic/tercihler" className={buttonVariants({ variant: "outline", size: "lg" })}>Geri</Link>
