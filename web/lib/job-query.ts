@@ -20,6 +20,7 @@ export type JobFilters = {
   days: number | null;
   page: number;
 };
+// shortcut: profil konumları (locations) henüz süzgece girmiyor; girince placeCity(label) ile şehir kısmı job.location ilike ile eşleştirilmeli ("Manisa, Turkey" -> "Manisa", "Manisa, Türkiye").
 export type ProfileDefaults = { seniority: string[]; fields: string[]; remoteOk: boolean } | null;
 type Params = Record<string, string | string[] | undefined>;
 
