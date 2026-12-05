@@ -1,13 +1,15 @@
 "use client";
-import { LogOut, ShieldCheck } from "lucide-react";
+import { LogOut, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Wordmark } from "@/components/wordmark";
-import { NAV, PROFILE_NAV, isActive } from "@/lib/nav";
+import { ADMIN_NAV, NAV, PROFILE_HREF, SETTINGS_HREF, isActive, type NavItem } from "@/lib/nav";
 import { cn } from "@/lib/utils";
+import { Avatar } from "./avatar";
 import { useSignOut } from "./sign-out";
 
-function RailLink({ href, n, label, icon: Icon }: { href: string; n?: string; label: string; icon: React.ComponentType<{ className?: string }> }) {
+// Kenar çubuğu öğesi: 34 px satır, solda küçük simge. Hover: yeşil metin/simge + yeşil tonlu hap; etkin: yeşil çizgi + açık hap.
+function RailLink({ href, label, icon: Icon }: Pick<NavItem, "href" | "label" | "icon">) {
   const pathname = usePathname();
   const on = isActive(pathname, href);
   return (
@@ -15,53 +17,63 @@ function RailLink({ href, n, label, icon: Icon }: { href: string; n?: string; la
       href={href}
       aria-label={label}
       aria-current={on ? "page" : undefined}
+      data-nav-item
       className={cn(
-        "group relative flex min-h-11 items-center gap-3 px-5 text-sm text-fg-muted hover:bg-surface-2 hover:text-fg max-lg:justify-center max-lg:px-0",
-        on && "font-semibold text-fg",
+        "group relative flex h-[34px] items-center gap-2.5 rounded-md px-2.5 text-[13px] text-fg-muted hover:bg-accent-soft hover:text-accent max-lg:justify-center max-lg:px-0",
+        on && "bg-surface-2 font-medium text-fg",
       )}
     >
-      {on && <span aria-hidden="true" className="absolute inset-y-1 left-0 w-0.5 bg-accent" />}
-      {n ? <span className="caption-mono w-6 shrink-0 text-fg-subtle max-lg:hidden">{n}</span> : null}
-      <Icon className="size-[18px] shrink-0 lg:hidden" aria-hidden="true" />
+      {on && <span aria-hidden="true" className="absolute inset-y-2 -left-2 w-0.5 rounded-full bg-accent max-lg:-left-1.5" />}
+      <Icon className="size-4 shrink-0" aria-hidden="true" />
       <span className="max-lg:sr-only">{label}</span>
     </Link>
   );
 }
 
+const iconBtn = "grid size-8 shrink-0 place-items-center rounded-md text-fg-muted hover:bg-surface-2 hover:text-fg";
+
 export function SideRail({ name, admin }: { name: string; admin: boolean }) {
   const signOut = useSignOut();
+  const pathname = usePathname();
+  const profileOn = pathname === PROFILE_HREF || (pathname.startsWith(PROFILE_HREF + "/") && pathname !== SETTINGS_HREF);
   return (
-    <aside
-      data-surface="ink"
-      aria-label="Ana gezinme"
-      className="fixed inset-y-0 left-0 z-30 hidden w-16 flex-col border-r border-line bg-bg md:flex lg:w-[232px]"
-    >
-      <div className="flex h-16 items-center px-5 max-lg:justify-center max-lg:px-0">
+    <aside aria-label="Ana gezinme" className="fixed inset-y-0 left-0 z-30 hidden w-16 flex-col border-r border-line bg-bg md:flex lg:w-[232px]">
+      <div className="flex h-14 items-center px-4 max-lg:justify-center max-lg:px-0">
         <Wordmark className="max-lg:hidden" />
         <Link href="/" aria-label="findjob ana sayfa" className="font-display text-xl font-extrabold lg:hidden" translate="no">
           f<span className="text-accent">.</span>
         </Link>
       </div>
-      <nav className="flex flex-1 flex-col py-2" aria-label="Bölümler">
+      <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2 max-lg:px-1.5" aria-label="Bölümler">
         {NAV.map((i) => (
-          <RailLink key={i.href} href={i.href} n={i.n} label={i.label} icon={i.icon} />
+          <RailLink key={i.href} href={i.href} label={i.label} icon={i.icon} />
         ))}
-        <div className="my-3 border-t border-line" role="presentation" />
-        <RailLink href={PROFILE_NAV.href} n={PROFILE_NAV.n} label={PROFILE_NAV.label} icon={PROFILE_NAV.icon} />
-        {admin && <RailLink href="/admin/davetler" label="Admin" icon={ShieldCheck} />}
+        {admin && (
+          <>
+            <p className="mb-1 mt-5 px-2.5 font-mono text-[11px] font-medium uppercase tracking-wider text-fg-muted max-lg:sr-only">Yönetim</p>
+            <div className="hidden max-lg:my-3 max-lg:block max-lg:border-t max-lg:border-line" role="presentation" />
+            {ADMIN_NAV.map((i) => (
+              <RailLink key={i.href} href={i.href} label={i.label} icon={i.icon} />
+            ))}
+          </>
+        )}
       </nav>
-      <div className="flex flex-col gap-3 border-t border-line p-4 max-lg:items-center max-lg:p-2">
-        <div className="flex items-center justify-between gap-2 max-lg:flex-col">
-          <span className="min-w-0 truncate text-sm text-fg-muted max-lg:hidden">{name}</span>
-          <button
-            type="button"
-            onClick={signOut}
-            aria-label="Çıkış yap"
-            className="grid size-11 shrink-0 place-items-center rounded-sm text-fg-muted hover:bg-surface-2 hover:text-fg"
-          >
-            <LogOut className="size-[18px]" aria-hidden="true" />
-          </button>
-        </div>
+      <div className="flex items-center gap-1 border-t border-line p-2 max-lg:flex-col">
+        <Link
+          href={PROFILE_HREF}
+          aria-current={profileOn ? "page" : undefined}
+          data-account-link
+          className={cn("flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 text-[13px] text-fg hover:bg-surface-2 max-lg:flex-none max-lg:px-1.5", profileOn && "bg-surface-2")}
+        >
+          <Avatar name={name} />
+          <span className="truncate max-lg:sr-only">{name}</span>
+        </Link>
+        <Link href={SETTINGS_HREF} aria-label="Ayarlar" className={iconBtn}>
+          <Settings className="size-4" aria-hidden="true" />
+        </Link>
+        <button type="button" onClick={signOut} aria-label="Çıkış yap" className={iconBtn}>
+          <LogOut className="size-4" aria-hidden="true" />
+        </button>
       </div>
     </aside>
   );

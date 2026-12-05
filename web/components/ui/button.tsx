@@ -4,14 +4,14 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-sm text-sm font-medium transition-[color,background-color,border-color,opacity] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-[color,background-color,border-color,opacity] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default: "bg-accent text-accent-fg hover:opacity-90",
         accent: "bg-accent text-accent-fg hover:opacity-90",
-        secondary: "border border-control bg-transparent text-fg hover:bg-surface-2",
-        outline: "border border-control bg-transparent text-fg hover:bg-surface-2",
+        secondary: "border border-line-strong bg-surface-2 text-fg hover:border-control",
+        outline: "border border-line-strong bg-surface-2 text-fg hover:border-control",
         ghost: "text-fg hover:bg-surface-2",
         link: "text-fg underline underline-offset-4 hover:no-underline",
         destructive: "border border-bad bg-transparent text-bad hover:bg-surface-2",

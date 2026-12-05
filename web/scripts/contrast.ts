@@ -42,14 +42,15 @@ const pairs: [string, string, number, string][] = [
   ["warn", "bg", 4.5, "Uyarı metni / sayfa"],
   ["bad", "bg", 4.5, "Hata metni / sayfa"],
   ["bad", "surface", 4.5, "Hata metni / kart"],
+  ["accent", "accent-soft", 4.5, "Yeşil hover metni / yeşil tonlu hap"],
+  ["accent", "surface-2", 4.5, "Yeşil metin / etkin hap"],
+  ["fg", "accent-soft", 4.5, "Ana metin / yeşil tonlu hap"],
+  ["ok", "surface", 4.5, "Olumlu sayı / kart"],
+  ["warn", "surface", 4.5, "Uyarı metni / kart"],
+  ["line-strong", "bg", 1.5, "Vurgulu kenar / sayfa (dekoratif, bilgi taşımaz)"],
 ];
 
-const themes: [string, Record<string, string>][] = [
-  ["Açık tema · paper (sayfa, kartlar)", block("\n:root {")],
-  ["Açık tema · ink (siyah sol ray, siyah başlık bantları)", block('\n[data-surface="ink"] {')],
-  ["Karanlık tema · paper (sayfa, kartlar)", block("\n.dark {")],
-  ["Karanlık tema · ink (ters çevrilmiş: beyaz sol ray, beyaz başlık bantları)", block('\n.dark [data-surface="ink"] {')],
-];
+const themes: [string, Record<string, string>][] = [["Koyu tema (tek tema: sayfa, kenar çubuğu, paneller)", block("\n:root,\n.dark {")]];
 let fail = 0;
 const lines: string[] = [];
 for (const [name, t] of themes) {
