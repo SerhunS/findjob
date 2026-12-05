@@ -1,0 +1,35 @@
+name: spike-kaynak
+on:
+  push:
+    branches: [spike/kariyer]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  olc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Olc
+        run: python3 spike/kaynak_testi.py "$RUNNER_TEMP/sonuc.json"
+      - name: Sonucu spike-results dalina yaz
+        run: |
+          set -e
+          ZAMAN=$(date -u +%Y%m%dT%H%M%SZ)
+          DOSYA="results/${ZAMAN}_${GITHUB_RUN_ID}.json"
+          cp "$RUNNER_TEMP/sonuc.json" /tmp/sonuc.json
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin spike-results >/dev/null 2>&1; then
+            git fetch origin spike-results
+            git checkout -B spike-results origin/spike-results
+          else
+            git checkout --orphan spike-results
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+          mkdir -p results
+          cp /tmp/sonuc.json "$DOSYA"
+          git add "$DOSYA"
+          git commit -m "spike sonucu ${ZAMAN} run ${GITHUB_RUN_ID}"
+          git push origin spike-results
