@@ -36,6 +36,8 @@ export default defineConfig({
       BETTER_AUTH_URL: `http://localhost:${PORT}`,
       AUTH_RATE_LIMIT: "off",
       SETUP_TOKEN: process.env.SETUP_TOKEN,
+      CRON_SECRET: "test-cron-secret-0123456789",
+      COLLECT_FIXTURES: "1", // tarama kaynakları ağ yerine collect/fixtures okur (yalnızca testte)
     },
   },
 });

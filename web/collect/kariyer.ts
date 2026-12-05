@@ -73,10 +73,11 @@ export type KariyerResult = { jobs: RawJob[]; complete: boolean };
 
 // shortcut: kariyer.net aramasında anahtar kelime parametresi doğrulanmadı; tüm pano (~12 sayfa) çekilip yerelde
 // süzülür (başlık kuralları). Anahtar kelime filtresi doğrulanırsa istek sayısı düşürülür.
-export async function fetchKariyer(log: (m: string) => void = () => {}): Promise<KariyerResult> {
+export async function fetchKariyer(log: (m: string) => void = () => {}, until = Infinity): Promise<KariyerResult> {
   const byId = new Map<string, RawJob>();
   let complete = false;
   for (let page = 1; page <= MAX_PAGES; page++) {
+    if (Date.now() >= until) break; // süre doldu: yeni sayfa istenmez, complete=false kalır (kapanış yapılmaz)
     const res = await fetch(`${API}/search`, {
       method: "POST",
       headers: { "User-Agent": UA, Accept: "application/json", "Content-Type": "application/json" },

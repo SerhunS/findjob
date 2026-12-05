@@ -1,0 +1,43 @@
+import { expect, test } from "@playwright/test";
+import { ADMIN, insertUser, login, resetDb, sql } from "./helpers";
+
+test.beforeEach(async () => {
+  await resetDb();
+});
+
+test("cron ucu: belirteç yok/yanlışsa 401", async ({ request }) => {
+  expect((await request.get("/api/cron/collect")).status()).toBe(401);
+  expect((await request.get("/api/cron/collect", { headers: { authorization: "Bearer yanlis" } })).status()).toBe(401);
+  expect((await sql`select 1 from collect_run`).length).toBe(0);
+});
+
+test("cron ucu: doğru belirteçle tarar, özet döner ve kaydeder", async ({ request }) => {
+  const res = await request.get("/api/cron/collect", { headers: { authorization: "Bearer test-cron-secret-0123456789" } });
+  expect(res.status()).toBe(200);
+  const body = await res.json();
+  expect(body.sources.map((s: { name: string }) => s.name)).toContain("remotive");
+  expect(body.sources.find((s: { name: string }) => s.name === "remotive").fetched).toBeGreaterThan(0);
+  const [r] = await sql`select trigger from collect_run`;
+  expect(r.trigger).toBe("cron");
+});
+
+test("üye /admin/tarama sayfasına giremez", async ({ page }) => {
+  await insertUser("uye@test.local", "Üye Bir", "member");
+  await login(page, "uye@test.local", "uzun-sifre-12345");
+  await page.waitForURL("**/ilanlar");
+  await page.goto("/admin/tarama");
+  await expect(page).toHaveURL(/\/ilanlar$/);
+});
+
+test("admin 'Şimdi ilan tara' ile tarar ve özeti görür", async ({ page }) => {
+  await login(page, ADMIN.email, ADMIN.password);
+  await page.waitForURL("**/ilanlar");
+  await page.goto("/admin/tarama");
+  await expect(page.getByText("Henüz tarama kaydı yok.")).toBeVisible();
+  await page.getByRole("button", { name: "Şimdi ilan tara" }).click();
+  await expect(page.getByRole("rowheader", { name: "remotive" }).first()).toBeVisible({ timeout: 30_000 });
+  const [{ n }] = await sql`select count(*)::int as n from job`;
+  expect(n).toBeGreaterThan(0);
+  await page.reload();
+  await expect(page.getByTestId("son-tarama")).toContainText("admin");
+});
