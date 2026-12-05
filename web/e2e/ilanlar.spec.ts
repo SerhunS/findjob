@@ -8,8 +8,8 @@ test.beforeEach(async () => {
 });
 
 async function member(email: string, seniority: string[], fields: string[]) {
-  const id = await insertUser(email, email.split("@")[0], "member");
-  await sql`insert into profile (user_id, seniority, fields) values (${id}, ${seniority}::text[], ${fields}::text[])`;
+  const id = await insertUser(email, email.split("@")[0], "member", PASSWORD, false);
+  await sql`insert into profile (user_id, seniority, fields, onboarding_step, kvkk_accepted_at) values (${id}, ${seniority}::text[], ${fields}::text[], 3, now())`;
   return id;
 }
 
@@ -23,8 +23,8 @@ const titles = async (page: Page) => (await cards(page).locator("h3").allInnerTe
 
 test("serbest metin arama başlık, firma ve yerde çalışır; profili olmayana tamamlama bağlantısı", async ({ page }) => {
   await as(page, ADMIN.email, ADMIN.password);
-  await expect(page.getByRole("link", { name: "Profilini tamamla" })).toHaveAttribute("href", "/baslangic");
-  await page.goto("/ilanlar?sekme=tumu");
+  // profili olmayan kullanıcı artık /baslangic'e yönlenir (F1-3); burada süzgeçsiz liste denenir
+  await page.goto("/ilanlar?sekme=tumu&f=1");
   await expect(cards(page)).toHaveCount(19); // 20 ilan - 1 kapalı
 
   await page.getByRole("searchbox", { name: /firma veya yer ara/ }).fill("flutter");
