@@ -1,19 +1,92 @@
 import type { Metadata } from "next";
 import { SearchX } from "lucide-react";
+import { and, eq } from "drizzle-orm";
 import Link from "next/link";
+import { hideJob, markApplied, unhideJob } from "../actions";
 import { EmptyState } from "@/components/empty-state";
+import { APP_STATUS_LABEL, ExternalLinkText, fieldLabel, seniorityLabel } from "@/components/job-card";
 import { PageHeader } from "@/components/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { db } from "@/db";
+import { application, job, vote } from "@/db/schema";
+import { requireSession } from "@/lib/session";
+import { dateTR } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "İlan detayı" };
 
-export default function IlanDetayPage() {
+export default async function IlanDetayPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { user } = await requireSession();
+  const [row] = await db.select().from(job).where(eq(job.id, id));
+  if (!row) {
+    return (
+      <>
+        <PageHeader no="01" section="İLANLAR" lead="İlan" title="detayı" />
+        <div className="mx-auto grid max-w-5xl gap-6 px-4 py-6 sm:px-6 lg:px-8">
+          <EmptyState icon={<SearchX />} title="Bu ilan bulunamadı.">
+            İlan kaldırılmış olabilir. <Link href="/ilanlar" className="underline underline-offset-4">İlanlara dön</Link>.
+          </EmptyState>
+        </div>
+      </>
+    );
+  }
+  const [[v], [a]] = await Promise.all([
+    db.select({ value: vote.value }).from(vote).where(and(eq(vote.userId, user.id), eq(vote.targetType, "job"), eq(vote.targetId, id))),
+    db.select({ status: application.status }).from(application).where(and(eq(application.userId, user.id), eq(application.jobId, id))),
+  ]);
+  const hidden = v?.value === "not_for_me";
+  const when = row.postedAt ?? row.firstSeenAt;
   return (
     <>
-      <PageHeader no="01" section="İLANLAR" lead="İlan" title="detayı" />
+      <PageHeader no="01" section="İLANLAR" title={row.title} meta={[row.companyName, row.location, dateTR(when)].filter(Boolean).join(" · ")} />
       <div className="mx-auto grid max-w-5xl gap-6 px-4 py-6 sm:px-6 lg:px-8">
-        <EmptyState icon={<SearchX />} title="Bu ilan bulunamadı.">
-          İlan kaldırılmış olabilir. <Link href="/ilanlar" className="underline underline-offset-4">İlanlara dön</Link>.
-        </EmptyState>
+        <p className="flex flex-wrap gap-1.5">
+          {row.remote && <Badge variant="ok">Uzaktan</Badge>}
+          <Badge variant={row.seniority === "unknown" ? "muted" : "default"}>{seniorityLabel(row.seniority)}</Badge>
+          {row.fields.map((f) => (
+            <Badge key={f} variant="muted">{fieldLabel(f)}</Badge>
+          ))}
+          {a && <Badge variant="warn">{APP_STATUS_LABEL[a.status] ?? a.status}</Badge>}
+          {row.closedAt && <Badge variant="bad">Kapandı</Badge>}
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button asChild>
+            <a href={/^https?:\/\//i.test(row.url) ? row.url : undefined} target="_blank" rel="noopener noreferrer">İlana git (yeni sekme)</a>
+          </Button>
+          {!a && (
+            <form action={markApplied.bind(null, row.id)}>
+              <Button type="submit" variant="outline">Başvurdum</Button>
+            </form>
+          )}
+          {!a && !hidden && (
+            <form action={hideJob.bind(null, row.id)}>
+              <Button type="submit" variant="outline">Bana uygun değil</Button>
+            </form>
+          )}
+          {hidden && (
+            <form action={unhideJob.bind(null, row.id)}>
+              <Button type="submit" variant="outline">Gizlemeyi geri al</Button>
+            </form>
+          )}
+          <Link href={`/ilanlar/${encodeURIComponent(row.id)}/paket`} className="text-sm underline underline-offset-4">Paket</Link>
+        </div>
+        <dl className="grid gap-1 text-sm text-fg-muted">
+          <div className="flex gap-2">
+            <dt>Kaynak:</dt>
+            <dd><ExternalLinkText url={row.url}>{row.source.split(":")[0]}</ExternalLinkText></dd>
+          </div>
+          {row.companyName && (
+            <div className="flex gap-2">
+              <dt>Firma:</dt>
+              <dd>{row.companyId ? <Link href={`/firmalar/${encodeURIComponent(row.companyId)}`} className="underline underline-offset-4">{row.companyName}</Link> : row.companyName}</dd>
+            </div>
+          )}
+        </dl>
+        <section aria-labelledby="aciklama" className="grid gap-2">
+          <h2 id="aciklama" className="caption-mono text-fg-muted">Açıklama</h2>
+          {row.description ? <p className="max-w-prose whitespace-pre-line break-words text-sm leading-relaxed">{row.description}</p> : <p className="text-sm text-fg-muted">Bu ilanın açıklaması yok; ayrıntı için özgün ilana bak.</p>}
+        </section>
       </div>
     </>
   );
