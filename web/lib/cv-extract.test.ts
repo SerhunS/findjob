@@ -137,6 +137,63 @@ test("dağınık CV: eksik alanlar uydurulmaz, tanınmayan bölümler atlanır",
   assert.equal(of(d, "education").length, 1);
 });
 
+// PDF'ten gelen düzen sorunları (uydurma veri): satır kırılmaları, "Şirket Şehir, Ülke", proje+teknoloji, "Grup: a, b" becerileri, tekrarlar.
+const PDF = `Jane Sample
+Izmir, Turkey | jane@example.com
+
+PROFESSIONAL EXPERIENCE
+Acme Robotics Izmir, Turkey
+Support Engineer Jan 2022 – Present
+• Resolved customer tickets across web and phone channels, escalating complex cases
+to the platform team and documenting fixes.
+• Resolved customer tickets across web and phone channels, escalating complex cases to the platform team and documenting fixes.
+• Monitored dashboards and flagged incidents (latency, error rates) before they
+grew, and communicated risks proactively.
+Globex Consulting Ltd Berlin, Germany
+Junior Tester Jun 2020 – Dec 2021
+• Wrote regression suites for the billing module.
+
+EDUCATION
+Sample University Manisa, Turkey
+BSc Computer Engineering Sep 2016 – Jun 2020
+
+PROJECTS
+Orbit Tracker React, Node.js, PostgreSQL
+• Dashboard for satellite passes with
+live updates and alerts.
+Pixel Forge – Image Pipeline Python, OpenCV, Docker
+Batch image tooling that resizes
+and tags photos.
+
+CORE SKILLS
+Languages: Python, Java, TypeScript, SQL, Bash,
+Go
+Testing & QA: Selenium, Postman (API), exploratory
+testing, JUnit
+`;
+
+test("PDF düzeni: kırık satırlar, konum ayırma, proje/teknoloji, beceri bölümü, tekrarlar", () => {
+  const d = extractCvRules(PDF);
+  const ex = of(d, "experience");
+  assert.equal(ex.length, 2);
+  assert.deepEqual([ex[0].company, ex[0].title, ex[0].start, ex[0].end], ["Acme Robotics", "Support Engineer", "2022-01", ""]);
+  assert.deepEqual(ex[0].bullets, [
+    "Resolved customer tickets across web and phone channels, escalating complex cases to the platform team and documenting fixes.",
+    "Monitored dashboards and flagged incidents (latency, error rates) before they grew, and communicated risks proactively.",
+  ]);
+  assert.deepEqual([ex[1].company, ex[1].title], ["Globex Consulting Ltd", "Junior Tester"]);
+  assert.deepEqual(of(d, "education").map((e) => e.school), ["Sample University"]);
+  const pr = of(d, "project");
+  assert.deepEqual(pr.map((x) => x.name), ["Orbit Tracker", "Pixel Forge"]);
+  assert.match(String(pr[0].description), /^React, Node\.js, PostgreSQL\. Dashboard for satellite passes with live updates and alerts\.$/);
+  assert.match(String(pr[1].description), /^Image Pipeline Python, OpenCV, Docker\. Batch/);
+  assert.match(String(pr[1].description), /resizes and tags photos/);
+  const sk = of(d, "skill");
+  assert.deepEqual(sk.map((x) => x.category), ["Languages", "Testing & QA"]);
+  assert.deepEqual(sk[0].items, ["Python", "Java", "TypeScript", "SQL", "Bash", "Go"]);
+  assert.deepEqual(sk[1].items, ["Selenium", "Postman (API)", "exploratory testing", "JUnit"]);
+});
+
 test("boş / anlamsız metin boş döner; taslaklar şemadan geçebilir", () => {
   assert.deepEqual(extractCvRules("merhaba dünya\nbu bir cv değil"), []);
   for (const dr of extractCvRules(TR + EN)) {

@@ -1,5 +1,6 @@
 // Kural tabanlı CV ayıklayıcı: düz metni "gerçekler" taslaklarına çevirir. Yalnızca metinde geçen şeyler kullanılır.
 // shortcut: e-posta adresleri ayıklanmaz (link türü yalnız http/https kabul eder); yalnız yıl yazılan başlangıç -01, bitiş -12 olur.
+import { PLACES, fold as placeFold } from "./places";
 import { FACT_KIND_LIST, FACT_SPECS, factToForm, parseFact, type FactData, type FactKind } from "./facts";
 
 export type Draft = { kind: FactKind; data: FactData };
@@ -30,10 +31,10 @@ type Section = FactKind | "links" | "other";
 const HEADINGS = new Map<string, Section>();
 const H = (s: Section, ...names: string[]) => names.forEach((n) => HEADINGS.set(fold(n), s));
 H("summary", "özet", "profil", "hakkımda", "summary", "profile", "about me", "about", "objective", "professional summary", "career objective", "kariyer hedefi", "profesyonel özet");
-H("experience", "deneyim", "deneyimler", "iş deneyimi", "iş deneyimleri", "iş tecrübesi", "tecrübe", "çalışma geçmişi", "experience", "work experience", "work history", "professional experience", "employment", "employment history");
+H("experience", "deneyim", "deneyimler", "iş deneyimi", "iş deneyimleri", "iş tecrübesi", "tecrübe", "çalışma geçmişi", "experience", "work experience", "work history", "professional experience", "employment", "employment history", "professional background", "career history", "iş deneyimim", "profesyonel deneyim", "çalışma deneyimi");
 H("education", "eğitim", "eğitim bilgileri", "eğitim durumu", "education", "academic background", "education and training");
 H("project", "projeler", "projelerim", "kişisel projeler", "projects", "personal projects", "selected projects");
-H("skill", "yetenekler", "beceriler", "teknik beceriler", "teknik yetenekler", "yetkinlikler", "skills", "technical skills", "key skills", "core competencies", "tools and technologies");
+H("skill", "yetenekler", "beceriler", "teknik beceriler", "teknik yetenekler", "yetkinlikler", "skills", "technical skills", "key skills", "core competencies", "tools and technologies", "core skills", "core skill", "skills and tools", "skills tools", "technical proficiencies", "technologies", "teknik yetkinlikler", "temel yetkinlikler", "temel beceriler");
 H("certificate", "sertifikalar", "sertifikalar ve kurslar", "kurslar", "certifications", "certificates", "courses", "licenses and certifications");
 H("language", "diller", "yabancı dil", "yabancı diller", "dil bilgisi", "languages");
 H("links", "bağlantılar", "linkler", "links", "iletişim", "contact", "contact information", "iletişim bilgileri");
@@ -125,6 +126,38 @@ const isBullet = (l: string) => BULLET.test(l) && !findRange(l);
 const unbullet = (l: string) => l.replace(BULLET, "").trim();
 const cut = (s: string, n: number) => (s.length <= n ? s : s.slice(0, n).replace(/\s+\S*$/, "").trim() || s.slice(0, n));
 
+const COUNTRIES = new Set([...PLACES.map((p) => placeFold(p.country)), "turkiye", "usa", "u.s.a.", "united states", "uk", "canada", "france", "spain", "italy", "ireland", "sweden", "poland", "switzerland", "belgium", "austria", "portugal", "denmark", "norway", "finland", "uae", "united arab emirates", "almanya", "ingiltere"]);
+const CITIES = new Set(PLACES.flatMap((p) => (p.city ? [placeFold(p.city)] : [])));
+const COMPANY_SUFFIX = /^(?:inc|ltd|llc|corp|co|gmbh|ag|limited|corporation|a\.ş\.|as|plc|sa|bv)\.?$/i;
+
+/** "Şirket Şehir, Ülke" / "Şirket, Şehir, Ülke" -> "Şirket". Konum alanı olmadığından atılır; ülke tanınmıyorsa satıra dokunmaz. */
+function stripLocation(s: string): string {
+  const m = /^(.+?)\s*,\s*([\p{L}.' ]{2,30})$/u.exec(s.trim());
+  if (!m || !COUNTRIES.has(placeFold(m[2].trim()))) return s;
+  if (m[1].includes(",")) return m[1].slice(0, m[1].lastIndexOf(",")).trim();
+  const w = m[1].trim().split(/\s+/);
+  for (const n of [2, 1]) if (w.length > n && CITIES.has(placeFold(w.slice(-n).join(" ")))) return w.slice(0, -n).join(" ");
+  // shortcut: bilinmeyen şehir tek sözcük sayılır; 3+ sözcükte ve şirket eki değilse atılır, çok sözcüklü bilinmeyen şehirler adda kalır.
+  return w.length > 2 && !COMPANY_SUFFIX.test(w[w.length - 1]) ? w.slice(0, -1).join(" ") : w.join(" ");
+}
+
+const CONT_END = /[,;:(/&–-]$|\b(?:and|or|with|for|to|of|in|the|a|on|by|from|than|into|over|across|as|using|via)$/i;
+/** PDF satır kırılmalarını birleştirir: madde sürerken küçük harf/"(" ile başlayan ya da önceki satırı devam eden noktalama/bağlaçla biten satır öncekine eklenir. */
+// shortcut: büyük harfle başlayan, noktalamasız kırılmalar (önceki satır sözcükle biter) birleşmez.
+function joinWraps(lines: string[]): string[] {
+  const out: string[] = [];
+  let inBullet = false;
+  for (const l of lines) {
+    const prev = out[out.length - 1];
+    if (l && inBullet && prev && !isBullet(l) && !findRange(l) && (/^[\p{Ll}(\[]/u.test(l) || CONT_END.test(prev))) out[out.length - 1] = prev + " " + l;
+    else {
+      out.push(l);
+      inBullet = !!l && isBullet(l);
+    }
+  }
+  return out;
+}
+
 /** Üst düzey ayırıcılarla böler (parantez içi bölünmez). */
 function splitTop(s: string, seps: string): string[] {
   const out: string[] = [];
@@ -149,6 +182,7 @@ const pieces = (lines: string[]) => {
 
 const kw = (words: string[]) => new RegExp(fold(words.join("|")));
 const TITLE_KW = kw(["engineer", "developer", "mühendis", "uzman", "destek", "support", "specialist", "manager", "analyst", "analist", "intern", "stajyer", "yönetici", "geliştirici", "tester", "designer", "tasarımcı", "consultant", "danışman", "assistant", "asistan", "lead", "teknisyen", "temsilci", "representative", "officer", "architect", "coordinator", "koordinatör", "programmer", "yazılımcı", "administrator", "director", "müdür", "scientist", "researcher", "araştırmacı", "trainee", "operator", "operatör", "sorumlu"]);
+const COMPANYISH = /danışmanlık|consulting|a\.ş|\bltd|\binc\b|\bllc\b|gmbh|\bcorp|şti\b/;
 const SCHOOL_KW = kw(["universit", "üniversite", "college", "lise", "high school", "institute", "enstitü", "okul", "school", "akademi", "academy", "fakülte", "faculty"]);
 const DEGREE_KW = kw(["engineering", "mühendisliği", "mühendislik", "bachelor", "master", "lisans", "b.sc", "bsc", "m.sc", "msc", "ph.d", "doktora", "science", "bilgisayar", "computer", "bölüm", "department", "diploma", "associate", "önlisans", "degree", "program"]);
 
@@ -180,26 +214,16 @@ function entriesByDate(lines: string[]): Entry[] {
 }
 
 function bullets(body: string[]): string[] {
-  const out: string[] = [];
-  let prevWasBullet = false;
-  for (const l of body) {
-    if (!l) {
-      prevWasBullet = false;
-      continue;
-    }
-    const b = isBullet(l);
-    if (!b && prevWasBullet && out.length && !/[.!?:]$/.test(out[out.length - 1]) && /^\p{Ll}/u.test(l)) out[out.length - 1] += " " + l;
-    else out.push(unbullet(l));
-    prevWasBullet = true;
-  }
-  return out.filter(Boolean).slice(0, 12).map((x) => cut(x, 300));
+  const out = body.filter(Boolean).map((l) => unbullet(l).replace(/\s+/g, " "));
+  return [...new Set(out.filter(Boolean))].slice(0, 12).map((x) => cut(x, 300));
 }
 
 // ---- Tür tür ayıklama ----
 function experience(lines: string[]): Draft[] {
-  return entriesByDate(lines).map((e) => {
-    const p = pieces(e.head).slice(0, 3);
-    const ti = p.findIndex((x) => TITLE_KW.test(fold(x)));
+  return entriesByDate(joinWraps(lines)).map((e) => {
+    const p = pieces(e.head.map(stripLocation)).slice(0, 3);
+    const hits = p.flatMap((x, i) => (TITLE_KW.test(fold(x)) ? [i] : []));
+    const ti = hits.find((i) => !COMPANYISH.test(fold(p[i]))) ?? hits[0] ?? -1; // "Danışmanlık A.Ş." şirkettir, pozisyon değil
     let company = "", title = "";
     if (ti >= 0) {
       title = p[ti];
@@ -213,6 +237,7 @@ function experience(lines: string[]): Draft[] {
 const GPA = /(?:gpa|gano|cgpa|not ortalamasi|not ortalaması)\s*[:\-]?\s*\d(?:[.,]\d{1,2})?(?:\s*\/\s*\d(?:[.,]\d{1,2})?)?/i;
 
 function education(lines: string[]): Draft[] {
+  lines = joinWraps(lines);
   let entries = entriesByDate(lines);
   if (!entries.length) {
     // Tarihsiz: okul sözcüğü geçen her satır bir giriştir.
@@ -222,7 +247,7 @@ function education(lines: string[]): Draft[] {
   return entries.map((e) => {
     const all = [...e.head, ...e.body.filter(Boolean).slice(0, 2)];
     const gpa = all.map((l) => GPA.exec(l)?.[0]).find(Boolean) ?? "";
-    const strip = (l: string) => trimSep(l.replace(GPA, " "));
+    const strip = (l: string) => stripLocation(trimSep(l.replace(GPA, " ")));
     const hp = pieces(e.head.map(strip));
     const bp = pieces(e.body.filter(Boolean).slice(0, 2).map(strip));
     const pool = [...hp, ...bp].filter(Boolean);
@@ -239,7 +264,20 @@ const normUrl = (u: string) => {
   return /^https?:\/\//i.test(t) ? t : "https://" + t;
 };
 
+const techy = (w: string) => /[A-Z].*[A-Z]|\d|[./+#]/.test(w);
+/** "Ad Teknoloji1, Teknoloji2" -> ["Ad", ["Teknoloji1", "Teknoloji2"]]. Virgül yoksa bölünmez. */
+function splitTech(s: string, allowEmptyHead: boolean): [string, string[]] {
+  const c = s.indexOf(",");
+  if (c < 0) return [s, []];
+  const w = s.slice(0, c).split(/\s+/).filter(Boolean);
+  let k = w.length - 1;
+  while (k > (allowEmptyHead ? 0 : 1) && techy(w[k - 1])) k--;
+  if (k < 0 || (!allowEmptyHead && k < 1)) return [s, []];
+  return [w.slice(0, k).join(" "), [w.slice(k).join(" "), ...splitTop(s.slice(c + 1), ",")]];
+}
+
 function projects(lines: string[]): Draft[] {
+  lines = joinWraps(lines);
   const blocks: string[][] = [];
   let prev = "";
   let seenNonBullet = false;
@@ -261,8 +299,11 @@ function projects(lines: string[]): Draft[] {
     const text = bl.join("\n");
     const url = [...text.matchAll(URL_RE)].map((m) => normUrl(m[0]))[0] ?? "";
     const first = bl[0].replace(URL_RE, " ").replace(/[(\[]\s*[)\]]/g, "").replace(/\s+/g, " ").trim();
-    const [name, ...tail] = first.split(/\s+[-–—|]\s+|:\s+/);
-    const desc = [tail.join(" – "), ...bl.slice(1).map((x) => unbullet(x.replace(URL_RE, " ")))].map((x) => x.trim()).filter(Boolean).join(" ");
+    const [name0, ...tail0] = first.split(/\s+[-–—|]\s+|:\s+/);
+    // shortcut: teknoloji listesi yalnız başlıkta ve virgülle ayrılmışsa ayrılır; tek teknolojili başlıklar adda kalır.
+    const [name, tech] = tail0.length ? [name0, []] : splitTech(name0, false);
+    const [sub, tech2] = tail0.length ? splitTech(tail0.join(" – "), true) : ["", []];
+    const desc = [sub, (tech.length ? tech : tech2).join(", ") && (tech.length ? tech : tech2).join(", ") + ".", ...bl.slice(1).map((x) => unbullet(x.replace(URL_RE, " ")))].map((x) => x.trim()).filter(Boolean).join(" ");
     return mk("project", { name: cut(trimSep(name), 120), description: cut(desc, 500), url });
   });
 }
@@ -270,8 +311,16 @@ function projects(lines: string[]): Draft[] {
 function skills(lines: string[]): Draft[] {
   const out: Draft[] = [];
   const loose: string[] = [];
+  const CAT = /^[^:]{1,60}:\s/;
+  const merged: string[] = [];
   for (const raw of lines) {
     const l = unbullet(raw);
+    const last = merged.length - 1;
+    // PDF'de kırılan "Grup: a, b" satırının devamı öncekine eklenir.
+    if (l && !isBullet(raw) && !CAT.test(l) && last >= 0 && CAT.test(merged[last])) merged[last] += " " + l;
+    else merged.push(l);
+  }
+  for (const l of merged) {
     if (!l) continue;
     const m = /^([^:]{1,60}):\s*(.+)$/.exec(l);
     const items = splitTop(m ? m[2] : l, ",;•|·").map((x) => x.replace(/\.$/, "").trim()).filter((x) => x && x.length <= 60);
