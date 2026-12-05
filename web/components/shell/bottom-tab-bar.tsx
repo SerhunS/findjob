@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NAV, isActive } from "@/lib/nav";
+import { NAV, PROFILE_NAV, isActive } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
 export function BottomTabBar() {
@@ -12,8 +12,8 @@ export function BottomTabBar() {
       aria-label="Ana gezinme"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      <ul className="grid grid-cols-5">
-        {NAV.map(({ href, short, icon: Icon }) => {
+      <ul className="grid grid-cols-4">
+        {[...NAV, PROFILE_NAV].map(({ href, short, icon: Icon }) => {
           const on = isActive(pathname, href);
           return (
             <li key={href}>

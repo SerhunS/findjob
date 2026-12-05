@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { fact, profile, user } from "@/db/schema";
+import { document, fact, profile, user } from "@/db/schema";
 import { USER_LOCK_KEY } from "@/lib/constants";
 import { aiAvailable, extractWithAi } from "@/lib/cv-ai";
 import { extractCvRules, factKey, MAX_TEXT, type Draft } from "@/lib/cv-extract";
@@ -99,7 +99,7 @@ export async function deleteFact(fd: FormData) {
 
 export type ExtractResult = { error: string } | { drafts: Draft[]; source: "rules" | "ai"; aiFailed: boolean; skipped: number };
 
-/** Özgeçmişten (PDF/docx/metin) gerçek TASLAKLARI ayıklar. Dosya saklanmaz; hiçbir şey kaydedilmez. */
+/** Özgeçmişten (PDF/docx/metin) gerçek TASLAKLARI ayıklar. Yüklenen dosya Belgeler'e kaydedilir; gerçekler önizlemeden önce kaydedilmez. */
 export async function extractCv(fd: FormData): Promise<ExtractResult> {
   const { user: u } = await requireSession();
   let text = String(fd.get("text") ?? "");
@@ -115,6 +115,13 @@ export async function extractCv(fd: FormData): Promise<ExtractResult> {
       return { error: "Dosya okunamadı. Metni kopyalayıp yapıştırmayı dene." };
     }
     if (!text.trim()) return { error: "Dosyada okunabilir metin yok (taranmış görsel olabilir). Metni yapıştırmayı dene." };
+    // Yüklenen CV Profil > Belgeler'de saklanır. shortcut: aynı adlı önceki yükleme değiştirilir; kullanıcı başına üst sınır yok.
+    const filename = (file.name || `cv.${type}`).replace(/[\r\n"\\]/g, "_").slice(0, 120);
+    await db.transaction(async (tx) => {
+      await tx.delete(document).where(and(eq(document.userId, u.id), eq(document.kind, "uploaded_cv"), eq(document.filename, filename)));
+      await tx.insert(document).values({ id: randomUUID(), userId: u.id, kind: "uploaded_cv", filename, mime: type === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document", bytes: Buffer.from(buf) });
+    });
+    revalidatePath("/profil/belgeler");
   }
   text = text.replace(/\r\n?/g, "\n").trim();
   if (!text) return { error: "Bir dosya seç ya da özgeçmiş metnini yapıştır." };

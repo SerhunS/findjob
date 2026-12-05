@@ -10,19 +10,22 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { db } from "@/db";
 import { company, job } from "@/db/schema";
+import { InterestButton } from "@/components/interest-button";
+import { interestedIds } from "@/lib/interest";
 import { likePattern, PAGE_SIZE } from "@/lib/job-query";
+import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Firmalar" };
 
-// shortcut: "Hedef firmalar" = açık ilanı olmayan havuz firmaları; kullanıcıya özel hedef listesi F3'te gelecek.
 const TABS = [
   { key: "ilanli", label: "İlanı olanlar" },
-  { key: "hedef", label: "Hedef firmalar" },
+  { key: "tumu", label: "Tümü" },
 ];
 
 type SP = { sekme?: string; q?: string; yer?: string; sayfa?: string };
 
 export default async function FirmalarPage({ searchParams }: { searchParams: Promise<SP> }) {
+  const { user } = await requireSession();
   const sp = await searchParams;
   const active = TABS.some((t) => t.key === sp.sekme) ? sp.sekme! : "ilanli";
   const q = (sp.q ?? "").trim().slice(0, 100);
@@ -40,7 +43,7 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
     .leftJoin(job, and(eq(job.companyId, company.id), isNull(job.closedAt)))
     .where(where)
     .groupBy(company.id)
-    .having(active === "ilanli" ? sql`count(${job.id}) > 0` : sql`count(${job.id}) = 0`)
+    .having(active === "ilanli" ? sql`count(${job.id}) > 0` : undefined)
     .as("g");
   const [{ total }] = await db.select({ total: sql<number>`count(*)::int` }).from(grouped);
   const rows = await db
@@ -49,6 +52,7 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
     .orderBy(desc(grouped.n), asc(grouped.name))
     .limit(PAGE_SIZE)
     .offset((page - 1) * PAGE_SIZE);
+  const starred = await interestedIds(user.id, "company", rows.map((r) => r.id));
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const href = (p: number) => {
     const u = new URLSearchParams();
@@ -77,7 +81,7 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
           <Button type="submit">Ara</Button>
         </form>
         {rows.length === 0 ? (
-          <EmptyState icon={<Building2 />} title={q || yer ? "Aramana uyan firma yok." : active === "ilanli" ? "Bu sekmede firma yok." : "Hedef firma yok."}>
+          <EmptyState icon={<Building2 />} title={q || yer ? "Aramana uyan firma yok." : "Bu sekmede firma yok."}>
             {q || yer ? <Link href="/firmalar" className="underline underline-offset-4">Aramayı temizle</Link> : "Firma havuzu henüz dolmadı; ilk tarama sonrası görünür."}
           </EmptyState>
         ) : (
@@ -90,7 +94,10 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
                   </h3>
                   <p className="text-sm text-fg-muted">{[c.city, c.country].filter(Boolean).join(", ") || "Yer bilgisi yok"}</p>
                 </div>
-                <Badge variant={c.n > 0 ? "default" : "muted"}>{c.n} açık ilan</Badge>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant={c.n > 0 ? "default" : "muted"}>{c.n} açık ilan</Badge>
+                  <InterestButton type="company" id={c.id} on={starred.has(c.id)} />
+                </div>
               </li>
             ))}
           </ul>

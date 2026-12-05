@@ -133,7 +133,7 @@ test.describe("giriş, çıkış ve korumalı rotalar", () => {
   });
 
   test("korunan rotalar girişsiz /giris'e yönlendirilir", async ({ request }) => {
-    for (const p of ["/ilanlar", "/firmalar", "/dogrulama", "/temas", "/takip", "/profil/arama", "/baslangic", "/admin/davetler", "/ilanlar/1/paket"]) {
+    for (const p of ["/ilanlar", "/firmalar", "/ilgilendiklerim", "/profil/belgeler", "/profil/arama", "/baslangic", "/admin/davetler", "/ilanlar/1"]) {
       const res = await request.get(p, { maxRedirects: 0 });
       expect(res.status(), p).toBe(307);
       expect(res.headers().location, p).toContain("/giris?sonra=");

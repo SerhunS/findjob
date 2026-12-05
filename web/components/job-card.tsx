@@ -1,18 +1,21 @@
 import { Building2, ExternalLink, MapPin } from "lucide-react";
 import Link from "next/link";
-import { hideJob, markApplied, unhideJob } from "@/app/(app)/ilanlar/actions";
+import { unhideJob } from "@/app/(app)/ilanlar/actions";
+import { GenerateDocsButton } from "@/components/generate-docs-button";
+import { InterestButton } from "@/components/interest-button";
+import { JobMenu } from "@/components/job-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Job } from "@/db/schema";
-import { dateTR } from "@/lib/utils";
+import { ageTR, dateTR, isNewJob } from "@/lib/utils";
 import { ALL_ENGINEERING_LABEL, FIELDS, SENIORITY, UNKNOWN_SENIORITY_LABEL } from "@/lib/taxonomy";
 
 export const seniorityLabel = (id: string) => SENIORITY.find((s) => s.id === id)?.label ?? UNKNOWN_SENIORITY_LABEL;
 export const fieldLabel = (id: string) => (id === "all_engineering" ? ALL_ENGINEERING_LABEL : (FIELDS.find((f) => f.id === id)?.label ?? id));
-export const APP_STATUS_LABEL: Record<string, string> = { prepared: "Paket hazır", applied: "Başvuruldu", interview: "Mülakat", rejected: "Reddedildi", offer: "Teklif" };
+export const APP_STATUS_LABEL: Record<string, string> = { prepared: "Hazırlanıyor", applied: "Başvuruldu", interview: "Yanıt geldi: mülakat", rejected: "Yanıt geldi: ret", offer: "Yanıt geldi: teklif" };
 
-/** Kompakt ilan kartı. `actions`: oturumdaki kullanıcı için gizle/başvurdum düğmeleri. */
-export function JobCard({ job, myVote, myApp, actions = true }: { job: Job; myVote?: string | null; myApp?: string | null; actions?: boolean }) {
+/** Kompakt ilan kartı. `actions`: oturumdaki kullanıcı için yıldız, doğrula, belge oluştur ve "…" menüsü. */
+export function JobCard({ job, myVote, myApp, interested = false, actions = true }: { job: Job; myVote?: string | null; myApp?: string | null; interested?: boolean; actions?: boolean }) {
   const when = job.postedAt ?? job.firstSeenAt;
   const hidden = myVote === "not_for_me";
   return (
@@ -43,9 +46,10 @@ export function JobCard({ job, myVote, myApp, actions = true }: { job: Job; myVo
             </span>
           )}
           <span>{job.source.split(":")[0]}</span>
-          <time dateTime={when.toISOString()}>{dateTR(when)}</time>
+          <time dateTime={when.toISOString()} title={dateTR(when)}>{ageTR(when)}</time>
         </p>
         <p className="flex flex-wrap gap-1.5">
+          {isNewJob(job.firstSeenAt) && <Badge>Yeni</Badge>}
           {job.remote && <Badge variant="ok">Uzaktan</Badge>}
           <Badge variant={job.seniority === "unknown" ? "muted" : "default"}>{seniorityLabel(job.seniority)}</Badge>
           {job.fields.map((f) => (
@@ -58,23 +62,19 @@ export function JobCard({ job, myVote, myApp, actions = true }: { job: Job; myVo
         </p>
       </div>
       {actions && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-start gap-2 sm:justify-end">
           {hidden ? (
             <form action={unhideJob.bind(null, job.id)}>
               <Button type="submit" variant="outline" size="sm">Geri al</Button>
             </form>
           ) : (
             <>
-              {myApp !== "applied" && !["interview", "rejected", "offer"].includes(myApp ?? "") && (
-                <form action={markApplied.bind(null, job.id)}>
-                  <Button type="submit" size="sm">Başvurdum</Button>
-                </form>
-              )}
-              {!myApp && (
-                <form action={hideJob.bind(null, job.id)}>
-                  <Button type="submit" variant="outline" size="sm">Bana uygun değil</Button>
-                </form>
-              )}
+              <InterestButton type="job" id={job.id} on={interested} />
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/ilanlar/${encodeURIComponent(job.id)}#dogrula`}>Doğrula</Link>
+              </Button>
+              <GenerateDocsButton jobId={job.id} />
+              {!myApp && <JobMenu jobId={job.id} />}
             </>
           )}
         </div>

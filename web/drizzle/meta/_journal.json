@@ -36,6 +36,13 @@
       "when": 1796491268106,
       "tag": "0004_collect_run",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796495318537,
+      "tag": "0005_g1_basvuru_belgeleri",
+      "breakpoints": true
     }
   ]
 }

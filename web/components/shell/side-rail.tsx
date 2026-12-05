@@ -1,10 +1,10 @@
 "use client";
-import { LogOut, ShieldCheck, User } from "lucide-react";
+import { LogOut, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { Wordmark } from "@/components/wordmark";
-import { NAV, isActive } from "@/lib/nav";
+import { NAV, PROFILE_NAV, isActive } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import { useSignOut } from "./sign-out";
 
@@ -48,7 +48,7 @@ export function SideRail({ name, admin }: { name: string; admin: boolean }) {
           <RailLink key={i.href} href={i.href} n={i.n} label={i.label} icon={i.icon} />
         ))}
         <div className="my-3 border-t border-line" role="presentation" />
-        <RailLink href="/profil" n="06" label="Profil" icon={User} />
+        <RailLink href={PROFILE_NAV.href} n={PROFILE_NAV.n} label={PROFILE_NAV.label} icon={PROFILE_NAV.icon} />
         {admin && <RailLink href="/admin/davetler" label="Admin" icon={ShieldCheck} />}
       </nav>
       <div className="flex flex-col gap-3 border-t border-line p-4 max-lg:items-center max-lg:p-2">
