@@ -1,5 +1,19 @@
 import { sql } from "drizzle-orm";
-import { bigint, boolean, check, index, integer, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  boolean,
+  check,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  type AnyPgColumn,
+} from "drizzle-orm/pg-core";
+import { FIELD_OR_ALL_IDS, JOB_SENIORITY_IDS, SENIORITY_IDS } from "../lib/taxonomy";
 
 // --- Better Auth tabloları -------------------------------------------------
 export const user = pgTable(
@@ -96,5 +110,212 @@ export const invites = pgTable(
   (t) => [uniqueIndex("invites_code_uq").on(t.code), index("invites_created_by_idx").on(t.createdBy)],
 );
 
+// --- Şema v1: profil, gerçekler, CV, firma, ilan, oy, başvuru, tarama ------
+const q = (xs: readonly string[]) => xs.map((x) => `'${x}'`).join(", ");
+const inList = (col: AnyPgColumn, xs: readonly string[]) => sql`${col} in (${sql.raw(q(xs))})`;
+const tz = (name: string) => timestamp(name, { withTimezone: true });
+const createdAt = () => tz("created_at").notNull().defaultNow();
+const updatedAt = () => tz("updated_at").notNull().defaultNow();
+const userFk = () =>
+  text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" });
+
+// Arama profili: deneyim seviyesi + alan. "all_engineering" yalnızca staj arayanlar içindir (lib/taxonomy).
+export const profile = pgTable(
+  "profile",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => user.id, { onDelete: "cascade" }),
+    seniority: text("seniority").array().notNull(),
+    fields: text("fields").array().notNull(),
+    locations: text("locations").array().notNull().default(sql`'{}'`),
+    remoteOk: boolean("remote_ok").notNull().default(true),
+    languages: text("languages").array().notNull().default(sql`'{}'`),
+    onboardingStep: integer("onboarding_step").notNull().default(0),
+    kvkkAcceptedAt: tz("kvkk_accepted_at"),
+    aiConsent: boolean("ai_consent").notNull().default(false),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check("profile_seniority_len_check", sql`cardinality(${t.seniority}) >= 1`),
+    check("profile_fields_len_check", sql`cardinality(${t.fields}) between 1 and 5`),
+    check("profile_seniority_allowed_check", sql`${t.seniority} <@ array[${sql.raw(q(SENIORITY_IDS))}]::text[]`),
+    check("profile_fields_allowed_check", sql`${t.fields} <@ array[${sql.raw(q(FIELD_OR_ALL_IDS))}]::text[]`),
+    check(
+      "profile_all_engineering_check",
+      sql`not ('all_engineering' = any(${t.fields})) or ('intern' = any(${t.seniority}) and cardinality(${t.fields}) = 1)`,
+    ),
+  ],
+);
+
+// "Gerçekler": CV'lerin tek kaynağı; kullanıcının doğruladığı yapılandırılmış kayıtlar.
+export const FACT_KINDS = ["summary", "experience", "education", "project", "skill", "certificate", "language", "link"] as const;
+export const fact = pgTable(
+  "fact",
+  {
+    id: text("id").primaryKey(),
+    userId: userFk(),
+    kind: text("kind").notNull(),
+    data: jsonb("data").notNull(),
+    sort: integer("sort").notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("fact_user_id_idx").on(t.userId), check("fact_kind_check", inList(t.kind, FACT_KINDS))],
+);
+
+// Rol (alan) başına bir CV. Elle düzenlenmişse gerçekler değişince factsChangedAt işaretlenir
+// ve arayüz "güncelleyeyim mi?" diye sorar; sessizce üzerine yazılmaz.
+export const cv = pgTable(
+  "cv",
+  {
+    id: text("id").primaryKey(),
+    userId: userFk(),
+    field: text("field").notNull(),
+    title: text("title").notNull(),
+    content: jsonb("content").notNull(),
+    manuallyEdited: boolean("manually_edited").notNull().default(false),
+    factsChangedAt: tz("facts_changed_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("cv_user_field_uq").on(t.userId, t.field), check("cv_field_check", inList(t.field, FIELD_OR_ALL_IDS))],
+);
+
+export const company = pgTable("company", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  normalizedName: text("normalized_name").notNull().unique(),
+  domain: text("domain"),
+  website: text("website"),
+  country: text("country"),
+  city: text("city"),
+  source: text("source"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const COMPANY_EVIDENCE_KINDS = ["website", "email", "phone", "address", "linkedin", "careers"] as const;
+export const companyEvidence = pgTable(
+  "company_evidence",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => company.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    value: text("value").notNull(),
+    sourceUrl: text("source_url"),
+    verifiedAt: tz("verified_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("company_evidence_uq").on(t.companyId, t.kind, t.value),
+    check("company_evidence_kind_check", inList(t.kind, COMPANY_EVIDENCE_KINDS)),
+  ],
+);
+
+export const job = pgTable(
+  "job",
+  {
+    id: text("id").primaryKey(),
+    source: text("source").notNull(),
+    externalId: text("external_id").notNull(),
+    url: text("url").notNull(),
+    title: text("title").notNull(),
+    companyId: text("company_id").references(() => company.id, { onDelete: "set null" }),
+    companyName: text("company_name"), // kaynaktaki ham ad
+    location: text("location"),
+    country: text("country"),
+    remote: boolean("remote"),
+    seniority: text("seniority").notNull().default("unknown"),
+    fields: text("fields").array().notNull().default(sql`'{}'`),
+    description: text("description"),
+    postedAt: tz("posted_at"),
+    firstSeenAt: tz("first_seen_at").notNull().defaultNow(),
+    lastSeenAt: tz("last_seen_at").notNull().defaultNow(),
+    closedAt: tz("closed_at"),
+  },
+  (t) => [
+    uniqueIndex("job_source_external_uq").on(t.source, t.externalId),
+    index("job_seniority_idx").on(t.seniority),
+    index("job_last_seen_idx").on(t.lastSeenAt),
+    index("job_fields_gin_idx").using("gin", t.fields),
+    check("job_seniority_check", inList(t.seniority, JOB_SENIORITY_IDS)),
+  ],
+);
+
+// Oylar: hesap silinse de oy anonim olarak kalır (userId set null).
+export const vote = pgTable(
+  "vote",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    targetType: text("target_type").notNull(),
+    targetId: text("target_id").notNull(),
+    value: text("value").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("vote_user_target_uq").on(t.userId, t.targetType, t.targetId).where(sql`${t.userId} is not null`),
+    index("vote_target_idx").on(t.targetType, t.targetId),
+    check("vote_target_type_check", inList(t.targetType, ["job", "company"])),
+    check("vote_value_check", inList(t.value, ["ok", "wrong", "not_for_me"])),
+  ],
+);
+
+export const APPLICATION_STATUSES = ["prepared", "applied", "interview", "rejected", "offer"] as const;
+export const application = pgTable(
+  "application",
+  {
+    id: text("id").primaryKey(),
+    userId: userFk(),
+    jobId: text("job_id")
+      .notNull()
+      .references(() => job.id, { onDelete: "cascade" }),
+    cvId: text("cv_id").references(() => cv.id, { onDelete: "set null" }),
+    status: text("status").notNull().default("prepared"),
+    note: text("note"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("application_user_job_uq").on(t.userId, t.jobId),
+    check("application_status_check", inList(t.status, APPLICATION_STATUSES)),
+  ],
+);
+
+// "Benim için tara": kullanıcı başına İstanbul gününde en fazla 1 istek (day = İstanbul tarihi).
+// Hata olursa hak iadesi: uygulama bu satırı siler (status='failed' satırı hakkı tüketmeye devam eder).
+export const SCAN_STATUSES = ["queued", "running", "done", "failed"] as const;
+export const scanRequest = pgTable(
+  "scan_request",
+  {
+    id: text("id").primaryKey(),
+    userId: userFk(),
+    day: date("day").notNull(),
+    status: text("status").notNull().default("queued"),
+    error: text("error"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("scan_request_user_day_uq").on(t.userId, t.day),
+    check("scan_request_status_check", inList(t.status, SCAN_STATUSES)),
+  ],
+);
+
 export type User = typeof user.$inferSelect;
 export type Invite = typeof invites.$inferSelect;
+export type Profile = typeof profile.$inferSelect;
+export type Fact = typeof fact.$inferSelect;
+export type Cv = typeof cv.$inferSelect;
+export type Company = typeof company.$inferSelect;
+export type CompanyEvidence = typeof companyEvidence.$inferSelect;
+export type Job = typeof job.$inferSelect;
+export type Vote = typeof vote.$inferSelect;
+export type Application = typeof application.$inferSelect;
+export type ScanRequest = typeof scanRequest.$inferSelect;
