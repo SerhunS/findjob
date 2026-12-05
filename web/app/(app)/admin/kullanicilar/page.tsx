@@ -1,17 +1,20 @@
 import type { Metadata } from "next";
 import { desc } from "drizzle-orm";
 import { AdminTabs } from "@/components/admin/admin-tabs";
+import { UserRowActions } from "@/components/admin/user-row-actions";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { db } from "@/db";
 import { user } from "@/db/schema";
 import { MAX_USERS } from "@/lib/constants";
+import { getSession } from "@/lib/session";
 import { dateTR } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Kullanıcılar" };
 export const dynamic = "force-dynamic";
 
 export default async function KullanicilarPage() {
+  const me = (await getSession())?.user.id;
   const rows = await db.select({ id: user.id, name: user.name, email: user.email, role: user.role, createdAt: user.createdAt }).from(user).orderBy(desc(user.createdAt));
   return (
     <>
@@ -19,13 +22,14 @@ export default async function KullanicilarPage() {
       <div className="mx-auto grid max-w-5xl min-w-0 grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:px-8">
         <AdminTabs />
         <div className="relative overflow-x-auto border border-line">
-          <table className="w-full min-w-[30rem] text-left text-sm">
+          <table className="w-full min-w-[44rem] text-left text-sm">
             <thead className="border-b border-line-strong bg-surface-2 text-fg-muted">
               <tr>
                 <th scope="col" className="px-3 py-2 font-medium">Ad</th>
                 <th scope="col" className="px-3 py-2 font-medium">E-posta</th>
                 <th scope="col" className="px-3 py-2 font-medium">Rol</th>
                 <th scope="col" className="px-3 py-2 font-medium">Katılma</th>
+                <th scope="col" className="px-3 py-2 font-medium">İşlem</th>
               </tr>
             </thead>
             <tbody>
@@ -35,12 +39,13 @@ export default async function KullanicilarPage() {
                   <td className="break-all px-3 py-3 text-fg-muted">{u.email}</td>
                   <td className="px-3 py-3"><Badge variant={u.role === "admin" ? "default" : "muted"}>{u.role === "admin" ? "Admin" : "Kullanıcı"}</Badge></td>
                   <td className="px-3 py-3 tabular text-fg-muted">{dateTR(u.createdAt)}</td>
+                  <td className="px-3 py-3"><UserRowActions id={u.id} label={u.name} canDelete={u.role !== "admin" && u.id !== me} /></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="text-sm text-fg-muted">Şifre sıfırlama linki ve kullanıcı silme sonraki aşamada eklenecek.</p>
+        <p className="text-sm text-fg-muted">Şifreler şifrelenmiş (geri çözülemez) saklanır; kimse göremez. Şifresini unutan kişiye yenileme linki üretip ilet.</p>
       </div>
     </>
   );
