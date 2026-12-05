@@ -31,7 +31,10 @@ const pairs: [string, string, number, string][] = [
   ["fg-muted", "surface-2", 4.5, "İkincil metin / hover zemini"],
   ["fg-subtle", "bg", 3, "Soluk büyük başlık / sayfa (yalnız büyük metin)"],
   ["primary-fg", "primary", 4.5, "Birincil buton metni"],
-  ["accent-fg", "accent", 4.5, "Vurgu zeminli metin"],
+  ["accent-fg", "accent", 4.5, "Yeşil birincil düğme metni / yeşil zemin"],
+  ["accent", "surface", 3, "Yeşil vurgu / kart"],
+  ["fg", "surface-2", 4.5, "Ana metin / hover zemini"],
+  ["fg-subtle", "surface", 3, "Soluk metin / kart (yalnız büyük metin)"],
   ["accent", "bg", 3, "Vurgu (nokta, çizgi, odak halkası) / sayfa"],
   ["control-border", "bg", 3, "Form kontrol kenarı / sayfa"],
   ["control-border", "surface", 3, "Form kontrol kenarı / kart"],
@@ -43,9 +46,9 @@ const pairs: [string, string, number, string][] = [
 
 const themes: [string, Record<string, string>][] = [
   ["Açık tema · paper (sayfa, kartlar)", block("\n:root {")],
-  ["Açık tema · ink (sol ray, vitrin bantları)", block('\n[data-surface="ink"] {')],
+  ["Açık tema · ink (siyah sol ray, siyah başlık bantları)", block('\n[data-surface="ink"] {')],
   ["Karanlık tema · paper (sayfa, kartlar)", block("\n.dark {")],
-  ["Karanlık tema · ink (sol ray, vitrin bantları)", block('\n.dark [data-surface="ink"] {')],
+  ["Karanlık tema · ink (ters çevrilmiş: beyaz sol ray, beyaz başlık bantları)", block('\n.dark [data-surface="ink"] {')],
 ];
 let fail = 0;
 const lines: string[] = [];

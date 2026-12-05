@@ -16,7 +16,11 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0E0E0F", // üst çubuk ve bantlar her iki temada koyu
+  // Üst çubuk açıkta siyah, koyuda beyaz (ters çevrilmiş ink yüzeyi); meta değeri CSS değişkeni alamaz.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#0E0E0F" }, // tokens-ok
+    { media: "(prefers-color-scheme: dark)", color: "#FFFFFF" }, // tokens-ok
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
