@@ -43,7 +43,7 @@ export default async function FirmaDetayPage({ params }: { params: Promise<{ id:
   const [starredJobs, starredCo] = await Promise.all([interestedIds(user.id, "job", jobs.map((r) => r.job.id)), interestedIds(user.id, "company", [id])]);
   return (
     <>
-      <PageHeader no="02" section="FİRMALAR" title={c.name} meta={[c.city, c.country, c.domain].filter(Boolean).join(" · ")} />
+      <PageHeader no="02" section="FİRMALAR" title={c.name} meta={c.domain ?? undefined} />
       <div className="mx-auto grid max-w-5xl gap-8 px-4 py-6 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center gap-3">
           <InterestButton type="company" id={id} on={starredCo.has(id)} size="default" />

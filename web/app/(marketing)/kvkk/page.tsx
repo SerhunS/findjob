@@ -2,7 +2,6 @@ import { TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SkipLink } from "@/components/skip-link";
-import { ThemeCycle } from "@/components/theme-switch";
 import { Wordmark } from "@/components/wordmark";
 
 export const metadata: Metadata = { title: "KVKK aydınlatma metni" };
@@ -23,7 +22,6 @@ export default function KvkkPage() {
       <SkipLink />
       <header className="mx-auto flex max-w-3xl items-center justify-between px-4 pt-[calc(1rem+env(safe-area-inset-top))] sm:px-6">
         <Wordmark />
-        <ThemeCycle />
       </header>
       <main id="ana-icerik" className="mx-auto max-w-3xl px-4 pb-24 pt-10 sm:px-6">
         <h1 className="h1-display"><span className="text-fg-subtle">KVKK</span> aydınlatma metni</h1>

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ThemeCycle } from "@/components/theme-switch";
 import { Wordmark } from "@/components/wordmark";
 
 export function AuthShell({ children, eyebrow, headline }: { children: React.ReactNode; eyebrow: string; headline: React.ReactNode }) {
@@ -18,7 +17,6 @@ export function AuthShell({ children, eyebrow, headline }: { children: React.Rea
       </aside>
       <div className="flex flex-col">
         <div className="flex justify-end px-3 pt-2 lg:px-6 lg:pt-4">
-          <ThemeCycle />
         </div>
         <main id="ana-icerik" className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center gap-6 px-6 pb-16 pt-6 lg:pt-0">
           {children}

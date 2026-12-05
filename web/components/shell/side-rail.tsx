@@ -2,7 +2,6 @@
 import { LogOut, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ThemeSwitch } from "@/components/theme-switch";
 import { Wordmark } from "@/components/wordmark";
 import { NAV, PROFILE_NAV, isActive } from "@/lib/nav";
 import { cn } from "@/lib/utils";
@@ -52,7 +51,6 @@ export function SideRail({ name, admin }: { name: string; admin: boolean }) {
         {admin && <RailLink href="/admin/davetler" label="Admin" icon={ShieldCheck} />}
       </nav>
       <div className="flex flex-col gap-3 border-t border-line p-4 max-lg:items-center max-lg:p-2">
-        <ThemeSwitch className="max-lg:hidden" />
         <div className="flex items-center justify-between gap-2 max-lg:flex-col">
           <span className="min-w-0 truncate text-sm text-fg-muted max-lg:hidden">{name}</span>
           <button

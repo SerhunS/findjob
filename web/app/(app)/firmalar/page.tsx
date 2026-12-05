@@ -27,20 +27,18 @@ const TABS = [
   { key: "tumu", label: "Tümü" },
 ];
 
-type SP = { sekme?: string; q?: string; yer?: string; sayfa?: string };
+type SP = { sekme?: string; q?: string; sayfa?: string };
 
 export default async function FirmalarPage({ searchParams }: { searchParams: Promise<SP> }) {
   const { user } = await requireSession();
   const sp = await searchParams;
   const active = TABS.some((t) => t.key === sp.sekme) ? sp.sekme! : "ilanli";
   const q = (sp.q ?? "").trim().slice(0, 100);
-  const yer = (sp.yer ?? "").trim().slice(0, 60);
   const page = Math.max(1, Math.min(1000, Math.floor(Number(sp.sayfa)) || 1));
 
   const openJobs = sql<number>`count(${job.id})::int`;
   const where = and(
     q ? or(ilike(company.name, likePattern(q)), ilike(company.domain, likePattern(q))) : undefined,
-    yer ? or(ilike(company.country, likePattern(yer)), ilike(company.city, likePattern(yer))) : undefined,
   );
   const grouped = db
     .select({ id: company.id, name: company.name, city: company.city, country: company.country, n: openJobs.as("n") })
@@ -73,7 +71,6 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
     const u = new URLSearchParams();
     if (active !== "ilanli") u.set("sekme", active);
     if (q) u.set("q", q);
-    if (yer) u.set("yer", yer);
     if (p > 1) u.set("sayfa", String(p));
     return `/firmalar${u.size ? `?${u}` : ""}`;
   };
@@ -89,15 +86,11 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
             <label htmlFor="q" className="sr-only">Firma adı</label>
             <Input id="q" name="q" type="search" defaultValue={q} placeholder="Firma adı ara" />
           </div>
-          <div className="grid gap-1.5">
-            <label htmlFor="yer" className="sr-only">Ülke veya şehir</label>
-            <Input id="yer" name="yer" defaultValue={yer} placeholder="Ülke / şehir" />
-          </div>
           <Button type="submit">Ara</Button>
         </form>
         {rows.length === 0 ? (
-          <EmptyState icon={<Building2 />} title={q || yer ? "Aramana uyan firma yok." : "Bu sekmede firma yok."}>
-            {q || yer ? <Link href="/firmalar" className="underline underline-offset-4">Aramayı temizle</Link> : "Firma havuzu henüz dolmadı; ilk tarama sonrası görünür."}
+          <EmptyState icon={<Building2 />} title={q ? "Aramana uyan firma yok." : "Bu sekmede firma yok."}>
+            {q ? <Link href="/firmalar" className="underline underline-offset-4">Aramayı temizle</Link> : "Firma havuzu henüz dolmadı; ilk tarama sonrası görünür."}
           </EmptyState>
         ) : (
           <ul className="grid gap-3">
@@ -108,7 +101,6 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
                     <h3 className="text-base font-semibold">
                       <Link href={`/firmalar/${encodeURIComponent(c.id)}`} className="underline-offset-4 hover:underline">{c.name}</Link>
                     </h3>
-                    <p className="text-sm text-fg-muted">{[c.city, c.country].filter(Boolean).join(", ") || "Yer bilgisi yok"}</p>
                   </div>
                   <p className="flex flex-wrap gap-1.5">
                     <Badge variant={BADGE[status(c.id)]} data-testid="firma-dogrulama">{VOTE_STATUS_LABEL[status(c.id)]}</Badge>
@@ -116,7 +108,6 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant={c.n > 0 ? "default" : "muted"}>{c.n} açık ilan</Badge>
                   <InterestButton type="company" id={c.id} on={starred.has(c.id)} />
                 </div>
                 {(jobsBy.get(c.id) ?? []).length > 0 && (

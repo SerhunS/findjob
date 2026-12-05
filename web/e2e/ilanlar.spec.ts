@@ -129,9 +129,7 @@ test("firma araması: ad, ülke/şehir, ilan sayısı ve hedef sekmesi", async (
   await page.getByRole("button", { name: "Ara", exact: true }).click();
   await expect(page.getByTestId("company-card")).toHaveCount(1);
   await expect(page.getByTestId("company-card")).toContainText("3 açık ilan");
-  await page.goto("/firmalar?yer=almanya");
-  await expect(page.getByTestId("company-card")).toHaveCount(1);
-  await expect(page.getByTestId("company-card")).toContainText("Delta Bilişim");
+  await expect(page.getByTestId("company-card")).not.toContainText("Yer bilgisi");
   await page.goto("/firmalar?sekme=tumu");
   await expect(page.getByTestId("company-card")).toHaveCount(8);
   await expect(page.getByTestId("company-card").filter({ hasText: "Boş Havuz" })).toContainText("0 açık ilan");

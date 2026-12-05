@@ -20,7 +20,7 @@ function ThemeTransition() {
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   return (
-    <NextThemes attribute="class" defaultTheme="system" enableSystem storageKey="findjob-tema">
+    <NextThemes attribute="class" defaultTheme="dark" forcedTheme="dark" enableSystem={false} storageKey="findjob-tema">
       <ThemeTransition />
       {children}
     </NextThemes>

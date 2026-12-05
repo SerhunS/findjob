@@ -106,7 +106,6 @@ export default async function IlgilendiklerimPage({ searchParams }: { searchPara
                         <h3 className="text-base font-semibold">
                           <Link href={`/firmalar/${encodeURIComponent(c.id)}`} className="underline-offset-4 hover:underline">{c.name}</Link>
                         </h3>
-                        <p className="text-sm text-fg-muted">{[c.city, c.country].filter(Boolean).join(", ") || "Yer bilgisi yok"}</p>
                       </div>
                       <InterestButton type="company" id={c.id} on />
                     </div>
