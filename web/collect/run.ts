@@ -16,7 +16,7 @@ import { buildQueries, rotate, type ProfileCombo } from "./queries";
 import { fetchBoard, parseGreenhouse, type BoardType } from "./boards";
 import { fetchKariyer, fetchKariyerDetail, kariyerDetailDelay, KARIYER_SOURCE } from "./kariyer";
 import { normalizeCompanyName, type RawJob } from "./normalize";
-import { keepOrMaybe, prepareJob } from "./prepare";
+import { isNonTechStored, keepOrMaybe, prepareJob } from "./prepare";
 import { fetchRemotive, parseRemotive, REMOTIVE_SOURCE } from "./remotive";
 
 const STALE_DAYS = 7;
@@ -233,6 +233,17 @@ export async function runCollection(opts: CollectOpts = {}): Promise<Summary> {
       for (const r of closed) stat(r.source).closed++;
       log(`kapatıldı: ${closed.length} ilan (${STALE_DAYS} gündür görülmedi)`);
     }
+
+    // 7) Temizlik: kural değişince eskiden saklanmış teknik olmayan ilanlar silinir (başvurusu olan hariç). İdempotent.
+    const stored = await db.execute<{ id: string; source: string; title: string; description: string | null }>(
+      sql`select id, source, title, description from job where not exists (select 1 from application a where a.job_id = job.id)`,
+    );
+    const nonTech = [...stored].filter((r) => isNonTechStored(r)).map((r) => r.id);
+    for (const part of chunks(nonTech, 500)) {
+      await db.execute(sql`delete from vote where target_type = 'job' and target_id in (${sql.join(part.map((x) => sql`${x}`), sql`, `)})`);
+      await db.delete(job).where(inArray(job.id, part));
+    }
+    if (nonTech.length) log(`temizlik: ${nonTech.length} teknik olmayan ilan silindi`);
 
     const sum = { startedAt: startedAt.toISOString(), durationMs: Date.now() - t0, partial, companies: names.size, sources: [...per.values()] };
     log(`bitti: ${sum.sources.reduce((a, s) => a + s.inserted + s.updated, 0)} ilan işlendi, ${sum.sources.reduce((a, s) => a + s.errors, 0)} kaynak hatası, ${names.size} firma`);
