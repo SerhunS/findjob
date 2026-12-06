@@ -1,13 +1,18 @@
 "use client";
-import { Check, Pencil, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, GripVertical, Pencil, Plus, Trash2 } from "lucide-react";
 import * as React from "react";
-import { deleteFact, saveFact } from "@/app/(app)/profil/actions";
+import { toast } from "sonner";
+import { deleteFact, saveCvOrder, saveFact } from "@/app/(app)/profil/actions";
 import { CvImport } from "@/components/profile/cv-import";
 import { FormError } from "@/components/auth/form-error";
+import { CvPreview } from "@/components/profile/cv-preview";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { buildCvDoc } from "@/lib/cv-doc";
+import { SECTION_LABEL, moveTo, normalizeSectionOrder, orderItems, type SectionKey } from "@/lib/cv-order";
+import { ALL_ENGINEERING } from "@/lib/taxonomy";
 import { FACT_KIND_LIST, FACT_SPECS, SINGLE_KINDS, completenessLine, factCounts, factSummary, factToForm, type FactKind } from "@/lib/facts";
 
 export type FactRow = { id: string; kind: FactKind; data: unknown };
@@ -60,13 +65,76 @@ function FactForm({ editing, onDone }: { editing: Editing; onDone: () => void })
   );
 }
 
-/** Gerçekler: türe göre grupla, ekle / düzenle / sil. Hem başlangıçta hem /profil/gercekler'de. */
-export function FactsEditor({ facts, cv }: { facts: FactRow[]; cv?: { aiAvailable: boolean } }) {
+type Drag = { t: "s" | "i"; id: string; kind?: string } | null;
+
+/**
+ * Gerçekler: türe göre grupla, ekle / düzenle / sil. Hem başlangıçta hem /profil/gercekler'de.
+ * `order` verilirse (yalnız Gerçekler sayfası) üstte canlı CV önizlemesi ve bölüm/kayıt sıralaması (sürükle-bırak + yukarı/aşağı) açılır; bu sıra genel CV'dir.
+ */
+export function FactsEditor({ facts, cv, order }: { facts: FactRow[]; cv?: { aiAvailable: boolean }; order?: { name: string; sections: string[] | null } }) {
   const [editing, setEditing] = React.useState<Editing | null>(null);
+  const [sections, setSections] = React.useState<SectionKey[]>(() => normalizeSectionOrder(order?.sections));
+  const [ids, setIds] = React.useState<string[]>([]); // kayıt sırası geçersiz kılması; boşken sunucu sırası
+  const [live, setLive] = React.useState("");
+  const drag = React.useRef<Drag>(null);
   const counts = factCounts(facts.map((f) => f.kind));
+  const ordered = React.useMemo(() => orderItems(facts, ids), [facts, ids]);
+  const cvDoc = React.useMemo(() => (order ? buildCvDoc({ name: order.name, facts: ordered, field: ALL_ENGINEERING }, { sectionOrder: sections }) : null), [order, ordered, sections]);
+
+  // İyimser güncelleme: önce ekranda, sonra sunucuda; hata olursa eski sıra geri gelir.
+  // shortcut: ardışık hızlı taşımalarda bir önceki kayıt başarısız olursa geri alma son duruma dönmeyebilir.
+  const commit = async (nextSections: SectionKey[], nextIds: string[], msg: string) => {
+    const prev = { sections, ids };
+    setSections(nextSections);
+    setIds(nextIds);
+    setLive(msg);
+    const r = await saveCvOrder(nextSections, nextIds).catch(() => ({ error: "Bağlantı hatası." }));
+    if (r?.error) {
+      setSections(prev.sections);
+      setIds(prev.ids);
+      toast.error(`Sıra kaydedilemedi: ${r.error}`);
+    }
+  };
+  const visible = sections.filter((k) => counts[k] > 0);
+  const moveSection = (key: SectionKey, targetKey: SectionKey) => {
+    const next = moveTo(sections, key, targetKey);
+    void commit(next, ordered.map((f) => f.id), `${SECTION_LABEL[key]} bölümü ${next.filter((k) => counts[k] > 0).indexOf(key) + 1}. sıraya taşındı`);
+  };
+  const moveItem = (kind: string, id: string, targetId: string) => {
+    const next = moveTo(ordered.map((f) => f.id), id, targetId);
+    const pos = next.filter((x) => ordered.find((f) => f.id === x)?.kind === kind).indexOf(id) + 1;
+    void commit(sections, next, `${factSummary(kind, ordered.find((f) => f.id === id)?.data).title} ${pos}. sıraya taşındı`);
+  };
+  const dnd = (t: "s" | "i", id: string, kind?: string) => ({
+    draggable: true,
+    onDragStart: (e: React.DragEvent) => {
+      e.stopPropagation();
+      drag.current = { t, id, kind };
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", id);
+    },
+    onDragEnd: () => (drag.current = null),
+  });
+  const drop = (t: "s" | "i", id: string, kind?: string) => ({
+    onDragOver: (e: React.DragEvent) => {
+      const d = drag.current;
+      if (d && d.t === t && d.kind === kind && d.id !== id) e.preventDefault();
+    },
+    onDrop: (e: React.DragEvent) => {
+      const d = drag.current;
+      if (!d || d.t !== t || d.kind !== kind || d.id === id) return;
+      e.preventDefault();
+      drag.current = null;
+      if (t === "s") moveSection(d.id as SectionKey, id as SectionKey);
+      else moveItem(kind!, d.id, id);
+    },
+  });
+  const groups = [{ kind: "contact" as FactKind, sortable: false }, ...sections.map((k) => ({ kind: k as FactKind, sortable: true })), { kind: "link" as FactKind, sortable: false }];
+
   return (
     <div className="grid gap-6">
       {cv && <CvImport aiAvailable={cv.aiAvailable} defaultOpen={facts.length === 0} />}
+      {cvDoc && <CvPreview cv={cvDoc} />}
       <p data-testid="tamamlanma" className="caption-mono tabular text-fg-muted">{completenessLine(facts.map((f) => f.kind))}</p>
       <div role="group" aria-label="Yeni gerçek ekle" className="flex flex-wrap gap-2">
         {FACT_KIND_LIST.map((k) => {
@@ -93,22 +161,43 @@ export function FactsEditor({ facts, cv }: { facts: FactRow[]; cv?: { aiAvailabl
       </div>
       {editing && <FactForm key={editing.fact?.id ?? editing.kind} editing={editing} onDone={() => setEditing(null)} />}
       {facts.length === 0 && !editing && <p className="border border-dashed border-line-strong p-4 text-sm text-fg-muted">Henüz bir şey eklemedin. CV ve mailler yalnızca buraya yazdıklarından üretilir.</p>}
-      {FACT_KIND_LIST.map((k) => {
-        const rows = facts.filter((f) => f.kind === k.kind);
+      {order && facts.length > 1 && <p className="text-sm text-fg-muted">Bölümleri ve kayıtları sürükleyerek ya da yukarı/aşağı düğmeleriyle sırala; bu sıra genel CV’n olur.</p>}
+      <div aria-live="polite" className="sr-only">{live}</div>
+      {groups.map(({ kind, sortable }) => {
+        const rows = ordered.filter((f) => f.kind === kind);
         if (!rows.length) return null;
+        const label = sortable ? SECTION_LABEL[kind as SectionKey] : FACT_KIND_LIST.find((k) => k.kind === kind)!.label;
+        const canSort = !!order && sortable;
+        const si = visible.indexOf(kind as SectionKey);
         return (
-          <section key={k.kind} aria-label={k.label} className="grid gap-2">
-            <h3 className="caption-mono text-fg-muted">{k.label}</h3>
+          <section key={kind} aria-label={label} className="grid gap-2" {...(canSort ? drop("s", kind) : {})}>
+            <div className="flex items-center gap-1" {...(canSort ? dnd("s", kind) : {})}>
+              {canSort && <GripVertical aria-hidden="true" className="size-4 shrink-0 cursor-grab text-fg-muted" />}
+              <h3 className="caption-mono flex-1 text-fg-muted">{label}</h3>
+              {canSort && (
+                <>
+                  <Button type="button" variant="ghost" size="icon" aria-label={`${label} bölümünü yukarı taşı`} disabled={si <= 0} onClick={() => moveSection(kind as SectionKey, visible[si - 1])}><ChevronUp aria-hidden="true" /></Button>
+                  <Button type="button" variant="ghost" size="icon" aria-label={`${label} bölümünü aşağı taşı`} disabled={si < 0 || si >= visible.length - 1} onClick={() => moveSection(kind as SectionKey, visible[si + 1])}><ChevronDown aria-hidden="true" /></Button>
+                </>
+              )}
+            </div>
             <ul className="grid gap-2">
-              {rows.map((f) => {
+              {rows.map((f, i) => {
                 const s = factSummary(f.kind, f.data);
                 return (
-                  <li key={f.id} className="flex items-start justify-between gap-3 border border-line bg-surface p-3">
-                    <div className="min-w-0">
+                  <li key={f.id} data-testid="gercek-satiri" className="flex items-start justify-between gap-3 border border-line bg-surface p-3" {...(canSort ? { ...dnd("i", f.id, kind), ...drop("i", f.id, kind) } : {})}>
+                    {canSort && rows.length > 1 && <GripVertical aria-hidden="true" data-testid="tutamac" className="mt-0.5 size-4 shrink-0 cursor-grab text-fg-muted" />}
+                    <div className="min-w-0 flex-1">
                       <p className="break-words font-medium">{s.title}</p>
                       {s.sub && <p className="break-words text-sm text-fg-muted">{s.sub}</p>}
                     </div>
                     <div className="flex shrink-0">
+                      {canSort && rows.length > 1 && (
+                        <>
+                          <Button type="button" variant="ghost" size="icon" aria-label={`Yukarı taşı: ${s.title}`} disabled={i === 0} onClick={() => moveItem(kind, f.id, rows[i - 1].id)}><ChevronUp aria-hidden="true" /></Button>
+                          <Button type="button" variant="ghost" size="icon" aria-label={`Aşağı taşı: ${s.title}`} disabled={i === rows.length - 1} onClick={() => moveItem(kind, f.id, rows[i + 1].id)}><ChevronDown aria-hidden="true" /></Button>
+                        </>
+                      )}
                       <Button type="button" variant="ghost" size="icon" aria-label={`Düzenle: ${s.title}`} onClick={() => setEditing({ kind: f.kind, fact: f })}><Pencil aria-hidden="true" /></Button>
                       <form action={deleteFact}>
                         <input type="hidden" name="id" value={f.id} />

@@ -141,6 +141,8 @@ export const profile = pgTable(
     onboardingStep: integer("onboarding_step").notNull().default(0),
     kvkkAcceptedAt: tz("kvkk_accepted_at"),
     aiConsent: boolean("ai_consent").notNull().default(false),
+    // Genel CV'nin bölüm sırası (lib/cv-order anahtarları); null = şablon sırası. Kayıt sırası fact.sort'ta.
+    cvSectionOrder: text("cv_section_order").array(),
     // Günlük yapay zekâ ayıklama sayacı (İstanbul günü); bkz. lib/ai-quota.
     aiDay: date("ai_day", { mode: "string" }),
     aiCount: integer("ai_count"),

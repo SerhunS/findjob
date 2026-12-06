@@ -21,14 +21,14 @@ export async function generateApplicationDocs(userId: string, jobId: string): Pr
   const [[u], [prof], facts] = await Promise.all([
     db.select({ name: user.name }).from(user).where(eq(user.id, userId)),
     db.select().from(profile).where(eq(profile.userId, userId)),
-    db.select({ kind: fact.kind, data: fact.data }).from(fact).where(eq(fact.userId, userId)).orderBy(asc(fact.createdAt)),
+    db.select({ id: fact.id, kind: fact.kind, data: fact.data }).from(fact).where(eq(fact.userId, userId)).orderBy(asc(fact.sort), asc(fact.createdAt)),
   ]);
   if (!facts.length) return { error: "Önce profilindeki Gerçekler bölümüne en az bir kayıt ekle; belgeler yalnızca onlardan hazırlanır." };
 
   const ad = [row.title, row.description ?? ""].join("\n");
   const lang = detectLang(ad);
   const field = chooseCvField(prof?.fields ?? [], row.fields);
-  const cvData = buildCvDoc({ name: u.name, facts, field });
+  const cvData = buildCvDoc({ name: u.name, facts, field }, { sectionOrder: prof?.cvSectionOrder });
   const [pdf, docx] = await Promise.all([cvPdf(cvData), cvDocx(cvData)]);
   const where = lang === "en" ? `on ${sourceLabel(row.source, row.url)}` : `${sourceLabel(row.source, row.url)} üzerinde`;
   const mail = await composeMail(

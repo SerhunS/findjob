@@ -31,6 +31,9 @@
   --scrim: rgba(0, 0, 0, 0.7);
   --link: #3DD68C;
   --accent-text: #1DB954;
+  /* Belge önizlemesi (CV kâğıdı): her temada beyaz kâğıt, siyah metin. */
+  --paper: #FFFFFF;
+  --ink: #000000;
   color-scheme: dark;
 }
 
@@ -78,6 +81,8 @@
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
 
   /* shadcn/ui eşlemesi (D2 §6.7) */
   --color-background: var(--bg);

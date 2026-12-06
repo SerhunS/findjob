@@ -1,4 +1,5 @@
 // İlana özel CV: yalnızca kullanıcının gerçeklerinden yapılandırılmış belge. PDF/Word çıktıları lib/cv-render.ts'te.
+import { normalizeSectionOrder, orderItems, type SectionKey } from "./cv-order";
 import { ALL_ENGINEERING, FIELDS } from "./taxonomy";
 
 export type Lang = "tr" | "en";
@@ -19,11 +20,13 @@ export function chooseCvField(profileFields: string[], jobFields: string[]): str
   return profileFields.find((f) => jobFields.includes(f)) ?? profileFields[0];
 }
 
-export type FactRow = { kind: string; data: unknown };
+export type FactRow = { id?: string; kind: string; data: unknown };
+/** sectionOrder: bölüm anahtarları (cv-order); itemOrder: kayıt kimlikleri. İlana özel CV: genel CV'nin sectionOrder'ı kopyalanır, yalnız itemOrder değişir. */
+export type CvOrder = { sectionOrder?: readonly string[] | null; itemOrder?: readonly string[] | null };
 export type CvJob = { company: string; location: string; title: string; dates: string; bullets: string[] };
 export type CvProject = { name: string; tech: string; bullets: string[] };
 export type CvSchool = { school: string; location: string; degree: string; dates: string; bullets: string[] };
-// Şablonun yapısı: sabit İngilizce başlıklar ve sabit bölüm sırası; sütun/ikon yok.
+// Şablonun yapısı: sabit İngilizce başlıklar, bölüm sırası kullanıcıya ait (varsayılan şablon sırası); sütun/ikon yok.
 export type CvDoc = {
   name: string;
   headline: string;
@@ -35,6 +38,8 @@ export type CvDoc = {
   projects: CvProject[];
   education: CvSchool[];
   languages: string;
+  /** Bölüm sırası (cv-order anahtarları); yoksa şablon sırası. */
+  order?: SectionKey[];
   /** Mail için: "Etiket: adres". Belgede protokolsüz adres olarak contact satırında görünür. */
   links: string[];
 };
@@ -59,8 +64,9 @@ export function fieldHeadline(field: string): string {
 }
 
 // shortcut: gerçekler kullanıcının sırasıyla yazılır; ilana göre sıralama/öne çıkarma yok (sonra yapay zekâ ile). Özet her CV'de aynı.
-export function buildCvDoc(o: { name: string; facts: FactRow[]; field: string }): CvDoc {
-  const by = (k: string) => o.facts.filter((f) => f.kind === k).map((f) => rec(f.data));
+export function buildCvDoc(o: { name: string; facts: FactRow[]; field: string }, ord: CvOrder = {}): CvDoc {
+  const facts = orderItems(o.facts, ord.itemOrder);
+  const by = (k: string) => facts.filter((f) => f.kind === k).map((f) => rec(f.data));
   const contact = by("contact")[0] ?? {};
   const links = by("link").filter((d) => s(d.url));
   const certs = by("certificate").map((d) => {
@@ -69,6 +75,7 @@ export function buildCvDoc(o: { name: string; facts: FactRow[]; field: string })
   });
   return {
     name: o.name,
+    order: normalizeSectionOrder(ord.sectionOrder),
     // Kullanıcının başlığı önce; yoksa ilanın alan etiketi.
     headline: s(contact.headline) || fieldHeadline(o.field),
     contact: [s(contact.location), s(contact.phone), s(contact.email), ...links.map((d) => bare(s(d.url)))].filter(Boolean),
@@ -89,19 +96,22 @@ export function buildCvDoc(o: { name: string; facts: FactRow[]; field: string })
   };
 }
 
-/** Şablon sırasıyla paragraf blokları; boş bölümler (başlığıyla) atlanır. */
+/** cv.order sırasıyla (yoksa şablon sırası) paragraf blokları; boş bölümler (başlığıyla) atlanır. */
 export function cvBlocks(cv: CvDoc): Block[] {
   const out: Block[] = [{ t: "name", a: cv.name }];
   if (cv.headline) out.push({ t: "headline", a: cv.headline });
   if (cv.contact.length) out.push({ t: "contact", a: cv.contact.join(" | ") });
   const sec = (title: string, body: Block[]) => body.length && out.push({ t: "heading", a: title }, ...body);
   const bullets = (l: string[]): Block[] => l.map((x) => ({ t: "bullet", a: x }));
-  sec("PROFESSIONAL SUMMARY", cv.summary ? [{ t: "body", a: cv.summary }] : []);
-  sec("PROFESSIONAL EXPERIENCE", cv.experience.flatMap((e, i): Block[] => [{ t: "entry", a: e.company, b: e.location, before: i ? 120 : 20 }, { t: "entryTitle", a: e.title, b: e.dates }, ...bullets(e.bullets)]));
-  sec("CORE SKILLS", cv.skills.map((k): Block => ({ t: "skill", a: k.category ? `${k.category}:` : "", b: (k.category ? " " : "") + k.items })));
-  sec("CERTIFICATIONS", bullets(cv.certifications));
-  sec("PROJECTS", cv.projects.flatMap((p, i): Block[] => [{ t: "project", a: p.name, b: p.tech, before: i ? 100 : 20 }, ...bullets(p.bullets)]));
-  sec("EDUCATION", cv.education.flatMap((e): Block[] => [{ t: "entry", a: e.school, b: e.location, before: 20 }, { t: "entryTitle", a: e.degree, b: e.dates }, ...bullets(e.bullets)]));
-  sec("LANGUAGES", cv.languages ? [{ t: "body", a: cv.languages }] : []);
+  const body: Record<SectionKey, () => void> = {
+    summary: () => sec("PROFESSIONAL SUMMARY", cv.summary ? [{ t: "body", a: cv.summary }] : []),
+    experience: () => sec("PROFESSIONAL EXPERIENCE", cv.experience.flatMap((e, i): Block[] => [{ t: "entry", a: e.company, b: e.location, before: i ? 120 : 20 }, { t: "entryTitle", a: e.title, b: e.dates }, ...bullets(e.bullets)])),
+    skill: () => sec("CORE SKILLS", cv.skills.map((k): Block => ({ t: "skill", a: k.category ? `${k.category}:` : "", b: (k.category ? " " : "") + k.items }))),
+    certificate: () => sec("CERTIFICATIONS", bullets(cv.certifications)),
+    project: () => sec("PROJECTS", cv.projects.flatMap((p, i): Block[] => [{ t: "project", a: p.name, b: p.tech, before: i ? 100 : 20 }, ...bullets(p.bullets)])),
+    education: () => sec("EDUCATION", cv.education.flatMap((e): Block[] => [{ t: "entry", a: e.school, b: e.location, before: 20 }, { t: "entryTitle", a: e.degree, b: e.dates }, ...bullets(e.bullets)])),
+    language: () => sec("LANGUAGES", cv.languages ? [{ t: "body", a: cv.languages }] : []),
+  };
+  for (const k of normalizeSectionOrder(cv.order)) body[k]();
   return out;
 }
