@@ -22,7 +22,7 @@ export async function generateGeneralDocs(userId: string, companyId: string): Pr
   const [[u], [prof], facts, ev] = await Promise.all([
     db.select({ name: user.name }).from(user).where(eq(user.id, userId)),
     db.select().from(profile).where(eq(profile.userId, userId)),
-    db.select({ kind: fact.kind, data: fact.data }).from(fact).where(eq(fact.userId, userId)).orderBy(asc(fact.createdAt)),
+    db.select({ id: fact.id, kind: fact.kind, data: fact.data }).from(fact).where(eq(fact.userId, userId)).orderBy(asc(fact.sort), asc(fact.createdAt)),
     db.select({ k: companyEvidence.kind, v: companyEvidence.value }).from(companyEvidence).where(eq(companyEvidence.companyId, companyId)),
   ]);
   if (!facts.length) return { error: "Önce profilindeki Gerçekler bölümüne en az bir kayıt ekle; belgeler yalnızca onlardan hazırlanır." };
@@ -31,7 +31,7 @@ export async function generateGeneralDocs(userId: string, companyId: string): Pr
   const lang = companyLang({ country: c.country, website: c.website ?? ev.find((e) => e.k === "website")?.v ?? null, emails });
   const fields = prof?.fields ?? [];
   const field = chooseCvField(fields, []);
-  const cvData = buildCvDoc({ name: u.name, facts, field });
+  const cvData = buildCvDoc({ name: u.name, facts, field }, { sectionOrder: prof?.cvSectionOrder });
   const [pdf, docx] = await Promise.all([cvPdf(cvData), cvDocx(cvData)]);
   const mail = await composeGeneralMail(generalInput({ lang, name: u.name, company: companyLabel(c), fields, facts, links: cvData.links }), { useAi: aiAvailable() && !!prof?.aiConsent });
 

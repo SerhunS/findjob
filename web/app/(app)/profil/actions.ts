@@ -1,5 +1,5 @@
 "use server";
-import { and, count, eq, sql as dsql } from "drizzle-orm";
+import { and, count, eq, inArray, sql as dsql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -8,6 +8,7 @@ import { document, fact, profile, user } from "@/db/schema";
 import { USER_LOCK_KEY } from "@/lib/constants";
 import { takeAiQuota } from "@/lib/ai-quota";
 import { aiAvailable, extractWithAi } from "@/lib/cv-ai";
+import { normalizeSectionOrder } from "@/lib/cv-order";
 import { extractCvRules, factKey, MAX_TEXT, type Draft } from "@/lib/cv-extract";
 import { fileToText, MAX_FILE_BYTES, sniff } from "@/lib/cv-file";
 import { FACT_SPECS, SINGLE_KINDS, isFactKind, parseFact, type FactKind } from "@/lib/facts";
@@ -85,9 +86,26 @@ export async function saveFact(_prev: ActionState, fd: FormData): Promise<Action
   } else {
     const [{ n }] = await db.select({ n: count() }).from(fact).where(eq(fact.userId, u.id));
     if (n >= MAX_FACTS) return { error: `En fazla ${MAX_FACTS} kayıt eklenebilir.` };
-    // shortcut: sıralama created_at ile; fact.sort kullanılmıyor (elle sıralama gerekirse eklenir).
-    await db.insert(fact).values({ id: randomUUID(), userId: u.id, kind, data: parsed.data });
+    await db.insert(fact).values({ id: randomUUID(), userId: u.id, kind, data: parsed.data, sort: await nextSort(u.id) });
   }
+  await markCvFactsChanged(u.id);
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Yeni kayıt, mevcut sıranın sonuna girer (sort = en büyük + 1). */
+const nextSort = async (userId: string) => (await db.select({ n: dsql<number>`coalesce(max(${fact.sort}), -1) + 1` }).from(fact).where(eq(fact.userId, userId)))[0].n;
+
+/** Genel CV sırası: bölüm sırası + tüm kayıtların sırası (kimlik listesi). İstemciye güvenilmez: yalnız kendi kayıtları, eksik/yinelenen atılır. */
+export async function saveCvOrder(sections: string[], items: string[]): Promise<ActionState> {
+  const { user: u } = await requireSession();
+  const rows = await db.select({ id: fact.id }).from(fact).where(and(eq(fact.userId, u.id), inArray(fact.id, items.slice(0, MAX_FACTS))));
+  const mine = new Set(rows.map((r) => r.id));
+  const ids = items.filter((id, i) => mine.has(id) && items.indexOf(id) === i);
+  await db.transaction(async (tx) => {
+    await tx.update(profile).set({ cvSectionOrder: normalizeSectionOrder(sections), updatedAt: new Date() }).where(eq(profile.userId, u.id));
+    for (const [i, id] of ids.entries()) await tx.update(fact).set({ sort: i }).where(and(eq(fact.id, id), eq(fact.userId, u.id)));
+  });
   await markCvFactsChanged(u.id);
   revalidatePath("/", "layout");
   return { ok: true };
@@ -194,7 +212,8 @@ export async function addDraftFacts(json: string): Promise<AddResult> {
   });
   if (existing.length + fresh.length > MAX_FACTS) return { error: `En fazla ${MAX_FACTS} kayıt eklenebilir.` };
   if (fresh.length) {
-    await db.insert(fact).values(fresh.map((r) => ({ id: randomUUID(), userId: u.id, kind: r.kind, data: r.data })));
+    const base = await nextSort(u.id);
+    await db.insert(fact).values(fresh.map((r, i) => ({ id: randomUUID(), userId: u.id, kind: r.kind, data: r.data, sort: base + i })));
     await markCvFactsChanged(u.id);
     revalidatePath("/", "layout");
   }

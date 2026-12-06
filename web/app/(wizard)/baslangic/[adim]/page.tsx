@@ -41,7 +41,7 @@ export default async function AdimPage({ params }: { params: Promise<{ adim: str
       </div>
     );
   }
-  const facts = await db.select({ id: fact.id, kind: fact.kind, data: fact.data }).from(fact).where(eq(fact.userId, user.id)).orderBy(asc(fact.createdAt));
+  const facts = await db.select({ id: fact.id, kind: fact.kind, data: fact.data }).from(fact).where(eq(fact.userId, user.id)).orderBy(asc(fact.sort), asc(fact.createdAt));
   return (
     <div className="grid gap-6">
       <StepProgress n={n} />
