@@ -99,7 +99,7 @@ test("firma doğrulama + ortak oylar: doğru + yanlış = Tartışmalı; yalnız
   await expect(uye.getByTestId("dogrulama-durum")).toHaveText("Doğrulandı");
 
   await admin.goto("/firmalar");
-  const card = admin.getByTestId("company-card").filter({ hasText: "Acme Corp" });
+  const card = admin.getByTestId("company-card").filter({ hasText: "Acme" });
   await expect(card.getByTestId("firma-dogrulama")).toHaveText("Doğrulandı");
   await expect(card).toContainText("2 açık ilan");
   await expect(card.getByRole("link", { name: "Backend Developer" })).toBeVisible();

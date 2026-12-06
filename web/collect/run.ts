@@ -15,6 +15,8 @@ import { fetchJSearch } from "./jsearch";
 import { buildQueries, rotate, type ProfileCombo } from "./queries";
 import { fetchBoard, parseGreenhouse, type BoardType } from "./boards";
 import { fetchKariyer, fetchKariyerDetail, kariyerDetailDelay, KARIYER_SOURCE } from "./kariyer";
+import { displayCompanyName } from "../lib/company-name";
+import { clusterId } from "../lib/job-cluster";
 import { normalizeCompanyName, type RawJob } from "./normalize";
 import { isNonTechStored, keepOrMaybe, prepareJob } from "./prepare";
 import { fetchRemotive, parseRemotive, REMOTIVE_SOURCE } from "./remotive";
@@ -167,7 +169,7 @@ export async function runCollection(opts: CollectOpts = {}): Promise<Summary> {
     for (const part of chunks([...names], CHUNK)) {
       await db
         .insert(company)
-        .values(part.map(([normalizedName, name]) => ({ id: randomUUID(), name, normalizedName, source: "collect" })))
+        .values(part.map(([normalizedName, name]) => ({ id: randomUUID(), name, displayName: displayCompanyName(name), normalizedName, source: "collect" })))
         .onConflictDoNothing({ target: company.normalizedName });
     }
     const companyId = new Map<string, string>();
@@ -186,6 +188,7 @@ export async function runCollection(opts: CollectOpts = {}): Promise<Summary> {
         title: p.title,
         companyId: companyId.get(normalizeCompanyName(p.companyName) ?? "") ?? null,
         companyName: p.companyName,
+        clusterId: clusterId(p),
         location: p.location,
         country: p.country,
         remote: p.remote,
@@ -206,6 +209,7 @@ export async function runCollection(opts: CollectOpts = {}): Promise<Summary> {
             title: sql`excluded.title`,
             companyId: sql`excluded.company_id`,
             companyName: sql`excluded.company_name`,
+            clusterId: sql`excluded.cluster_id`,
             location: sql`excluded.location`,
             country: sql`excluded.country`,
             remote: sql`excluded.remote`,

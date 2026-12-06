@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { db } from "../db";
 import { application, companyEvidence, cv, document, fact, job, profile, user } from "../db/schema";
 import { aiAvailable } from "./ai";
+import { displayCompanyName } from "./company-name";
 import { composeMail } from "./apply-mail";
 import { sourceLabel } from "./apply";
 import { buildCvDoc, chooseCvField, detectLang } from "./cv-doc";
@@ -31,11 +32,11 @@ export async function generateApplicationDocs(userId: string, jobId: string): Pr
   const [pdf, docx] = await Promise.all([cvPdf(cvData), cvDocx(cvData)]);
   const where = lang === "en" ? `on ${sourceLabel(row.source, row.url)}` : `${sourceLabel(row.source, row.url)} üzerinde`;
   const mail = await composeMail(
-    { lang, name: u.name, jobTitle: row.title, company: row.companyName, where, ad, facts, links: cvData.links },
+    { lang, name: u.name, jobTitle: row.title, company: displayCompanyName(row.companyName) || null, where, ad, facts, links: cvData.links },
     { useAi: aiAvailable() && !!prof?.aiConsent },
   );
 
-  const base = `cv-${slug(u.name)}-${slug(row.companyName ?? row.title)}`;
+  const base = `cv-${slug(u.name)}-${slug(displayCompanyName(row.companyName) || row.title)}`;
   const common = { userId, jobId, companyId: row.companyId, field };
   await db.transaction(async (tx) => {
     await tx.delete(document).where(and(eq(document.userId, userId), eq(document.jobId, jobId), inArray(document.kind, GENERATED)));

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { SearchX } from "lucide-react";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import Link from "next/link";
 import { hideJob, unhideJob } from "../actions";
 import { EmptyState } from "@/components/empty-state";
@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { db } from "@/db";
 import { application, job, vote } from "@/db/schema";
 import { VerifyPanel } from "@/components/verify/verify-panel";
+import { displayCompanyName } from "@/lib/company-name";
 import { docsByJob, emailsByCompany } from "@/lib/documents";
 import { interestedIds } from "@/lib/interest";
 import { ensureDescription } from "@/lib/job-detail";
@@ -47,12 +48,17 @@ export default async function IlanDetayPage({ params }: { params: Promise<{ id: 
     emailsByCompany(row.companyId ? [row.companyId] : []),
     interestedIds(user.id, "job", [id]),
   ]);
+  // Aynı ilanın diğer kaynaklardaki kopyaları (küme); kendisi de listede.
+  const sources = row.clusterId
+    ? await db.select({ id: job.id, source: job.source, url: job.url }).from(job).where(and(eq(job.clusterId, row.clusterId), isNull(job.closedAt))).orderBy(desc(sql`coalesce(${job.postedAt}, ${job.firstSeenAt})`))
+    : [];
   const docs = docMap.get(id) ?? [];
+  const company = displayCompanyName(row.companyName);
   const hidden = v?.value === "not_for_me";
   const when = row.postedAt ?? row.firstSeenAt;
   return (
     <>
-      <PageHeader no="01" section="İLANLAR" title={row.title} meta={[row.companyName, row.location, dateTR(when)].filter(Boolean).join(" · ")} />
+      <PageHeader no="01" section="İLANLAR" title={row.title} meta={[company, row.location, dateTR(when)].filter(Boolean).join(" · ")} />
       <div className="mx-auto grid max-w-5xl gap-6 px-4 py-6 sm:px-6 lg:px-8">
         <p className="flex flex-wrap gap-1.5">
           {row.remote && <Badge variant="ok">Uzaktan</Badge>}
@@ -87,14 +93,23 @@ export default async function IlanDetayPage({ params }: { params: Promise<{ id: 
           <ApplyBox job={row} emails={row.companyId ? (emailMap.get(row.companyId) ?? []) : []} docs={docs} status={a?.status ?? null} />
         </section>
         <dl className="grid gap-1 text-sm text-fg-muted">
-          <div className="flex gap-2">
-            <dt>Kaynak:</dt>
-            <dd><ExternalLinkText url={row.url}>{row.source.split(":")[0]}</ExternalLinkText></dd>
-          </div>
+          {sources.length > 1 ? (
+            <div className="flex flex-wrap gap-2" data-testid="job-sources-list">
+              <dt>{sources.length} kaynakta:</dt>
+              {sources.map((s) => (
+                <dd key={s.id}><ExternalLinkText url={s.url}>{s.source.split(":")[0]}</ExternalLinkText></dd>
+              ))}
+            </div>
+          ) : (
+            <div className="flex gap-2">
+              <dt>Kaynak:</dt>
+              <dd><ExternalLinkText url={row.url}>{row.source.split(":")[0]}</ExternalLinkText></dd>
+            </div>
+          )}
           {row.companyName && (
             <div className="flex gap-2">
               <dt>Firma:</dt>
-              <dd>{row.companyId ? <Link href={`/firmalar/${encodeURIComponent(row.companyId)}`} className="underline underline-offset-4">{row.companyName}</Link> : row.companyName}</dd>
+              <dd>{row.companyId ? <Link href={`/firmalar/${encodeURIComponent(row.companyId)}`} className="underline underline-offset-4">{company}</Link> : company}</dd>
             </div>
           )}
         </dl>

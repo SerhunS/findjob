@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import { normalizeCompanyName } from "@/collect/normalize";
 import { db } from "@/db";
 import { company, job } from "@/db/schema";
+import { displayCompanyName } from "@/lib/company-name";
 import { detectFields } from "@/lib/fields";
+import { clusterId } from "@/lib/job-cluster";
 import { cleanUrl, draftFromText, fetchJobPage, isLinkedIn, type Draft } from "@/lib/job-add";
 import { detectSeniority } from "@/lib/seniority";
 import { getSession } from "@/lib/session";
@@ -51,7 +53,7 @@ export async function addJobAction(_prev: AddState, fd: FormData): Promise<AddSt
   let companyId: string | null = null;
   const n = normalizeCompanyName(companyName);
   if (n) {
-    await db.insert(company).values({ id: randomUUID(), name: companyName!, normalizedName: n, source: "manual" }).onConflictDoNothing({ target: company.normalizedName });
+    await db.insert(company).values({ id: randomUUID(), name: companyName!, displayName: displayCompanyName(companyName), normalizedName: n, source: "manual" }).onConflictDoNothing({ target: company.normalizedName });
     [{ id: companyId }] = await db.select({ id: company.id }).from(company).where(eq(company.normalizedName, n));
   }
   // Bağlantısız (yalnız metin) ilanın url'si "manual:<id>"; arayüz http olmayanı bağlantı yapmaz.
@@ -64,6 +66,7 @@ export async function addJobAction(_prev: AddState, fd: FormData): Promise<AddSt
     title,
     companyId,
     companyName,
+    clusterId: clusterId({ companyName, title, location, country: null }),
     location,
     seniority: detectSeniority(title, description ?? ""),
     fields: detectFields(title, description ?? ""),

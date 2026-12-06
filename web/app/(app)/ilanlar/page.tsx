@@ -160,7 +160,7 @@ export default async function IlanlarPage({ searchParams }: { searchParams: Prom
         ) : (
           <ul className="grid gap-3">
             {rows.map((r) => (
-              <JobCard key={r.job.id} job={r.job} myVote={r.myVote} myApp={r.myApp} interested={starred.has(r.job.id)} score={r.score} />
+              <JobCard key={r.job.id} job={r.job} myVote={r.myVote} myApp={r.myApp} interested={starred.has(r.job.id)} score={r.score} sources={r.sources} />
             ))}
           </ul>
         )}
