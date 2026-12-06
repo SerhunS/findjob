@@ -24,3 +24,9 @@ jobs:
       - run: npm run backfill:details -- --minutes=${{ inputs.minutes }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - run: npm run seniority:ai -- --apply --limit=300
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          AI_BASE_URL: ${{ secrets.AI_BASE_URL }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_MODEL: ${{ secrets.AI_MODEL }}

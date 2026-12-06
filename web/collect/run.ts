@@ -20,6 +20,7 @@ import { displayCompanyName } from "../lib/company-name";
 import { clusterId } from "../lib/job-cluster";
 import { normalizeCompanyName, type RawJob } from "./normalize";
 import { checkLiveness } from "../lib/liveness";
+import { runSeniorityAI } from "../lib/seniority-ai";
 import { isNonTechStored, keepOrMaybe, prepareJob, type LeveledJob } from "./prepare";
 import { fetchRemotive, parseRemotive, REMOTIVE_SOURCE } from "./remotive";
 
@@ -44,6 +45,8 @@ const JSEARCH_QUERIES = 6; // JSearch ücretsiz plan: ayda 200 istek -> gecede e
 // Açıklaması bu turda gelmediyse (eski satırda varsa) açıklamadan türeyen sütun eskisini korur.
 // shortcut: seniority_source = 'user' (elle seçim) henüz yazılmıyor; yazılmaya başlayınca burada korunmalı.
 const keepOld = (col: AnyColumn, name: string) => sql`case when excluded.description is null and ${job.description} is not null then ${col} else excluded.${sql.raw(name)} end`;
+// S5: yapay zekâ/kullanıcı seviyesi, kurallar yine "belirsiz" derse ezilmez.
+const keepAi = (col: AnyColumn, name: string) => sql`case when ${job.senioritySource} in ('ai', 'user') and excluded.seniority = 'unknown' then ${col} else ${keepOld(col, name)} end`;
 const chunks = <T>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
 const fixture = (n: string) => JSON.parse(readFileSync(join(process.cwd(), "collect", "fixtures", `${n}.json`), "utf8"));
 
@@ -247,9 +250,9 @@ export async function runCollection(opts: CollectOpts = {}): Promise<Summary> {
             postedAt: sql`coalesce(excluded.posted_at, ${job.postedAt})`,
             // Açıklama gelmediyse eskisi ve ondan (ve detay alanlarından) türeyen seviye/alan korunur.
             description: sql`coalesce(excluded.description, ${job.description})`,
-            seniority: keepOld(job.seniority, "seniority"),
-            senioritySource: keepOld(job.senioritySource, "seniority_source"),
-            seniorityConfidence: keepOld(job.seniorityConfidence, "seniority_confidence"),
+            seniority: keepAi(job.seniority, "seniority"),
+            senioritySource: keepAi(job.senioritySource, "seniority_source"),
+            seniorityConfidence: keepAi(job.seniorityConfidence, "seniority_confidence"),
             levelRaw: keepOld(job.levelRaw, "level_raw"),
             experienceMin: keepOld(job.experienceMin, "experience_min"),
             experienceMax: keepOld(job.experienceMax, "experience_max"),
@@ -293,6 +296,15 @@ export async function runCollection(opts: CollectOpts = {}): Promise<Summary> {
       for (const [src, n] of Object.entries(live.bySource)) stat(src).closed += n;
       log(`canlılık: ${live.checked} ilan denetlendi, ${live.closed.length} kapalı çıktı`);
     }
+
+    // 9) Yapay zekâ ile kalan belirsiz seviyeler (son çare; günlük sınırlı, kalan süreyle sınırlı). Hata taramayı bozmaz.
+    // shortcut: COLLECT_FIXTURES'ta atlanır (ağ yok).
+    if (process.env.COLLECT_FIXTURES !== "1")
+      try {
+        await runSeniorityAI(db, { until: limited ? t0 + opts.deadlineMs! - 10_000 : undefined, log });
+      } catch (e) {
+        log(`yapay zekâ seviye HATA: ${(e as Error).message}`);
+      }
 
     const sum = { startedAt: startedAt.toISOString(), durationMs: Date.now() - t0, partial, companies: names.size, sources: [...per.values()] };
     log(`bitti: ${sum.sources.reduce((a, s) => a + s.inserted + s.updated, 0)} ilan işlendi, ${sum.sources.reduce((a, s) => a + s.errors, 0)} kaynak hatası, ${names.size} firma`);

@@ -1,0 +1,1 @@
+ALTER TABLE "job" ADD COLUMN "seniority_ai_at" timestamp with time zone;

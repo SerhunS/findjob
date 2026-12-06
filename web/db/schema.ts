@@ -265,6 +265,7 @@ export const job = pgTable(
     experienceMax: integer("experience_max"),
     detailFetchedAt: tz("detail_fetched_at"),
     liveCheckedAt: tz("live_checked_at"),
+    seniorityAiAt: tz("seniority_ai_at"), // S5: yapay zekâya son sorulma zamanı (önbellek 30 gün + günlük sınır sayacı)
   },
   (t) => [
     uniqueIndex("job_source_external_uq").on(t.source, t.externalId),
