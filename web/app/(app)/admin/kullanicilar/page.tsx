@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { desc } from "drizzle-orm";
 import { AdminTabs } from "@/components/admin/admin-tabs";
+import { RoleSelect } from "@/components/admin/role-select";
 import { UserRowActions } from "@/components/admin/user-row-actions";
 import { PageHeader } from "@/components/page-header";
-import { Badge } from "@/components/ui/badge";
 import { db } from "@/db";
 import { user } from "@/db/schema";
 import { MAX_USERS } from "@/lib/constants";
@@ -37,7 +37,7 @@ export default async function KullanicilarPage() {
                 <tr key={u.id} className="border-b border-line last:border-0">
                   <td className="break-words px-3 py-3">{u.name}</td>
                   <td className="break-all px-3 py-3 text-fg-muted">{u.email}</td>
-                  <td className="px-3 py-3"><Badge variant={u.role === "admin" ? "default" : "muted"}>{u.role === "admin" ? "Admin" : "Kullanıcı"}</Badge></td>
+                  <td className="px-3 py-3"><RoleSelect id={u.id} label={u.name} role={u.role === "admin" ? "admin" : "member"} disabled={u.id === me} /></td>
                   <td className="px-3 py-3 tabular text-fg-muted">{dateTR(u.createdAt)}</td>
                   <td className="px-3 py-3"><UserRowActions id={u.id} label={u.name} canDelete={u.role !== "admin" && u.id !== me} /></td>
                 </tr>

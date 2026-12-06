@@ -27,3 +27,14 @@ export async function deleteUserAction(userId: string): Promise<Result> {
   revalidatePath("/admin/davetler");
   return gone.length ? { ok: true } : { ok: false, error: "Silinemedi. Admin hesapları buradan silinmez." };
 }
+
+// Rol değiştirme: yalnızca admin; kendi rolünü değiştiremez (son admin kendini düşürüp paneli kilitlemesin).
+export async function setRoleAction(userId: string, role: "admin" | "member"): Promise<Result> {
+  const s = await getSession();
+  if (!s || !isAdmin(s)) return NO_AUTH;
+  if (role !== "admin" && role !== "member") return { ok: false, error: "Geçersiz rol." };
+  if (userId === s.user.id) return { ok: false, error: "Kendi rolünü değiştiremezsin." };
+  const done = await db.update(user).set({ role }).where(eq(user.id, userId)).returning({ id: user.id });
+  revalidatePath("/admin/kullanicilar");
+  return done.length ? { ok: true } : { ok: false, error: "Kullanıcı bulunamadı." };
+}
