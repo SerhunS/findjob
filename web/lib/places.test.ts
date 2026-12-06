@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PLACES, placeCity, searchPlaces } from "./places";
+import { PLACES, codeLabel, labelCode, placeCity, searchPlaces } from "./places";
 
 const labels = (q: string, n?: number) => searchPlaces(q, n).map((p) => p.label);
 
@@ -35,7 +35,7 @@ test("berl -> Berlin, Germany; neth -> Netherlands ülke girişi önce", () => {
 });
 test("baştan eşleşme, kelime başı eşleşmeden önce gelir", () => {
   const r = labels("tur");
-  assert.equal(r[0], "Turkey");
+  assert.equal(r[0], "Türkiye (tümü)");
   assert.ok(r.indexOf("Turin, Italy") < r.length);
   assert.equal(labels("york")[0], "New York, United States"); // kelime başı
 });
@@ -52,4 +52,27 @@ test("boş / boşluk sorgu ve limit", () => {
 test("placeCity", () => {
   assert.equal(placeCity("Manisa, Turkey"), "Manisa");
   assert.equal(placeCity("Germany"), "Germany");
+});
+
+test("kodlar: plaka, dünya şehri, ülke; hepsi benzersiz", () => {
+  assert.equal(new Set(PLACES.map((p) => p.code)).size, PLACES.length);
+  assert.equal(labelCode("İzmir, Turkey"), "TR-35");
+  assert.equal(labelCode("istanbul, turkey"), "TR-34");
+  assert.equal(labelCode("Berlin, Germany"), "DE-berlin");
+  assert.equal(labelCode("Germany"), "DE");
+  assert.equal(codeLabel("TR-45"), "Manisa, Turkey");
+  assert.equal(codeLabel("nope"), undefined);
+  const plates = PLACES.filter((p) => p.countryCode === "TR" && p.city).map((p) => Number(p.code.slice(3)));
+  assert.deepEqual([...plates].sort((a, b) => a - b), Array.from({ length: 81 }, (_, i) => i + 1));
+});
+test("Türkiye (tümü): turkey / türkiye yazınca ilk öneri; eski 'Turkey' etiketi TR'ye çözülür", () => {
+  assert.equal(labels("turkey")[0], "Türkiye (tümü)");
+  assert.equal(labels("türkiye")[0], "Türkiye (tümü)");
+  assert.equal(labels("turk")[0], "Türkiye (tümü)");
+  assert.equal(labelCode("Turkey"), "TR");
+  assert.equal(labelCode("Türkiye (tümü)"), "TR");
+});
+test("labelCode: yalın şehir adı da çözülür", () => {
+  assert.equal(labelCode("İzmir"), "TR-35");
+  assert.equal(labelCode("Dünya geneli"), undefined);
 });

@@ -8,6 +8,7 @@ import { company, job } from "@/db/schema";
 import { displayCompanyName } from "@/lib/company-name";
 import { detectFields } from "@/lib/fields";
 import { clusterId } from "@/lib/job-cluster";
+import { jobGeo } from "@/lib/geo";
 import { cleanUrl, draftFromText, fetchJobPage, isLinkedIn, type Draft } from "@/lib/job-add";
 import { detectSeniority } from "@/lib/seniority";
 import { getSession } from "@/lib/session";
@@ -68,6 +69,7 @@ export async function addJobAction(_prev: AddState, fd: FormData): Promise<AddSt
     companyName,
     clusterId: clusterId({ companyName, title, location, country: null }),
     location,
+    ...jobGeo({ location, source: "manual", title, description }),
     seniority: detectSeniority(title, description ?? ""),
     fields: detectFields(title, description ?? ""),
     description,
