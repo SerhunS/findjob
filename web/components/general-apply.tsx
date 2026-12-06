@@ -1,10 +1,11 @@
 import { DocLinks, MailPreview, type DocMeta } from "@/components/apply-docs";
 import { GenerateGeneralButton } from "@/components/generate-general-button";
 import { Button } from "@/components/ui/button";
+import { companyLabel } from "@/lib/company-name";
 import { buildMailto } from "@/lib/apply";
 import { companyLang, generalSubject, pickGeneralEmail } from "@/lib/general-mail";
 
-type Co = { id: string; name: string; country: string | null; website: string | null; verifiedAt: Date | null };
+type Co = { id: string; name: string; displayName?: string | null; country: string | null; website: string | null; verifiedAt: Date | null };
 const safe = (u: string) => (/^https?:\/\//i.test(u) ? u : undefined);
 
 /** "Genel başvuru": ilan olmasa da firmaya. Kariyer sayfası bağlantısı ve/veya genel e-postaya CV ekli mail; kanıt yoksa önce doğrulama. */
@@ -14,7 +15,7 @@ export function GeneralApplyBox({ company, emails, careers, docs }: { company: C
   const cvPdf = docs.find((d) => d.kind === "cv_pdf");
   const mail = docs.find((d) => d.kind === "mail")?.body ?? "";
   const lang = companyLang({ country: company.country, website: company.website, emails });
-  const subject = generalSubject(lang, company.name);
+  const subject = generalSubject(lang, companyLabel(company));
   return (
     <section aria-label="Genel başvuru" className="grid gap-3 border border-line bg-surface p-4" data-testid="general-apply">
       <h3 className="caption-mono text-fg-muted">Genel başvuru</h3>

@@ -192,7 +192,8 @@ export const cv = pgTable(
 
 export const company = pgTable("company", {
   id: text("id").primaryKey(),
-  name: text("name").notNull(),
+  name: text("name").notNull(), // resmî (hukuki) ad
+  displayName: text("display_name"), // okunur ad (lib/company-name); boşsa name gösterilir
   normalizedName: text("normalized_name").notNull().unique(),
   domain: text("domain"),
   website: text("website"),
@@ -234,6 +235,7 @@ export const job = pgTable(
     title: text("title").notNull(),
     companyId: text("company_id").references(() => company.id, { onDelete: "set null" }),
     companyName: text("company_name"), // kaynaktaki ham ad
+    clusterId: text("cluster_id"), // aynı firma + sadeleşmiş başlık + ülke (lib/job-cluster); null = tek başına
     location: text("location"),
     country: text("country"),
     remote: boolean("remote"),
@@ -252,6 +254,7 @@ export const job = pgTable(
     uniqueIndex("job_source_external_uq").on(t.source, t.externalId),
     index("job_seniority_idx").on(t.seniority),
     index("job_last_seen_idx").on(t.lastSeenAt),
+    index("job_cluster_idx").on(t.clusterId),
     index("job_fields_gin_idx").using("gin", t.fields),
     check("job_seniority_check", inList(t.seniority, JOB_SENIORITY_IDS)),
     check("job_apply_method_check", sql`${t.applyMethod} is null or ${t.applyMethod} in (${sql.raw(q(APPLY_METHODS))})`),

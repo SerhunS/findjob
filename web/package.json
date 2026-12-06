@@ -19,6 +19,8 @@
     "test:unit": "node --import tsx --test lib/*.test.ts collect/*.test.ts",
     "test:db": "tsx scripts/db-check.ts",
     "collect": "tsx scripts/collect.ts",
+    "db:backfill-names": "tsx scripts/backfill-v3.ts names",
+    "db:backfill-clusters": "tsx scripts/backfill-v3.ts clusters",
     "db:cleanup-nontech": "tsx scripts/cleanup-nontech.ts",
     "screens": "tsx scripts/screens.ts",
     "reset:link": "tsx scripts/reset-link.ts"

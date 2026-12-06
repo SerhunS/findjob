@@ -1,4 +1,5 @@
 "use server";
+import { displayCompanyName } from "@/lib/company-name";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
@@ -32,7 +33,7 @@ export async function addCompanyAction(_prev: AddCompanyState, fd: FormData): Pr
   const id = randomUUID();
   const [created] = await db
     .insert(company)
-    .values({ id, name, normalizedName: normalized, domain: url.hostname.replace(/^www\./, ""), website: url.origin, source: "manual" })
+    .values({ id, name, displayName: displayCompanyName(name), normalizedName: normalized, domain: url.hostname.replace(/^www\./, ""), website: url.origin, source: "manual" })
     .onConflictDoNothing({ target: company.normalizedName })
     .returning({ id: company.id });
   let target = created?.id;

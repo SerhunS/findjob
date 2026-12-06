@@ -104,7 +104,7 @@ test("Firma ekle: firma oluşur, Hedef firma olur, doğrulanır ve sayfasına gi
   await page.getByRole("textbox", { name: "Web sitesi" }).fill("https://acme.com");
   await page.getByRole("button", { name: "Ekle", exact: true }).click();
   await page.waitForURL(/\/firmalar\/(?!\?)[^/?]+$/, { timeout: 30_000 });
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Acme Corp");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Acme");
   await expect(page.getByRole("button", { name: "Hedeflerimde" }).first()).toHaveAttribute("aria-pressed", "true");
   const [c] = await sql`select id, source, domain, website, verified_at from company where name = 'Acme Corp'`;
   expect(c.source).toBe("manual");

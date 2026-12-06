@@ -83,12 +83,28 @@ export function jobHref(f: JobFilters, patch: Partial<JobFilters> = {}, base = "
 /** LIKE özel karakterlerini kaçırır; kullanıcı "%" yazınca her şey eşleşmesin. */
 export const likePattern = (s: string) => `%${s.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
+/**
+ * Küme başına tek kart: ilan, kümesindeki en yeni AÇIK ilansa görünür (kümesiz ilan her zaman görünür).
+ * shortcut: temsilci süzgeçlerden bağımsız seçilir (süzgece uymayan en yeni kopya kümeyi gizleyebilir); ilan başına ilişkili alt sorgu, indeks: job_cluster_idx.
+ */
+export const clusterRep = () =>
+  sql`(${job.clusterId} is null or ${job.id} = (select j2.id from job j2 where j2.cluster_id = ${job.clusterId} and j2.closed_at is null order by coalesce(j2.posted_at, j2.first_seen_at) desc, j2.id desc limit 1))`;
+
+/** Kümelerdeki açık ilan sayısı ("N kaynakta"). */
+export async function clusterCounts(ids: (string | null)[]): Promise<Map<string, number>> {
+  const list = [...new Set(ids.filter((x): x is string => !!x))];
+  if (!list.length) return new Map();
+  const rows = await db.select({ c: job.clusterId, n: sql<number>`count(*)::int` }).from(job).where(and(inArray(job.clusterId, list), isNull(job.closedAt))).groupBy(job.clusterId);
+  return new Map(rows.map((r) => [r.c!, r.n]));
+}
+
 /** WHERE koşulları. `me`: oturumdaki kullanıcı; oy/başvuru birleşimleri (myVote, myApp) yalnızca ona aittir. */
 export function jobConditions(f: JobFilters, now: Date): SQL[] {
   const c: (SQL | undefined)[] = [];
   const day = 86_400_000;
   const hidden = eq(vote.value, "not_for_me");
   if (f.tab !== "basvurulan") c.push(isNull(job.closedAt));
+  if (f.tab === "yeni" || f.tab === "tumu") c.push(clusterRep());
   if (f.tab === "yeni") c.push(gte(job.firstSeenAt, new Date(now.getTime() - NEW_DAYS * day)), isNull(vote.id), isNull(application.id));
   if (f.tab === "tumu") c.push(or(isNull(vote.id), sql`${vote.value} <> 'not_for_me'`));
   if (f.tab === "basvurulan") c.push(inArray(application.status, ["applied", "interview", "rejected", "offer"]));
@@ -96,7 +112,7 @@ export function jobConditions(f: JobFilters, now: Date): SQL[] {
 
   if (f.q) {
     const p = likePattern(f.q);
-    c.push(or(sql`${job.title} ilike ${p}`, sql`${job.companyName} ilike ${p}`, sql`${job.location} ilike ${p}`));
+    c.push(or(sql`${job.title} ilike ${p}`, sql`${job.companyName} ilike ${p}`, sql`${job.location} ilike ${p}`, sql`exists (select 1 from company c where c.id = ${job.companyId} and c.display_name ilike ${p})`));
   }
   // Seviyesi bilinmeyen ilan her zaman gösterilir (lib/seniority.matchesSeniority ile aynı kural).
   if (f.seniority.length) c.push(inArray(job.seniority, [...f.seniority, "unknown"]));
@@ -130,7 +146,7 @@ export const jobOrder = (tab: JobTab) =>
       : [desc(sql`coalesce(${job.postedAt}, ${job.firstSeenAt})`), desc(job.firstSeenAt)];
 
 // shortcut: sayfalama OFFSET ile; on binlerce ilanda keyset'e geçilmeli.
-export type JobRow = { job: typeof job.$inferSelect; myVote: string | null; myApp: string | null; score: Score | null };
+export type JobRow = { job: typeof job.$inferSelect; myVote: string | null; myApp: string | null; score: Score | null; sources: number };
 
 export async function searchJobs(f: JobFilters, me: string, now = new Date()): Promise<{ rows: JobRow[]; total: number; pages: number }> {
   const where = and(...jobConditions(f, now));
@@ -173,7 +189,8 @@ export async function searchJobs(f: JobFilters, me: string, now = new Date()): P
   } else {
     raw = await full().where(where).orderBy(...jobOrder(f.tab)).limit(PAGE_SIZE).offset((f.page - 1) * PAGE_SIZE);
   }
-  const rows = raw.map((r) => ({ ...r, score: sp ? scoreJob(sp, r.job) : null }));
+  const counts = await clusterCounts(raw.map((r) => r.job.clusterId));
+  const rows = raw.map((r) => ({ ...r, score: sp ? scoreJob(sp, r.job) : null, sources: counts.get(r.job.clusterId ?? "") ?? 1 }));
   return { rows, total, pages: Math.max(1, Math.ceil(shown / PAGE_SIZE)) };
 }
 

@@ -1,3 +1,4 @@
+import { companyLabel, displayCompanyName } from "@/lib/company-name";
 import type { Metadata } from "next";
 import { Star } from "lucide-react";
 import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
@@ -75,7 +76,7 @@ export default async function IlgilendiklerimPage({ searchParams }: { searchPara
                         <h3 className="text-base font-semibold">
                           <Link href={`/ilanlar/${encodeURIComponent(j.id)}`} className="underline-offset-4 hover:underline">{j.title}</Link>
                         </h3>
-                        <p className="text-sm text-fg-muted">{[j.companyName, j.location].filter(Boolean).join(" · ")}</p>
+                        <p className="text-sm text-fg-muted">{[displayCompanyName(j.companyName), j.location].filter(Boolean).join(" · ")}</p>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
                         {status && <Badge variant="warn">{APP_STATUS_LABEL[status] ?? status}</Badge>}
@@ -107,7 +108,7 @@ export default async function IlgilendiklerimPage({ searchParams }: { searchPara
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="grid gap-0.5">
                         <h3 className="text-base font-semibold">
-                          <Link href={`/firmalar/${encodeURIComponent(c.id)}`} className="underline-offset-4 hover:underline">{c.name}</Link>
+                          <Link href={`/firmalar/${encodeURIComponent(c.id)}`} className="underline-offset-4 hover:underline">{companyLabel(c)}</Link>
                         </h3>
                       </div>
                       <InterestButton type="company" id={c.id} on />

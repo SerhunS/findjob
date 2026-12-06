@@ -7,6 +7,8 @@ import { JobMenu } from "@/components/job-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Job } from "@/db/schema";
+import { displayCompanyName } from "@/lib/company-name";
+import { shortLocation } from "@/lib/location-text";
 import { fmtScore, type Score } from "@/lib/score";
 import { ageTR, dateTR, isNewJob } from "@/lib/utils";
 import { ALL_ENGINEERING_LABEL, FIELDS, SENIORITY, UNKNOWN_SENIORITY_LABEL } from "@/lib/taxonomy";
@@ -16,7 +18,7 @@ export const fieldLabel = (id: string) => (id === "all_engineering" ? ALL_ENGINE
 export const APP_STATUS_LABEL: Record<string, string> = { prepared: "Hazırlanıyor", applied: "Başvuruldu", interview: "Yanıt geldi: mülakat", rejected: "Yanıt geldi: ret", offer: "Yanıt geldi: teklif" };
 
 /** Kompakt ilan kartı. `actions`: oturumdaki kullanıcı için yıldız, doğrula, belge oluştur ve "…" menüsü. */
-export function JobCard({ job, myVote, myApp, interested = false, actions = true, score }: { job: Job; myVote?: string | null; myApp?: string | null; interested?: boolean; actions?: boolean; score?: Score | null }) {
+export function JobCard({ job, myVote, myApp, interested = false, actions = true, score, sources = 1 }: { job: Job; myVote?: string | null; myApp?: string | null; interested?: boolean; actions?: boolean; score?: Score | null; sources?: number }) {
   const when = job.postedAt ?? job.firstSeenAt;
   const hidden = myVote === "not_for_me";
   return (
@@ -33,20 +35,21 @@ export function JobCard({ job, myVote, myApp, interested = false, actions = true
               <Building2 className="size-3.5" aria-hidden="true" />
               {job.companyId ? (
                 <Link href={`/firmalar/${encodeURIComponent(job.companyId)}`} className="underline-offset-4 hover:underline">
-                  {job.companyName}
+                  {displayCompanyName(job.companyName)}
                 </Link>
               ) : (
-                job.companyName
+                displayCompanyName(job.companyName)
               )}
             </span>
           )}
           {job.location && (
             <span className="inline-flex items-center gap-1">
               <MapPin className="size-3.5" aria-hidden="true" />
-              {job.location}
+              <span title={job.location}>{shortLocation(job.location)}</span>
             </span>
           )}
           <span>{job.source.split(":")[0]}</span>
+          {sources > 1 && <span data-testid="job-sources">{sources} kaynakta</span>}
           <time dateTime={when.toISOString()} title={dateTR(when)}>{ageTR(when)}</time>
         </p>
         <p className="flex flex-wrap gap-1.5">

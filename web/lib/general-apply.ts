@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { db } from "../db";
 import { company, companyEvidence, document, fact, profile, user } from "../db/schema";
 import { aiAvailable } from "./ai";
+import { companyLabel } from "./company-name";
 import { buildCvDoc, chooseCvField } from "./cv-doc";
 import { cvDocx, cvPdf, DOCX_MIME, PDF_MIME } from "./cv-render";
 import { slug, type GenResult } from "./documents";
@@ -32,9 +33,9 @@ export async function generateGeneralDocs(userId: string, companyId: string): Pr
   const field = chooseCvField(fields, []);
   const cvData = buildCvDoc({ name: u.name, facts, field });
   const [pdf, docx] = await Promise.all([cvPdf(cvData), cvDocx(cvData)]);
-  const mail = await composeGeneralMail(generalInput({ lang, name: u.name, company: c.name, fields, facts, links: cvData.links }), { useAi: aiAvailable() && !!prof?.aiConsent });
+  const mail = await composeGeneralMail(generalInput({ lang, name: u.name, company: companyLabel(c), fields, facts, links: cvData.links }), { useAi: aiAvailable() && !!prof?.aiConsent });
 
-  const base = `cv-${slug(u.name)}-${slug(c.name)}`;
+  const base = `cv-${slug(u.name)}-${slug(companyLabel(c))}`;
   const common = { userId, companyId, jobId: null, field };
   await db.transaction(async (tx) => {
     await tx.delete(document).where(and(eq(document.userId, userId), eq(document.companyId, companyId), isNull(document.jobId), inArray(document.kind, ["cv_pdf", "cv_docx", "mail"])));

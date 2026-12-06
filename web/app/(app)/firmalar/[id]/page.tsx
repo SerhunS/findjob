@@ -10,6 +10,8 @@ import { PageHeader } from "@/components/page-header";
 import { db } from "@/db";
 import { application, company, job, vote } from "@/db/schema";
 import { VerifyPanel, voteCounts } from "@/components/verify/verify-panel";
+import { companyLabel } from "@/lib/company-name";
+import { clusterCounts, clusterRep } from "@/lib/job-query";
 import { fmtScore, scoreFirm } from "@/lib/score";
 import { getScoreProfile } from "@/lib/score-data";
 import { voteStatus } from "@/lib/verify-parse";
@@ -45,20 +47,22 @@ export default async function FirmaDetayPage({ params, searchParams }: { params:
       .from(job)
       .leftJoin(vote, and(eq(vote.targetType, "job"), eq(vote.targetId, job.id), eq(vote.userId, user.id)))
       .leftJoin(application, and(eq(application.jobId, job.id), eq(application.userId, user.id)))
-      .where(and(eq(job.companyId, id), isNull(job.closedAt)))
+      .where(and(eq(job.companyId, id), isNull(job.closedAt), clusterRep()))
       .orderBy(desc(sql`coalesce(${job.postedAt}, ${job.firstSeenAt})`)),
   ]);
+  const counts = await clusterCounts(jobs.map((r) => r.job.clusterId));
   const [starredJobs, starredCo] = await Promise.all([interestedIds(user.id, "job", jobs.map((r) => r.job.id)), interestedIds(user.id, "company", [id])]);
   const [prof, votes] = await Promise.all([getScoreProfile(user.id), voteCounts("company", [id])]);
   const fs = prof ? scoreFirm(prof, jobs.map((r) => r.job), { verified: voteStatus(votes.get(id)?.ok ?? 0, votes.get(id)?.wrong ?? 0) === "verified", name: c.name }) : null;
   return (
     <>
-      <PageHeader no="02" section="FİRMALAR" title={c.name} meta={c.domain ?? undefined} />
+      <PageHeader no="02" section="FİRMALAR" title={companyLabel(c)} meta={c.domain ?? undefined} />
       <div className="mx-auto grid max-w-5xl gap-8 px-4 py-6 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center gap-3">
           <InterestButton type="company" id={id} on={starredCo.has(id)} size="default" />
           <p className="text-sm text-fg-muted">Hedef firmaların İlgilendiklerim sayfasında toplanır.</p>
         </div>
+        <p className="text-sm text-fg-muted" data-testid="firma-resmi-ad">Resmî ad: {c.name}</p>
         {fs && <p className="text-sm" data-testid="firma-puan-satiri"><strong>Uygunluk {fmtScore(fs.score)}/10</strong>{fs.reasons.length > 0 && <span className="text-fg-muted"> · {fs.reasons.join(" · ")}</span>}</p>}
         {dogrulama === "hata" && <p role="alert" className="border-l-2 border-warn pl-3 text-sm">Firma kaydedildi ama otomatik doğrulama tamamlanamadı. Aşağıdan yeniden dene.</p>}
         {c.website && (
@@ -73,7 +77,7 @@ export default async function FirmaDetayPage({ params, searchParams }: { params:
           ) : (
             <ul className="grid gap-3">
               {jobs.map((r) => (
-                <JobCard key={r.job.id} job={r.job} myVote={r.myVote} myApp={r.myApp} interested={starredJobs.has(r.job.id)} />
+                <JobCard key={r.job.id} job={r.job} myVote={r.myVote} myApp={r.myApp} interested={starredJobs.has(r.job.id)} sources={counts.get(r.job.clusterId ?? "") ?? 1} />
               ))}
             </ul>
           )}
