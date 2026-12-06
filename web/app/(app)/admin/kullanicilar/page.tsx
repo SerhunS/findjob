@@ -23,6 +23,7 @@ export default async function KullanicilarPage() {
       <PageHeader section="ADMİN" lead="Kayıtlı" title="kullanıcılar" meta={`${rows.length}/${MAX_USERS} kullanıcı`} />
       <div className="mx-auto grid max-w-5xl min-w-0 grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:px-8">
         <AdminTabs />
+        <p className="text-sm text-fg-muted">Kayıtlı herkes burada listelenir. Rol: &quot;admin&quot; bu yönetim sayfalarını görür, &quot;üye&quot; yalnızca uygulamayı kullanır. Kendi rolünü değiştiremezsin; kullanıcı silinince oyları anonim kalır, kişisel verileri silinir.</p>
         <div className="relative overflow-x-auto border border-line">
           <table className="w-full min-w-[44rem] text-left text-sm">
             <thead className="border-b border-line-strong bg-surface-2 text-fg-muted">

@@ -44,7 +44,7 @@ test("admin: küçük YÖNETİM grubunda Admin bağlantısı", async ({ page }) 
   await page.waitForURL("**/ilanlar");
   const rail = page.getByRole("complementary", { name: "Ana gezinme" });
   await expect(rail.getByText("Yönetim")).toBeVisible();
-  await expect(rail.getByRole("link", { name: "Admin", exact: true })).toHaveAttribute("href", "/admin/davetler");
+  await expect(rail.getByRole("link", { name: "Admin", exact: true })).toHaveAttribute("href", "/admin/saglik");
 });
 
 test.describe("mobil", () => {

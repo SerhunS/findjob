@@ -38,6 +38,7 @@ export default defineConfig({
       SETUP_TOKEN: process.env.SETUP_TOKEN,
       CRON_SECRET: "test-cron-secret-0123456789",
       VERIFY_FIXTURES: "1", // doğrulama ağ yerine lib/fixtures/verify okur (yalnızca testte)
+      HEALTH_NO_CACHE: "1", // Sağlık sayfası önbelleği kapalı (her test veritabanını sıfırlar)
       COLLECT_FIXTURES: "1", // tarama kaynakları ağ yerine collect/fixtures okur (yalnızca testte)
     },
   },

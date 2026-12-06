@@ -30,6 +30,7 @@ export default async function TaramaPage() {
         <AdminTabs />
         <section aria-labelledby="son" className="grid gap-3 border border-line bg-surface p-4 sm:p-5">
           <h2 id="son" className="text-lg font-semibold">Son tarama</h2>
+          <p className="text-sm text-fg-muted">Her kaynak için taramanın ne getirdiğini gösterir; hata varsa o kaynağın ilanları güncellenmemiş demektir. Sütunların anlamı tablonun altında.</p>
           <p className="text-sm text-fg-muted" data-testid="linkedin-kota">
             LinkedIn kotası: JSearch {kota.jsearch.used}/{kota.jsearch.limit}, Apify {kota.apify.used}/{kota.apify.limit} bu ay
           </p>
@@ -52,7 +53,9 @@ export default async function TaramaPage() {
         <section aria-labelledby="aciklama" className="grid gap-3 border border-line bg-surface p-4 sm:p-5">
           <h2 id="aciklama" className="text-lg font-semibold">Açıklamaları tamamla</h2>
           <p className="text-sm text-fg-muted" data-testid="eksik-aciklama">
-            {missing} kariyer.net ilanının açıklaması eksik. Seviye ve alan açıklamadan hesaplandığı için eksik olanlar belirsiz görünür. Düğme yalnızca eksik açıklamaları çeker (en fazla ~4 dakika); gece taraması da her gece 120 tanesini tamamlar.
+            {missing === 0
+              ? "Eksik açıklama yok. Yeni kariyer.net ilanları geldiğinde gece taraması açıklamaları kendisi tamamlar (her gece en çok 120 tane)."
+              : `${missing} kariyer.net ilanının açıklaması eksik. Seviye ve alan açıklamadan hesaplandığı için eksik olanlar belirsiz görünür. Düğme yalnızca eksik açıklamaları çeker (en fazla ~4 dakika); gece taraması da her gece 120 tanesini tamamlar.`}
           </p>
           <FillDescriptions />
         </section>

@@ -445,3 +445,19 @@ export const studentVerification = pgTable(
   },
   (t) => [uniqueIndex("student_verification_verified_email_uq").on(t.email).where(sql`${t.verifiedAt} is not null`)],
 );
+
+// Doğruluk örneklemi (admin "Sağlık"): genel etiket tablosu. kind = "seniority:<seniority_source>" | "location";
+// predicted = sistemin değeri, actual = adminin doğru dediği değer. Tablo adı görev tanımına göre seniority_label.
+export const seniorityLabel = pgTable(
+  "seniority_label",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind").notNull(),
+    jobId: text("job_id").notNull().references(() => job.id, { onDelete: "cascade" }),
+    predicted: text("predicted").notNull(),
+    actual: text("actual").notNull(),
+    labeledBy: text("labeled_by").references(() => user.id, { onDelete: "set null" }),
+    labeledAt: tz("labeled_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("seniority_label_kind_job_uq").on(t.kind, t.jobId)],
+);

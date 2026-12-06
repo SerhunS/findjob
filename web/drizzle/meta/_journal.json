@@ -120,6 +120,13 @@
       "when": 1796535142414,
       "tag": "0016_l-linkedin-kota",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796536182270,
+      "tag": "0017_a-admin-saglik",
+      "breakpoints": true
     }
   ]
 }
