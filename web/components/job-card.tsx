@@ -1,6 +1,7 @@
-import { Building2, ExternalLink, MapPin } from "lucide-react";
+import { ExternalLink, MapPin } from "lucide-react";
 import Link from "next/link";
 import { unhideJob } from "@/app/(app)/ilanlar/actions";
+import { CompanyLine } from "@/components/company-line";
 import { GenerateDocsButton } from "@/components/generate-docs-button";
 import { InterestButton } from "@/components/interest-button";
 import { JobMenu } from "@/components/job-menu";
@@ -24,24 +25,13 @@ export function JobCard({ job, myVote, myApp, interested = false, actions = true
   return (
     <li className="grid gap-2 border border-line bg-surface p-4 sm:grid-cols-[1fr_auto] sm:items-center" data-testid="job-card">
       <div className="grid min-w-0 gap-1.5">
-        <h3 className="text-base font-semibold leading-snug">
+        <h3 className="text-lg font-semibold leading-snug tracking-tight">
           <Link href={`/ilanlar/${encodeURIComponent(job.id)}`} className="underline-offset-4 hover:underline focus-visible:underline">
             {job.title}
           </Link>
         </h3>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-muted">
-          {job.companyName && (
-            <span className="inline-flex items-center gap-1">
-              <Building2 className="size-3.5" aria-hidden="true" />
-              {job.companyId ? (
-                <Link href={`/firmalar/${encodeURIComponent(job.companyId)}`} className="underline-offset-4 hover:underline">
-                  {displayCompanyName(job.companyName)}
-                </Link>
-              ) : (
-                displayCompanyName(job.companyName)
-              )}
-            </span>
-          )}
+        {job.companyName && <CompanyLine name={displayCompanyName(job.companyName)} id={job.companyId} className="text-sm" />}
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
           {job.location && (
             <span className="inline-flex items-center gap-1">
               <MapPin className="size-3.5" aria-hidden="true" />
@@ -101,7 +91,7 @@ export function ExternalLinkText({ url, children }: { url: string; children: Rea
   // Yalnızca http(s); "javascript:" gibi şemalar bağlantı olmaz.
   if (!/^https?:\/\//i.test(url)) return <span>{children}</span>;
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline underline-offset-4">
+    <a href={url} target="_blank" rel="noopener noreferrer" className="link inline-flex items-center gap-1">
       {children}
       <ExternalLink className="size-3.5" aria-hidden="true" />
     </a>

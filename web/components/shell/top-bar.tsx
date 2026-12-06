@@ -2,6 +2,7 @@
 import { FileText, LogOut, Settings, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ThemeToggle } from "@/components/theme-switch";
 import { Wordmark } from "@/components/wordmark";
 import { Avatar } from "./avatar";
 import { useSignOut } from "./sign-out";
@@ -12,6 +13,7 @@ export function TopBar({ name, email, admin }: { name: string; email: string; ad
     <div className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-bg pl-4 pr-2 pt-[env(safe-area-inset-top)] md:hidden">
       <Wordmark />
       <div className="flex items-center gap-1">
+        <ThemeToggle remote className="size-11" />
         <DropdownMenu>
           <DropdownMenuTrigger
             aria-label="Hesap menüsü"

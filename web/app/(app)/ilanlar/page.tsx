@@ -70,7 +70,7 @@ export default async function IlanlarPage({ searchParams }: { searchParams: Prom
         <SubTabs tabs={TABS} active={f.tab} base="/ilanlar" label="İlan listeleri" />
         {!defaults && (
           <p className="text-sm text-fg-muted">
-            Tüm ilanlar gösteriliyor. <Link href="/baslangic" className="underline underline-offset-4">Profilini tamamla</Link>, sana uygun olanlar öne çıksın.
+            Tüm ilanlar gösteriliyor. <Link href="/baslangic" className="link">Profilini tamamla</Link>, sana uygun olanlar öne çıksın.
           </p>
         )}
         <form method="get" action="/ilanlar" role="search" className="grid gap-4" key={JSON.stringify(f)}>
@@ -188,9 +188,9 @@ export default async function IlanlarPage({ searchParams }: { searchParams: Prom
 
         {pages > 1 && (
           <nav aria-label="Sayfalar" className="flex items-center justify-between text-sm">
-            {f.page > 1 ? <Link href={jobHref(f, { page: f.page - 1 })} rel="prev" className="inline-flex min-h-11 items-center underline underline-offset-4">Önceki</Link> : <span />}
+            {f.page > 1 ? <Link href={jobHref(f, { page: f.page - 1 })} rel="prev" className="link inline-flex min-h-11 items-center">Önceki</Link> : <span />}
             <span className="caption-mono text-fg-muted">{f.page} / {pages}</span>
-            {f.page < pages ? <Link href={jobHref(f, { page: f.page + 1 })} rel="next" className="inline-flex min-h-11 items-center underline underline-offset-4">Sonraki</Link> : <span />}
+            {f.page < pages ? <Link href={jobHref(f, { page: f.page + 1 })} rel="next" className="link inline-flex min-h-11 items-center">Sonraki</Link> : <span />}
           </nav>
         )}
       </div>

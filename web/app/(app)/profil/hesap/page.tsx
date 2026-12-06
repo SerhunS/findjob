@@ -23,13 +23,13 @@ export default async function HesapPage() {
         <p className="text-sm text-fg-muted">Durum: <span className="text-fg">Ücretsiz plan</span></p>
         <div className="flex flex-wrap items-center gap-4">
           <PricingModal />
-          <Link href="/uyelik#ogrenci" className="text-sm underline underline-offset-4">Öğrenci doğrulaması</Link>
+          <Link href="/uyelik#ogrenci" className="link text-sm">Öğrenci doğrulaması</Link>
         </div>
       </section>
       <section aria-labelledby="h-oturum" className="grid gap-3">
         <h2 id="h-oturum" className="text-lg font-semibold">Oturum ve veri</h2>
         <LogoutButton />
-        <p className="text-sm text-fg-muted">Şifre değiştirme sonraki aşamada eklenecek. <Link href="/kvkk" className="underline underline-offset-4">KVKK aydınlatma metni</Link></p>
+        <p className="text-sm text-fg-muted">Şifre değiştirme sonraki aşamada eklenecek. <Link href="/kvkk" className="link">KVKK aydınlatma metni</Link></p>
       </section>
       <section aria-labelledby="h-sil" className="grid gap-3">
         <h2 id="h-sil" className="text-lg font-semibold">Hesabı sil</h2>

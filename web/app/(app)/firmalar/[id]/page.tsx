@@ -33,7 +33,7 @@ export default async function FirmaDetayPage({ params, searchParams }: { params:
         <PageHeader no="02" section="FİRMALAR" lead="Firma" title="detayı" />
         <div className="mx-auto grid max-w-5xl gap-6 px-4 py-6 sm:px-6 lg:px-8">
           <EmptyState icon={<SearchX />} title="Bu firma bulunamadı.">
-            <Link href="/firmalar" className="underline underline-offset-4">Firmalara dön</Link>.
+            <Link href="/firmalar" className="link">Firmalara dön</Link>.
           </EmptyState>
         </div>
       </>
@@ -56,7 +56,7 @@ export default async function FirmaDetayPage({ params, searchParams }: { params:
   const fs = prof ? scoreFirm(prof, jobs.map((r) => ({ ...r.job, verified: !!r.job.verifiedAt })), { verified: voteStatus(votes.get(id)?.ok ?? 0, votes.get(id)?.wrong ?? 0) === "verified", name: c.name }) : null;
   return (
     <>
-      <PageHeader no="02" section="FİRMALAR" title={companyLabel(c)} meta={c.domain ?? undefined} />
+      <PageHeader no="02" section="FİRMALAR" dot title={companyLabel(c)} meta={c.domain ?? undefined} />
       <div className="mx-auto grid max-w-5xl gap-8 px-4 py-6 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center gap-3">
           <InterestButton type="company" id={id} on={starredCo.has(id)} size="default" />

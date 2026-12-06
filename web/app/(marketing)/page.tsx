@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowLink } from "@/components/arrow-button";
 import { PricingModal } from "@/components/pricing-modal";
 import { SkipLink } from "@/components/skip-link";
+import { ThemeToggle } from "@/components/theme-switch";
 import { buttonVariants } from "@/components/ui/button";
 import { Wordmark } from "@/components/wordmark";
 import { getSession } from "@/lib/session";
@@ -81,6 +82,7 @@ export default async function Landing() {
           <div className="flex items-center gap-2">
             <PricingModal variant="outline" size="sm" />
             <Link href={cta.href} className={buttonVariants({ variant: "outline", size: "sm" })}>{cta.label}</Link>
+            <ThemeToggle remote={loggedIn} />
           </div>
         </div>
       </header>

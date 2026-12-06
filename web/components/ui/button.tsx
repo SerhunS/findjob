@@ -13,7 +13,7 @@ export const buttonVariants = cva(
         secondary: "border border-line-strong bg-surface-2 text-fg hover:border-control",
         outline: "border border-line-strong bg-surface-2 text-fg hover:border-control",
         ghost: "text-fg hover:bg-surface-2",
-        link: "text-fg underline underline-offset-4 hover:no-underline",
+        link: "text-link underline underline-offset-4 hover:no-underline",
         destructive: "border border-bad bg-transparent text-bad hover:bg-surface-2",
       },
       size: {

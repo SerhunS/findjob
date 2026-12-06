@@ -29,7 +29,7 @@ function Features({ items }: { items: readonly string[] }) {
   return (
     <ul className="grid gap-2 text-sm">
       {items.map((f) => (
-        <li key={f} className="flex gap-2"><span aria-hidden="true" className="text-accent">✓</span>{f}</li>
+        <li key={f} className="flex gap-2"><span aria-hidden="true" className="text-accent-text">✓</span>{f}</li>
       ))}
     </ul>
   );
@@ -66,7 +66,7 @@ export function PricingPlans() {
             {period === "quarterly" && <p className="mt-1 text-sm text-fg-muted">aylık ~{perMonth(plan)} TL</p>}
           </div>
           {plan.needsStudent && (
-            <p className="text-sm"><Link href="/uyelik#ogrenci" className="underline underline-offset-4">Öğrenci doğrulaması gerekli</Link></p>
+            <p className="text-sm"><Link href="/uyelik#ogrenci" className="link">Öğrenci doğrulaması gerekli</Link></p>
           )}
           <Features items={PRO_FEATURES} />
           <Button type="button" disabled className="w-full">Ödeme yakında</Button>

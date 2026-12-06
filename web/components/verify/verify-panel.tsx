@@ -70,7 +70,7 @@ export async function VerifyPanel({ type, id, companyId, userId, admin, verified
         <dl className="grid gap-1 text-sm">
           <div className="flex gap-2"><dt className="text-fg-muted">İlan durumu:</dt><dd data-testid="ilan-durumu">{job.closedAt ? `Kapandı (${stamp(job.closedAt)})` : "Açık"}</dd></div>
           {job.applyMethod && (
-            <div className="flex gap-2"><dt className="text-fg-muted">Başvuru yöntemi:</dt><dd>{METHOD_LABEL[job.applyMethod] ?? job.applyMethod}{job.applyEmail && <> · <a href={`mailto:${job.applyEmail}`} className="underline underline-offset-4">{job.applyEmail}</a></>}</dd></div>
+            <div className="flex gap-2"><dt className="text-fg-muted">Başvuru yöntemi:</dt><dd>{METHOD_LABEL[job.applyMethod] ?? job.applyMethod}{job.applyEmail && <> · <a href={`mailto:${job.applyEmail}`} className="link">{job.applyEmail}</a></>}</dd></div>
           )}
         </dl>
       )}

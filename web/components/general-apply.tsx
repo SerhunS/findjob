@@ -25,7 +25,7 @@ export function GeneralApplyBox({ company, emails, careers, docs }: { company: C
         ) : (
           <p className="text-sm">
             <strong>Önce doğrula:</strong> <span className="text-fg-muted">kariyer sayfası ve e-postayı bulmak için </span>
-            <a href="#dogrula" className="underline underline-offset-4">Doğrulama bölümünde</a> <span className="text-fg-muted">&quot;Doğrula&quot; düğmesine bas.</span>
+            <a href="#dogrula" className="link">Doğrulama bölümünde</a> <span className="text-fg-muted">&quot;Doğrula&quot; düğmesine bas.</span>
           </p>
         )
       )}

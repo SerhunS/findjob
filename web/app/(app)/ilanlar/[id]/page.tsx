@@ -8,6 +8,7 @@ import { ApplyBox, MailPreview } from "@/components/apply-docs";
 import { GenerateDocsButton } from "@/components/generate-docs-button";
 import { InterestButton } from "@/components/interest-button";
 import { APP_STATUS_LABEL, ExternalLinkText, fieldLabel, seniorityLabel } from "@/components/job-card";
+import { CompanyLine } from "@/components/company-line";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,7 +38,7 @@ export default async function IlanDetayPage({ params }: { params: Promise<{ id: 
         <PageHeader no="01" section="İLANLAR" lead="İlan" title="detayı" />
         <div className="mx-auto grid max-w-5xl gap-6 px-4 py-6 sm:px-6 lg:px-8">
           <EmptyState icon={<SearchX />} title="Bu ilan bulunamadı.">
-            İlan kaldırılmış olabilir. <Link href="/ilanlar" className="underline underline-offset-4">İlanlara dön</Link>.
+            İlan kaldırılmış olabilir. <Link href="/ilanlar" className="link">İlanlara dön</Link>.
           </EmptyState>
         </div>
       </>
@@ -61,7 +62,7 @@ export default async function IlanDetayPage({ params }: { params: Promise<{ id: 
   const when = row.postedAt ?? row.firstSeenAt;
   return (
     <>
-      <PageHeader no="01" section="İLANLAR" title={row.title} meta={[company, row.location, dateTR(when)].filter(Boolean).join(" · ")} />
+      <PageHeader large title={row.title} sub={row.companyName ? <CompanyLine name={company} id={row.companyId} /> : undefined} meta={[row.location, dateTR(when)].filter(Boolean).join(" · ")} />
       <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:px-8">
         <div className="grid min-w-0 gap-6">
         <p className="flex flex-wrap gap-1.5">
@@ -108,12 +109,6 @@ export default async function IlanDetayPage({ params }: { params: Promise<{ id: 
             <div className="flex gap-2">
               <dt>Kaynak:</dt>
               <dd><ExternalLinkText url={row.url}>{row.source.split(":")[0]}</ExternalLinkText></dd>
-            </div>
-          )}
-          {row.companyName && (
-            <div className="flex gap-2">
-              <dt>Firma:</dt>
-              <dd>{row.companyId ? <Link href={`/firmalar/${encodeURIComponent(row.companyId)}`} className="underline underline-offset-4">{company}</Link> : company}</dd>
             </div>
           )}
         </dl>

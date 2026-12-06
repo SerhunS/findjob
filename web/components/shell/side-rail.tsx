@@ -19,7 +19,7 @@ function RailLink({ href, label, icon: Icon }: Pick<NavItem, "href" | "label" | 
       aria-current={on ? "page" : undefined}
       data-nav-item
       className={cn(
-        "group relative flex h-[34px] items-center gap-2.5 rounded-md px-2.5 text-[13px] text-fg-muted hover:bg-accent-soft hover:text-accent max-lg:justify-center max-lg:px-0",
+        "group relative flex h-[34px] items-center gap-2.5 rounded-md px-2.5 text-[13px] text-fg-muted hover:bg-accent-soft hover:text-accent-text max-lg:justify-center max-lg:px-0",
         on && "bg-surface-2 font-medium text-fg",
       )}
     >

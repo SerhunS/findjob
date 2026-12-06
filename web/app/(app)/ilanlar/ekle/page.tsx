@@ -14,7 +14,7 @@ export default async function IlanEklePage() {
       <div className="mx-auto grid max-w-3xl gap-6 px-4 py-6 sm:px-6 lg:px-8">
         <p className="text-sm text-fg-muted">
           Gördüğün bir ilanı (LinkedIn ya da başka bir site) listeye ekle. LinkedIn sayfayı çoğu zaman sunucuya açmaz; en güvenlisi ilan metnini kopyalayıp yapıştırmaktır.{" "}
-          <Link href="/ilanlar" className="underline underline-offset-4">İlanlara dön</Link>
+          <Link href="/ilanlar" className="link">İlanlara dön</Link>
         </p>
         <JobAddForm />
       </div>
