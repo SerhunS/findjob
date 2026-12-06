@@ -23,7 +23,7 @@ export function chooseCvField(profileFields: string[], jobFields: string[]): str
 export type FactRow = { id?: string; kind: string; data: unknown };
 /** sectionOrder: bölüm anahtarları (cv-order); itemOrder: kayıt kimlikleri. İlana özel CV: genel CV'nin sectionOrder'ı kopyalanır, yalnız itemOrder değişir. */
 export type CvOrder = { sectionOrder?: readonly string[] | null; itemOrder?: readonly string[] | null };
-export type CvJob = { company: string; location: string; title: string; dates: string; bullets: string[] };
+export type CvJob = { company: string; location: string; title: string; dates: string; bullets: string[]; /** Kullanılan teknolojiler (virgüllü); varsa son madde olarak "Technologies: ..." çizilir. */ tech?: string };
 export type CvProject = { name: string; tech: string; bullets: string[] };
 export type CvSchool = { school: string; location: string; degree: string; dates: string; bullets: string[] };
 // Şablonun yapısı: sabit İngilizce başlıklar, bölüm sırası kullanıcıya ait (varsayılan şablon sırası); sütun/ikon yok.
@@ -80,7 +80,7 @@ export function buildCvDoc(o: { name: string; facts: FactRow[]; field: string },
     headline: s(contact.headline) || fieldHeadline(o.field),
     contact: [s(contact.location), s(contact.phone), s(contact.email), ...links.map((d) => bare(s(d.url)))].filter(Boolean),
     summary: by("summary").map((d) => s(d.text))[0] ?? "",
-    experience: by("experience").map((d) => ({ company: s(d.company), location: s(d.location), title: s(d.title), dates: range(d), bullets: a(d.bullets) })),
+    experience: by("experience").map((d) => ({ company: s(d.company), location: s(d.location), title: s(d.title), dates: range(d), bullets: a(d.bullets), tech: a(d.tech).join(", ") })),
     skills: by("skill").map((d) => ({ category: s(d.category), items: a(d.items).join(", ") })).filter((x) => x.items),
     certifications: certs.filter((c) => s(c)),
     projects: by("project").map((d) => ({ name: s(d.name), tech: a(d.tech).join(", "), bullets: [s(d.description), ...a(d.bullets)].filter(Boolean) })),
@@ -105,7 +105,7 @@ export function cvBlocks(cv: CvDoc): Block[] {
   const bullets = (l: string[]): Block[] => l.map((x) => ({ t: "bullet", a: x }));
   const body: Record<SectionKey, () => void> = {
     summary: () => sec("PROFESSIONAL SUMMARY", cv.summary ? [{ t: "body", a: cv.summary }] : []),
-    experience: () => sec("PROFESSIONAL EXPERIENCE", cv.experience.flatMap((e, i): Block[] => [{ t: "entry", a: e.company, b: e.location, before: i ? 120 : 20 }, { t: "entryTitle", a: e.title, b: e.dates }, ...bullets(e.bullets)])),
+    experience: () => sec("PROFESSIONAL EXPERIENCE", cv.experience.flatMap((e, i): Block[] => [{ t: "entry", a: e.company, b: e.location, before: i ? 120 : 20 }, { t: "entryTitle", a: e.title, b: e.dates }, ...bullets(e.tech ? [...e.bullets, `Technologies: ${e.tech}`] : e.bullets)])),
     skill: () => sec("CORE SKILLS", cv.skills.map((k): Block => ({ t: "skill", a: k.category ? `${k.category}:` : "", b: (k.category ? " " : "") + k.items }))),
     certificate: () => sec("CERTIFICATIONS", bullets(cv.certifications)),
     project: () => sec("PROJECTS", cv.projects.flatMap((p, i): Block[] => [{ t: "project", a: p.name, b: p.tech, before: i ? 100 : 20 }, ...bullets(p.bullets)])),

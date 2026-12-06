@@ -34,6 +34,9 @@
   /* Belge önizlemesi (CV kâğıdı): her temada beyaz kâğıt, siyah metin. */
   --paper: #FFFFFF;
   --ink: #000000;
+  /* İlana özel CV farkları (kâğıt üstünde): eklenen metin vurgusu ve "öne alındı" işareti; her temada aynı. */
+  --paper-hl: #BDF0D1;
+  --paper-mark: #15803D;
   color-scheme: dark;
 }
 
@@ -83,6 +86,8 @@
   --color-bad: var(--bad);
   --color-paper: var(--paper);
   --color-ink: var(--ink);
+  --color-paper-hl: var(--paper-hl);
+  --color-paper-mark: var(--paper-mark);
 
   /* shadcn/ui eşlemesi (D2 §6.7) */
   --color-background: var(--bg);

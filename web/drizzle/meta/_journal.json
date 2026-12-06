@@ -127,6 +127,13 @@
       "when": 1796536182270,
       "tag": "0017_a-admin-saglik",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796536442930,
+      "tag": "0018_g3_ilan_cv",
+      "breakpoints": true
     }
   ]
 }

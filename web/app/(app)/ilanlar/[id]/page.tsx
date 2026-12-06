@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { SearchX } from "lucide-react";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import Link from "next/link";
 import { hideJob, unhideJob } from "../actions";
 import { EmptyState } from "@/components/empty-state";
@@ -14,17 +14,25 @@ import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { db } from "@/db";
-import { application, job, vote } from "@/db/schema";
+import { application, fact, job, profile, vote } from "@/db/schema";
 import { VerifyPanel } from "@/components/verify/verify-panel";
 import { displayCompanyName } from "@/lib/company-name";
 import { docsByJob, emailsByCompany } from "@/lib/documents";
+import { JobCvDialog } from "@/components/job-cv-dialog";
 import { MatchReportPanel } from "@/components/match-report";
+import { aiAvailable } from "@/lib/ai";
 import { interestedIds } from "@/lib/interest";
 import { ensureDescription } from "@/lib/job-detail";
 import { shortLocation } from "@/lib/location-text";
 import { getMatchReport } from "@/lib/score-data";
 import { isAdmin, requireSession } from "@/lib/session";
 import { dateTR } from "@/lib/utils";
+
+// Kanıt seçeneği etiketi: "İş: Şirket (Pozisyon)" / "Proje: Ad".
+const evidenceLabel = (f: { kind: string; data: unknown }) => {
+  const d = (f.data ?? {}) as Record<string, string>;
+  return f.kind === "project" ? `Proje: ${d.name}` : `İş: ${d.company} (${d.title})`;
+};
 
 export const metadata: Metadata = { title: "İlan detayı" };
 
@@ -46,13 +54,15 @@ export default async function IlanDetayPage({ params }: { params: Promise<{ id: 
       </>
     );
   }
-  const [[v], [a], docMap, emailMap, star, report] = await Promise.all([
+  const [[v], [a], docMap, emailMap, star, report, facts, [prof]] = await Promise.all([
     db.select({ value: vote.value }).from(vote).where(and(eq(vote.userId, user.id), eq(vote.targetType, "job"), eq(vote.targetId, id))),
     db.select({ status: application.status }).from(application).where(and(eq(application.userId, user.id), eq(application.jobId, id))),
     docsByJob(user.id, [id]),
     emailsByCompany(row.companyId ? [row.companyId] : []),
     interestedIds(user.id, "job", [id]),
     getMatchReport(user.id, id),
+    db.select({ id: fact.id, kind: fact.kind, data: fact.data }).from(fact).where(and(eq(fact.userId, user.id), inArray(fact.kind, ["experience", "project"]))).orderBy(asc(fact.sort), asc(fact.createdAt)),
+    db.select({ aiConsent: profile.aiConsent }).from(profile).where(eq(profile.userId, user.id)),
   ]);
   // Aynı ilanın diğer kaynaklardaki kopyaları (küme); kendisi de listede.
   const sources = row.clusterId
@@ -120,7 +130,18 @@ export default async function IlanDetayPage({ params }: { params: Promise<{ id: 
         </section>
         <VerifyPanel type="job" id={row.id} companyId={row.companyId} userId={user.id} admin={isAdmin(session)} verifiedAt={row.verifiedAt} job={row} />
         </div>
-        {report && <MatchReportPanel report={report} />}
+        {report && (
+          <MatchReportPanel report={report}>
+            {report.result && (
+              <JobCvDialog
+                jobId={row.id}
+                missing={[...report.result.missing.required.map((name) => ({ name, required: true })), ...report.result.missing.preferred.map((name) => ({ name, required: false }))]}
+                evidence={facts.map((f) => ({ id: f.id, label: evidenceLabel(f) }))}
+                ai={{ available: aiAvailable(), consent: !!prof?.aiConsent }}
+              />
+            )}
+          </MatchReportPanel>
+        )}
       </div>
     </>
   );

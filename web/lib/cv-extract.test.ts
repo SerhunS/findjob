@@ -91,8 +91,8 @@ test("Türkçe CV: bölümler ve tarihler", () => {
   assert.deepEqual(of(d, "summary")[0].text, "Bilgisayar mühendisliği öğrencisi; web servisleri ve test otomasyonu ile ilgileniyor.");
   const ex = of(d, "experience");
   assert.equal(ex.length, 2);
-  assert.deepEqual(ex[0], { company: "Örnek Yazılım A.Ş.", location: "", title: "Teknik Destek Uzmanı", start: "2024-06", end: "2024-09", bullets: ["Müşteri taleplerini CRM üzerinden çözdü", "Sipariş sistemi hatalarını inceledi"] });
-  assert.deepEqual(ex[1], { company: "Deneme Teknoloji", location: "", title: "Stajyer", start: "2023-06", end: "2023-08", bullets: ["Test senaryoları yazdı"] });
+  assert.deepEqual(ex[0], { company: "Örnek Yazılım A.Ş.", location: "", title: "Teknik Destek Uzmanı", start: "2024-06", end: "2024-09", bullets: ["Müşteri taleplerini CRM üzerinden çözdü", "Sipariş sistemi hatalarını inceledi"], tech: [] });
+  assert.deepEqual(ex[1], { company: "Deneme Teknoloji", location: "", title: "Stajyer", start: "2023-06", end: "2023-08", bullets: ["Test senaryoları yazdı"], tech: [] });
   assert.deepEqual(of(d, "education"), [{ school: "Örnek Üniversitesi", location: "", degree: "Bilgisayar Mühendisliği, Lisans", start: "2020-01", end: "", gpa: "3,10/4,00", note: "" }]);
   const pr = of(d, "project")[0];
   assert.equal(pr.name, "Sipariş Takip");
@@ -111,8 +111,8 @@ test("İngilizce CV: ayrı satırlı başlık, sarkan madde, tarihsiz biçimler"
   assert.match(String(of(d, "summary")[0].text), /^Support engineer/);
   const ex = of(d, "experience");
   assert.equal(ex.length, 2);
-  assert.deepEqual(ex[0], { company: "Example Corp", location: "", title: "Senior Support Engineer", start: "2021-01", end: "", bullets: ["Led a team of four", "Wrote runbooks for the on-call rotation"] });
-  assert.deepEqual(ex[1], { company: "Other Co", location: "", title: "Support Analyst", start: "2018-01", end: "2020-12", bullets: [] });
+  assert.deepEqual(ex[0], { company: "Example Corp", location: "", title: "Senior Support Engineer", start: "2021-01", end: "", bullets: ["Led a team of four", "Wrote runbooks for the on-call rotation"], tech: [] });
+  assert.deepEqual(ex[1], { company: "Other Co", location: "", title: "Support Analyst", start: "2018-01", end: "2020-12", bullets: [], tech: [] });
   const ed = of(d, "education")[0];
   assert.equal(ed.school, "Sample University");
   assert.equal(ed.degree, "BSc Computer Science");

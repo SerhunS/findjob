@@ -50,3 +50,10 @@ test("başlık: kullanıcının başlığı önce, yoksa ilanın alan etiketi, o
   assert.equal(buildCvDoc({ name: "X", facts: f, field: "all_engineering" }).headline, "");
   assert.equal(buildCvDoc({ name: "X", facts: [...f, { kind: "contact", data: { headline: "QA Engineer" } }], field: "backend" }).headline, "QA Engineer");
 });
+
+test("deneyim teknolojileri: varsa son madde olarak 'Technologies: ...' çizilir, yoksa madde eklenmez", () => {
+  const f = (tech: string[]) => [{ kind: "experience", data: { company: "X", title: "Dev", start: "2024-01", end: "", bullets: ["A"], tech } }];
+  const bullets = (tech: string[]) => cvBlocks(buildCvDoc({ name: "A", facts: f(tech), field: "all_engineering" })).filter((b) => b.t === "bullet").map((b) => b.a);
+  assert.deepEqual(bullets(["Kafka", "Redis"]), ["A", "Technologies: Kafka, Redis"]);
+  assert.deepEqual(bullets([]), ["A"]);
+});

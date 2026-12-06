@@ -40,6 +40,8 @@ export default defineConfig({
       VERIFY_FIXTURES: "1", // doğrulama ağ yerine lib/fixtures/verify okur (yalnızca testte)
       HEALTH_NO_CACHE: "1", // Sağlık sayfası önbelleği kapalı (her test veritabanını sıfırlar)
       COLLECT_FIXTURES: "1", // tarama kaynakları ağ yerine collect/fixtures okur (yalnızca testte)
+      AI_BASE_URL: "http://ai.invalid/v1", // yapay zekâ "açık" görünür; AI_FIXTURES ağa çıkmadan sabit özet yazar (yalnızca testte)
+      AI_FIXTURES: "1",
     },
   },
 });
