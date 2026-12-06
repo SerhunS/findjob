@@ -10,7 +10,7 @@ const TEXT = "Backend Developer\nAcme Teknoloji · İstanbul, Türkiye\n\nGo ve 
 test("metin yapıştır -> önizle -> ekle -> İlanlar'da görünür; aynı bağlantı ikinci kez eklenmez", async ({ page }) => {
   await login(page, ADMIN.email, ADMIN.password);
   await page.waitForURL("**/ilanlar");
-  await page.getByRole("link", { name: "LinkedIn ilanı ekle" }).click();
+  await page.goto("/ilanlar/ekle"); // listede bağlantı yok; rota duruyor
   await page.getByLabel("İlan bağlantısı ve/veya ilan metni").fill(`https://www.linkedin.com/jobs/view/4242/?trackingId=abc\n${TEXT}`);
   await page.getByRole("button", { name: "Önizle" }).click();
   await expect(page.getByRole("textbox", { name: "Unvan" })).toHaveValue("Backend Developer");

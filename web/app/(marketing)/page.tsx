@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { ArrowLink } from "@/components/arrow-button";
+import { PricingModal } from "@/components/pricing-modal";
 import { SkipLink } from "@/components/skip-link";
 import { buttonVariants } from "@/components/ui/button";
 import { Wordmark } from "@/components/wordmark";
@@ -67,10 +68,8 @@ export default async function Landing() {
   return (
     <>
       <SkipLink />
-      {/* Hero */}
-      <section data-surface="ink" className={cn("relative overflow-hidden pb-16 lg:pb-24", ink)}>
-        <div aria-hidden="true" className="bg-dots absolute inset-0 opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent_70%)]" />
-        <header className={cn(wrap, "relative flex items-center justify-between pt-[calc(1rem+env(safe-area-inset-top))]")}>
+      <header data-surface="ink" className="sticky top-0 z-40 border-b border-line bg-bg/90 text-fg backdrop-blur-md">
+        <div className={cn(wrap, "flex items-center justify-between py-3 pt-[calc(0.75rem+env(safe-area-inset-top))]")}>
           <div className="flex items-center gap-10">
             <Wordmark />
             <nav aria-label="Sayfa bölümleri" className="hidden gap-6 text-sm text-fg-muted md:flex">
@@ -80,9 +79,14 @@ export default async function Landing() {
             </nav>
           </div>
           <div className="flex items-center gap-2">
+            <PricingModal variant="outline" size="sm" />
             <Link href={cta.href} className={buttonVariants({ variant: "outline", size: "sm" })}>{cta.label}</Link>
           </div>
-        </header>
+        </div>
+      </header>
+      {/* Hero */}
+      <section data-surface="ink" className={cn("relative overflow-hidden pb-16 lg:pb-24", ink)}>
+        <div aria-hidden="true" className="bg-dots absolute inset-0 opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent_70%)]" />
         <main id="ana-icerik" className={cn(wrap, "relative mt-16 lg:mt-24")}>
           <p className="caption-mono text-fg-muted">
             <span className="text-accent" aria-hidden="true">●</span> davetli · ücretsiz · yazılım ve bilgisayar mühendisleri için
@@ -111,7 +115,7 @@ export default async function Landing() {
         </div>
       </section>
 
-      <div id="ozellikler" />
+      <div id="ozellikler" className="scroll-mt-20" />
       <Feature
         label="ilanlar"
         title="Her gece taranır, seviyene göre süzülür."
@@ -168,7 +172,7 @@ export default async function Landing() {
       </Feature>
 
       {/* Nasıl çalışır */}
-      <section id="nasil" className="border-t border-line bg-bg py-16 text-fg lg:py-28">
+      <section id="nasil" className="scroll-mt-20 border-t border-line bg-bg py-16 text-fg lg:py-28">
         <div className={wrap}>
           <p className="caption-mono text-fg-muted">nasıl çalışır</p>
           <h2 className="display-l mt-4 max-w-3xl">Dört adımda işin başındasın.</h2>
@@ -196,8 +200,19 @@ export default async function Landing() {
         </dl>
       </section>
 
+      {/* Üyelik */}
+      <section id="uyelik" aria-labelledby="h-uyelik" data-surface="ink" className={cn("scroll-mt-20 border-t border-line py-16", ink)}>
+        <div className={cn(wrap, "flex flex-col gap-6 md:flex-row md:items-center md:justify-between")}>
+          <div>
+            <h2 id="h-uyelik" className="display-l">Üyelik</h2>
+            <p className="mt-3 text-lg text-fg-muted">Ücretsiz başla, istersen Pro ile sınırları kaldır.</p>
+          </div>
+          <PricingModal />
+        </div>
+      </section>
+
       {/* SSS */}
-      <section id="sorular" className="border-t border-line bg-bg py-16 text-fg lg:py-28">
+      <section id="sorular" className="scroll-mt-20 border-t border-line bg-bg py-16 text-fg lg:py-28">
         <div className={cn(wrap, "grid gap-10 lg:grid-cols-[1fr_1.6fr]")}>
           <div>
             <p className="caption-mono text-fg-muted">sık sorulanlar</p>

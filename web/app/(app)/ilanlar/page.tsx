@@ -83,7 +83,6 @@ export default async function IlanlarPage({ searchParams }: { searchParams: Prom
             </div>
             <Button type="submit">Ara</Button>
           </div>
-          <p className="text-sm"><Link href="/ilanlar/ekle" className="underline underline-offset-4">LinkedIn ilanı ekle</Link></p>
           <details className="border border-line bg-surface p-4" open={sp.f === "1" && !f.q}>
             <summary className="min-h-11 cursor-pointer text-sm font-medium leading-[2.75rem]">Filtreler</summary>
             <div className="grid gap-4 pt-2">
