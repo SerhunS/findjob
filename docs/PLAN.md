@@ -83,3 +83,11 @@ Tempo: günde 4 saat, haftada 7 gün. Sıra: Faz 1 + Faz 2 paralel → Faz 3 →
 | V6 | Python öğrenen ağırlıklar + seviye sınıflandırıcı (K3, K11 adım 3) | dalga 2 | V2, V4 | sonnet/medium | — | bekliyor |
 | V7 | Faz 3 ekranları (panel, kart, filtreler, gerçekler editörü, ayarlar, admin) | dalga 3 | V1–V6 | sonnet/medium ×n | — | bekliyor |
 | V8 | Faz 4 tarayıcı eklentisi | dalga 4 | V7 | sonnet/high | — | bekliyor |
+
+## Seviye belirsizliği (S) — onaylanan: 1, 2, 5 (3, 4, 6 kullanılmayacak)
+| ID | Görev | İşçi modeli | Bitti kriteri | Durum |
+|----|-------|-------------|---------------|-------|
+| S1 | kariyer.net ilan sayfasında "Pozisyon Seviyesi"/"Deneyim" yerini gerçek sayfada doğrula, ayrıştırıcıyı düzelt | orkestratör (tarayıcı) + haiku/low — tek dosya düzeltme | gerçek sayfa örneğiyle birim testi geçer | bekliyor |
+| S2 | 1.566 kariyer.net ilanının ayrıntısını GitHub Actions'ta nazikçe çek, seviyeyi yeniden hesapla | sonnet/medium — iş akışı + betik | belirsiz oranı ölçülür ve düşer | bekliyor (DATABASE_URL GitHub sırrı) |
+| S5 | Kalan belirsizleri Groq'a sor, günlük sınırlı, kaynak 'ai' | sonnet/medium — kota + önbellek | kalan belirsiz < %5, günlük sınır testli | bekliyor |
+| — | Doğruluk ölçümü: her kaynaktan 50 örnek elle etiket, < %90 kaynak yazılmaz | orkestratör | rapor | bekliyor |
