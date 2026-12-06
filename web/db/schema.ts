@@ -416,3 +416,21 @@ export const scoreWeights = pgTable("score_weights", {
   weights: jsonb("weights").notNull(),
   updatedAt: updatedAt(),
 });
+
+// Öğrenci doğrulaması (.edu.tr e-posta kodu). Kullanıcı başına tek satır; kod yalnızca sha256(kod + userId) olarak durur.
+// Doğrulanmış e-posta tek hesaba aittir (kısmi tekil indeks). send_count/window_started_at: saatte 3 gönderim sınırı.
+export const studentVerification = pgTable(
+  "student_verification",
+  {
+    userId: text("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    codeHash: text("code_hash"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    attempts: integer("attempts").notNull().default(0),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    sendCount: integer("send_count").notNull().default(0),
+    windowStartedAt: timestamp("window_started_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("student_verification_verified_email_uq").on(t.email).where(sql`${t.verifiedAt} is not null`)],
+);

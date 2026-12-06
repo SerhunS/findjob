@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { AdminTabs } from "@/components/admin/admin-tabs";
+import { Badge } from "@/components/ui/badge";
 import { RoleSelect } from "@/components/admin/role-select";
 import { UserRowActions } from "@/components/admin/user-row-actions";
 import { PageHeader } from "@/components/page-header";
 import { db } from "@/db";
-import { user } from "@/db/schema";
+import { studentVerification, user } from "@/db/schema";
 import { MAX_USERS } from "@/lib/constants";
 import { getSession } from "@/lib/session";
+import { studentStatus } from "@/lib/student";
 import { dateTR } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Kullanıcılar" };
@@ -15,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 export default async function KullanicilarPage() {
   const me = (await getSession())?.user.id;
-  const rows = await db.select({ id: user.id, name: user.name, email: user.email, role: user.role, createdAt: user.createdAt }).from(user).orderBy(desc(user.createdAt));
+  const rows = await db.select({ id: user.id, name: user.name, email: user.email, role: user.role, createdAt: user.createdAt, studentAt: studentVerification.verifiedAt }).from(user).leftJoin(studentVerification, eq(studentVerification.userId, user.id)).orderBy(desc(user.createdAt));
   return (
     <>
       <PageHeader section="ADMİN" lead="Kayıtlı" title="kullanıcılar" meta={`${rows.length}/${MAX_USERS} kullanıcı`} />
@@ -37,7 +39,7 @@ export default async function KullanicilarPage() {
                 <tr key={u.id} className="border-b border-line last:border-0">
                   <td className="break-words px-3 py-3">{u.name}</td>
                   <td className="break-all px-3 py-3 text-fg-muted">{u.email}</td>
-                  <td className="px-3 py-3"><RoleSelect id={u.id} label={u.name} role={u.role === "admin" ? "admin" : "member"} disabled={u.id === me} /></td>
+                  <td className="px-3 py-3"><span className="flex items-center gap-1"><RoleSelect id={u.id} label={u.name} role={u.role === "admin" ? "admin" : "member"} disabled={u.id === me} />{studentStatus(u.studentAt) === "verified" && <Badge variant="ok">Öğrenci</Badge>}</span></td>
                   <td className="px-3 py-3 tabular text-fg-muted">{dateTR(u.createdAt)}</td>
                   <td className="px-3 py-3"><UserRowActions id={u.id} label={u.name} canDelete={u.role !== "admin" && u.id !== me} /></td>
                 </tr>
