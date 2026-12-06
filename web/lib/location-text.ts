@@ -12,7 +12,10 @@ const REMOTE = /^(?:remote|uzaktan|anywhere|worldwide|work from home|wfh|home of
  * shortcut: ham metin ayrıştırır; V1 yapısal yerleri (lib/geo/places) getirince bu işlev onlardan beslenecek biçimde değiştirilir, kart çağrısı aynı kalır.
  */
 export function shortLocation(raw: string | null | undefined): string {
-  const text = (raw ?? "").replace(/\([^)]*\)/g, " ").trim();
+  // kariyer.net "İstanbul(Asya) +80 il daha": geo.ts ile aynı eşik, ≥20 il tüm Türkiye sayılır.
+  const more = /\+\s*(\d+)\s*il\s+daha/i.exec(raw ?? "");
+  if (more && Number(more[1]) >= 20) return "Tüm Türkiye";
+  const text = (raw ?? "").replace(/\+\s*\d+\s*il\s+daha/i, " ").replace(/\([^)]*\)/g, " ").trim();
   if (!text) return "";
   const parts = text
     .split(/[;|/]|,|\s+[-–—]\s+/)
@@ -28,7 +31,7 @@ export function shortLocation(raw: string | null | undefined): string {
     else if (!COUNTRIES.has(n) && !places.some((x) => norm(x) === n)) places.push(p);
   }
   if (!places.length) return remote ? "Uzaktan" : turkey ? "Tüm Türkiye" : parts[0] ? clip(parts[0], 0) : "";
-  const extra = places.length - 1 + (remote ? 1 : 0);
+  const extra = places.length - 1 + (remote ? 1 : 0) + (more ? Number(more[1]) : 0);
   return clip(places[0], extra ? `+${extra}`.length + 1 : 0) + (extra ? ` +${extra}` : "");
 }
 

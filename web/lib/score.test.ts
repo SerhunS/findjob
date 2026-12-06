@@ -111,14 +111,18 @@ test("beceri: gerekli ikiye sayılır; var/eksik listeleri bölümlere göre", (
   assert.equal(r.components.skills, 17.5);
 });
 
-test("beceri: 'gerekli' bölümü yoksa ilanda anılan her beceri gerekli sayılır; varsa bölüm dışı anılanlar tercih", () => {
+test("beceri: 'gerekli' bölümü yoksa ilanda anılan her beceri gerekli sayılır; varsa görev bölümündeki teknoloji tercih, giriş (hakkımızda) yok sayılır", () => {
   const free = run(prof({}, BE), job({ description: "We use Python and Kafka daily." }));
   assert.deepEqual(free.matched.required, ["Python"]);
   assert.deepEqual(free.missing.required, ["Kafka"]);
-  const sec = run(prof({}, BE), job({ description: "We use Kafka daily.\nRequirements:\n- Python" }));
+  // G1: başlıktan önceki giriş paragrafı "hakkımızda" sayılır (eskiden tercih sayılırdı); görev bölümündeki somut teknoloji tercihtir.
+  const sec = run(prof({}, BE), job({ description: "Responsibilities:\n- Work with Kafka daily.\nRequirements:\n- Python" }));
   assert.deepEqual(sec.matched.required, ["Python"]);
   assert.deepEqual(sec.missing.preferred, ["Kafka"]);
   assert.deepEqual(sec.missing.required, []);
+  const intro = run(prof({}, BE), job({ description: "We use Kafka daily.\nRequirements:\n- Python" }));
+  assert.deepEqual(intro.missing.preferred, []);
+  assert.deepEqual(intro.missing.required, []);
 });
 
 test("beceri: başlıktaki beceri gerekli sayılır; eşanlamlılar (k8s, JS) eşleşir", () => {
