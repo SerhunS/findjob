@@ -36,8 +36,8 @@ test("ilan ve firma adı düğme yeşili: koyuda #1DB954, açıkta AA metin yeş
   await page.waitForURL(/\/ilanlar\/j1$/);
   expect(await color(page.getByRole("heading", { level: 1 }))).toBe("rgb(29, 185, 84)");
   await page.getByRole("button", { name: "Açık temaya geç" }).click();
-  await page.waitForTimeout(400);
-  expect(await color(page.getByRole("heading", { level: 1 }))).toBe("rgb(21, 128, 61)");
+  // tema geçişi animasyonlu: son renge oturana kadar bekle
+  await expect.poll(() => color(page.getByRole("heading", { level: 1 }))).toBe("rgb(21, 128, 61)");
   await page.goto("/firmalar/c1");
   expect(await color(page.getByRole("heading", { level: 1 }))).toBe("rgb(21, 128, 61)");
   await page.goto("/ilanlar?sekme=tumu&f=1");

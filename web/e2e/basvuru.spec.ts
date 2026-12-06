@@ -180,7 +180,7 @@ test("yüklenen CV Belgeler'de görünür ve iner; başka kullanıcı belgeyi in
   const panel = page.getByRole("form", { name: "Özgeçmişten doldur" });
   await panel.getByLabel(/Özgeçmiş dosyası/).setInputFiles({ name: "cv.pdf", mimeType: "application/pdf", buffer: buildPdf(CV_LINES) });
   await panel.getByRole("button", { name: "Ayıkla" }).click();
-  await expect(page.getByLabel("Önizleme")).toBeVisible();
+  await expect(page.getByLabel("Önizleme", { exact: true })).toBeVisible();
   await page.goto("/profil/belgeler");
   const row = page.getByTestId("belge").filter({ hasText: "cv.pdf" });
   await expect(row).toContainText("Yüklenen CV");

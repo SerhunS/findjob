@@ -25,7 +25,7 @@ test("PDF yükle -> önizle -> ekle; Ayıkla birincil düğme, taşma yok", asyn
   await expect(btn).toHaveClass(/bg-accent/);
   await file(page, { name: "cv.pdf", mimeType: "application/pdf", buffer: buildPdf(CV_LINES) });
   await btn.tap();
-  const prev = page.getByLabel("Önizleme");
+  const prev = page.getByLabel("Önizleme", { exact: true });
   await expect(prev.getByText("Backend Developer · Acme Software", { exact: true })).toBeVisible();
   await noOverflow(page);
   await prev.getByRole("button", { name: /^Seçilenleri ekle/ }).tap();
@@ -38,11 +38,11 @@ test("PDF yükle -> önizle -> ekle; Ayıkla birincil düğme, taşma yok", asyn
 test("DOCX yüklenir; metin yapıştırma çalışır", async ({ page }) => {
   await file(page, { name: "cv.docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", buffer: await buildDocx(CV_LINES) });
   await panel(page).getByRole("button", { name: "Ayıkla" }).tap();
-  await expect(page.getByLabel("Önizleme").getByText("Backend Developer · Acme Software", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Önizleme", { exact: true }).getByText("Backend Developer · Acme Software", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Vazgeç" }).tap();
   await panel(page).getByLabel("ya da metni yapıştır").fill("Experience\nFoo Ltd. - Destek Uzmanı\n2021 - 2022\n- Did things");
   await panel(page).getByRole("button", { name: "Ayıkla" }).tap();
-  await expect(page.getByLabel("Önizleme")).toBeVisible();
+  await expect(page.getByLabel("Önizleme", { exact: true })).toBeVisible();
 });
 
 test("hata mesajları: büyük dosya, yanlış tür, resim-only PDF", async ({ page }) => {

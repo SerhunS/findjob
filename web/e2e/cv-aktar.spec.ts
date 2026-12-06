@@ -17,7 +17,7 @@ const kinds = async () => (await sql`select kind, data from fact where user_id =
 test("PDF yükle, önizle, birini işaretsiz bırak, ekle; yalnız seçilenler kaydedilir", async ({ page }) => {
   await panel(page).getByLabel(/Özgeçmiş dosyası/).setInputFiles({ name: "cv.pdf", mimeType: "application/pdf", buffer: buildPdf(CV_LINES) });
   await panel(page).getByRole("button", { name: "Ayıkla" }).click();
-  const prev = page.getByLabel("Önizleme");
+  const prev = page.getByLabel("Önizleme", { exact: true });
   await expect(prev.getByText("Backend Developer · Acme Software", { exact: true })).toBeVisible();
   expect(await kinds()).toHaveLength(0); // önizleme hiçbir şey kaydetmez
   await page.screenshot({ path: process.env.CV_SHOT ?? "/tmp/cv-onizleme-light.png", fullPage: true });
@@ -65,7 +65,7 @@ test("yanlış tür reddedilir: uzantısı pdf olan düz metin ve .txt", async (
 test("metin yapıştır: eksik zorunlu alan eklemeyi engeller, düzeltince eklenir", async ({ page }) => {
   await panel(page).getByLabel("ya da metni yapıştır").fill("Experience\nFoo Ltd. | 2021 - 2022\n- Did things\nLanguages\nEnglish (B2)");
   await panel(page).getByRole("button", { name: "Ayıkla" }).click();
-  const prev = page.getByLabel("Önizleme");
+  const prev = page.getByLabel("Önizleme", { exact: true });
   const add = prev.getByRole("button", { name: /^Seçilenleri ekle/ });
   await expect(add).toBeDisabled(); // pozisyon yok
   await expect(prev.getByText(/Pozisyon/).first()).toBeVisible();
