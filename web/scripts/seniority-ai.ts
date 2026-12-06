@@ -18,8 +18,10 @@ if (!aiAvailable()) {
 }
 const limit = Number(process.argv.find((a) => a.startsWith("--limit="))?.split("=")[1] ?? Infinity);
 const client = postgres(url, { max: 2, prepare: false, onnotice: () => {} });
-try {
-  await runSeniorityAI(drizzle(client), { limit, apply: process.argv.includes("--apply"), log });
-} finally {
-  await client.end();
-}
+// tsx CJS çıktısında üst düzey await yok.
+runSeniorityAI(drizzle(client), { limit, apply: process.argv.includes("--apply"), log })
+  .catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  })
+  .finally(() => client.end());
