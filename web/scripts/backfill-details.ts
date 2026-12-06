@@ -22,6 +22,8 @@ const until = minutes > 0 ? Date.now() + minutes * 60_000 : Infinity;
 const DELAY_MS = 1000; // kariyer.net'e nazik: saniyede en fazla 1 detay isteği (gece taramasındaki 400 ms'den yavaş)
 
 const client = postgres(url, { max: 2, prepare: false, onnotice: () => {} });
+// tsx CJS çıktısında üst düzey await yok: main() içine alındı.
+async function main() {
 try {
   const d = drizzle(client);
   log(`bekleyen: ${await countNeedsDetail(d)} ilan`);
@@ -37,3 +39,8 @@ try {
 } finally {
   await client.end();
 }
+}
+main().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});
