@@ -1,5 +1,6 @@
 // Yerel geliştirme / e2e için tamamen sentetik veri (gerçek kişi, firma ya da e-posta yok).
 import type { Sql } from "postgres";
+import { jobGeo } from "../lib/geo";
 
 const COMPANIES: [string, string, string, string, string][] = [
   ["c-acme", "Acme Yazılım", "acme-yazilim", "Türkiye", "İstanbul"],
@@ -51,8 +52,9 @@ export async function seedDemo(sql: Sql) {
   for (const [no, title, cid, location, remote, seniority, fields, source, ago, closed] of JOBS) {
     const seen = new Date(Date.now() - ago * 86_400_000 - no * 60_000); // no: sıralama deterministik olsun
     const id = `job-${String(no).padStart(2, "0")}`;
-    await sql`insert into job (id, source, external_id, url, title, company_id, company_name, location, country, remote, seniority, fields, description, posted_at, first_seen_at, last_seen_at, closed_at)
-              values (${id}, ${source}, ${id}, ${`https://ilan.example/${id}`}, ${title}, ${cid}, ${names.get(cid)!}, ${location}, ${COMPANIES.find((c) => c[0] === cid)![3]}, ${remote}, ${seniority}, ${fields}::text[],
+    const g = jobGeo({ location, source, remote, title });
+    await sql`insert into job (id, source, external_id, url, title, company_id, company_name, location, country, remote, places, country_codes, work_mode, all_turkey, tr_eligible, seniority, fields, description, posted_at, first_seen_at, last_seen_at, closed_at)
+              values (${id}, ${source}, ${id}, ${`https://ilan.example/${id}`}, ${title}, ${cid}, ${names.get(cid)!}, ${location}, ${COMPANIES.find((c) => c[0] === cid)![3]}, ${remote}, ${g.places}::text[], ${g.countryCodes}::text[], ${g.workMode}, ${g.allTurkey}, ${g.trEligible}, ${seniority}, ${fields}::text[],
                       ${`${title} için örnek açıklama.\n\nSorumluluklar:\n- Ekiple birlikte çalışmak\n- Kod gözden geçirmek`}, ${seen.toISOString()}::timestamptz, ${seen.toISOString()}::timestamptz, ${seen.toISOString()}::timestamptz, ${closed ? new Date().toISOString() : null}::timestamptz)
               on conflict do nothing`;
   }

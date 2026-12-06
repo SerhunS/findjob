@@ -237,6 +237,12 @@ export const job = pgTable(
     location: text("location"),
     country: text("country"),
     remote: boolean("remote"),
+    // Yapılandırılmış konum (lib/geo): places = il/şehir kodları ("TR-35", "DE-berlin") ve şehri bilinmeyen yalın ülke kodu ("DE"); countryCodes = tüm ülke kodları.
+    places: text("places").array().notNull().default(sql`'{}'`),
+    countryCodes: text("country_codes").array().notNull().default(sql`'{}'`),
+    workMode: text("work_mode"), // remote | hybrid | onsite | null (bilinmiyor)
+    allTurkey: boolean("all_turkey").notNull().default(false), // "Türkiye geneli"
+    trEligible: text("tr_eligible"), // yalnız uzaktan ilanlar: yes | no | unknown (Türkiye'den başvurulabilir mi)
     seniority: text("seniority").notNull().default("unknown"),
     fields: text("fields").array().notNull().default(sql`'{}'`),
     description: text("description"),
@@ -253,6 +259,10 @@ export const job = pgTable(
     index("job_seniority_idx").on(t.seniority),
     index("job_last_seen_idx").on(t.lastSeenAt),
     index("job_fields_gin_idx").using("gin", t.fields),
+    index("job_places_gin_idx").using("gin", t.places),
+    index("job_country_codes_gin_idx").using("gin", t.countryCodes),
+    check("job_work_mode_check", sql`${t.workMode} is null or ${t.workMode} in ('remote', 'hybrid', 'onsite')`),
+    check("job_tr_eligible_check", sql`${t.trEligible} is null or ${t.trEligible} in ('yes', 'no', 'unknown')`),
     check("job_seniority_check", inList(t.seniority, JOB_SENIORITY_IDS)),
     check("job_apply_method_check", sql`${t.applyMethod} is null or ${t.applyMethod} in (${sql.raw(q(APPLY_METHODS))})`),
   ],

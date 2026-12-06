@@ -3,6 +3,7 @@ import { db } from "../db";
 import { application, job, profile, vote } from "../db/schema";
 import { scoreJob, type Score } from "./score";
 import { getScoreProfile } from "./score-data";
+import { labelCode, placeByCode } from "./places";
 import { ALL_ENGINEERING, FIELD_OR_ALL_IDS, JOB_SENIORITY_IDS } from "./taxonomy";
 
 // "gizlenen" anahtarı eski bağlantılar için kalır; arayüzde "İlgilenmediklerim".
@@ -22,18 +23,21 @@ export type JobFilters = {
   seniority: string[];
   fields: string[];
   remote: "" | "1" | "0"; // "" hepsi, "1" yalnızca uzaktan, "0" uzaktan hariç
-  place: string;
+  places: string[]; // süzgeç kodları: il "TR-35", şehir "DE-berlin", ülke "DE" (lib/places)
+  allTurkey: boolean; // yerlere ek olarak "Türkiye geneli" ilanları
+  remoteToo: boolean; // yerlere ek olarak uzaktan ilanlar
+  hideNoTr: boolean; // uzaktan olup Türkiye'den başvurulamayanları (tr_eligible=no) gizle
   source: string;
   days: number | null;
   sort: JobSort; // puan = uygunluk puanı (yeni/tümü sekmelerinde ve profil varsa), yeni = tarih
   page: number;
 };
-// shortcut: profil konumları (locations) henüz süzgece girmiyor; girince placeCity(label) ile şehir kısmı job.location ilike ile eşleştirilmeli ("Manisa, Turkey" -> "Manisa", "Manisa, Türkiye").
-export type ProfileDefaults = { seniority: string[]; fields: string[]; remoteOk: boolean } | null;
+export type ProfileDefaults = { seniority: string[]; fields: string[]; remoteOk: boolean; locations: string[] } | null;
 type Params = Record<string, string | string[] | undefined>;
 
 const list = (v: string | string[] | undefined) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 const one = (v: string | string[] | undefined) => list(v)[0] ?? "";
+const inTurkey = (c: string) => c === "TR" || c.startsWith("TR-");
 const only = (xs: string[], allowed: readonly string[]) => [...new Set(xs.filter((x) => allowed.includes(x)))];
 
 /**
@@ -47,6 +51,10 @@ export function parseJobParams(sp: Params, defaults: ProfileDefaults): JobFilter
   const submitted = one(sp.f) === "1";
   const useDefaults = !submitted && !!defaults && (tab === "yeni" || tab === "tumu");
   const days = Number(one(sp.gun));
+  // Profil konumları (etiket) koda çevrilir; varsayılan süzgeç: o yerler + (Türkiye'deyse) Türkiye geneli + (uzaktan açıksa) uzaktan.
+  const known = [...new Set((defaults?.locations ?? []).map(labelCode).filter((c): c is string => !!c))];
+  const mine = useDefaults ? known : [];
+  const trUser = !known.length || known.some(inTurkey); // yalnız konumu tamamen Türkiye dışı olan kullanıcıda varsayılan gizleme kapalı
   const page = Math.floor(Number(one(sp.sayfa)));
   return {
     tab,
@@ -54,7 +62,11 @@ export function parseJobParams(sp: Params, defaults: ProfileDefaults): JobFilter
     seniority: useDefaults ? defaults.seniority : only(list(sp.seviye), JOB_SENIORITY_IDS),
     fields: useDefaults ? defaults.fields : only(list(sp.alan), FIELD_OR_ALL_IDS),
     remote: one(sp.uzaktan) === "1" ? "1" : one(sp.uzaktan) === "0" ? "0" : useDefaults && !defaults.remoteOk ? "0" : "",
-    place: one(sp.yer).trim().slice(0, 60),
+    places: useDefaults ? mine : [...new Set(list(sp.yer).filter((c) => placeByCode(c)))].slice(0, 10),
+    allTurkey: useDefaults ? mine.some(inTurkey) : one(sp.tg) === "1",
+    remoteToo: useDefaults ? mine.length > 0 && defaults.remoteOk : one(sp.uz) === "1",
+    // Başvurulan/gizlenen sekmelerinde varsayılan kapalı: kullanıcı kendi kayıtlarını görmeden kalmasın.
+    hideNoTr: submitted ? one(sp.tr) === "1" : (tab === "yeni" || tab === "tumu") && trUser,
     source: one(sp.kaynak).trim().slice(0, 60),
     days: (DAY_OPTIONS as readonly number[]).includes(days) ? days : null,
     sort: one(sp.sirala) === "yeni" ? "yeni" : "puan",
@@ -72,7 +84,10 @@ export function jobHref(f: JobFilters, patch: Partial<JobFilters> = {}, base = "
   g.seniority.forEach((s) => p.append("seviye", s));
   g.fields.forEach((s) => p.append("alan", s));
   if (g.remote) p.set("uzaktan", g.remote);
-  if (g.place) p.set("yer", g.place);
+  g.places.forEach((c) => p.append("yer", c));
+  if (g.allTurkey) p.set("tg", "1");
+  if (g.remoteToo) p.set("uz", "1");
+  if (g.hideNoTr) p.set("tr", "1");
   if (g.source) p.set("kaynak", g.source);
   if (g.days) p.set("gun", String(g.days));
   if (g.sort === "yeni") p.set("sirala", "yeni");
@@ -82,6 +97,22 @@ export function jobHref(f: JobFilters, patch: Partial<JobFilters> = {}, base = "
 
 /** LIKE özel karakterlerini kaçırır; kullanıcı "%" yazınca her şey eşleşmesin. */
 export const likePattern = (s: string) => `%${s.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
+/**
+ * Konum süzgeci, yalnız kodlarla. Seçilenler birleşimdir (VEYA): il/şehir kodu, ülke kodu, ayrıca seçildiyse "Türkiye geneli" ve "Uzaktan".
+ * Hiçbiri seçili değilse süzgeç yoktur (undefined). İzmir seçmek Türkiye geneli ya da uzaktan ilanları getirmez.
+ */
+export function placeCondition(places: string[], allTurkey = false, remoteToo = false): SQL | undefined {
+  const overlap = (col: SQL, xs: string[]) => sql`${col} && array[${sql.join(xs.map((x) => sql`${x}`), sql`, `)}]::text[]`;
+  const cities = places.filter((x) => x.includes("-"));
+  const countries = places.filter((x) => !x.includes("-"));
+  const w: SQL[] = [];
+  if (cities.length) w.push(overlap(sql`${job.places}`, cities));
+  if (countries.length) w.push(overlap(sql`${job.countryCodes}`, countries));
+  if (allTurkey) w.push(eq(job.allTurkey, true));
+  if (remoteToo) w.push(eq(job.workMode, "remote"));
+  return w.length ? or(...w) : undefined;
+}
 
 /** WHERE koşulları. `me`: oturumdaki kullanıcı; oy/başvuru birleşimleri (myVote, myApp) yalnızca ona aittir. */
 export function jobConditions(f: JobFilters, now: Date): SQL[] {
@@ -106,10 +137,9 @@ export function jobConditions(f: JobFilters, now: Date): SQL[] {
   }
   if (f.remote === "1") c.push(eq(job.remote, true));
   if (f.remote === "0") c.push(sql`${job.remote} is not true`);
-  if (f.place) {
-    const p = likePattern(f.place);
-    c.push(or(sql`${job.location} ilike ${p}`, sql`${job.country} ilike ${p}`));
-  }
+  const loc = placeCondition(f.places, f.allTurkey, f.remoteToo);
+  if (loc) c.push(loc);
+  if (f.hideNoTr) c.push(sql`(${job.workMode} is distinct from 'remote' or ${job.trEligible} is distinct from 'no')`);
   // Kaynak türü: "greenhouse:acme" -> "greenhouse".
   if (f.source) c.push(sql`split_part(${job.source}, ':', 1) = ${f.source}`);
   if (f.days) c.push(gte(sql`coalesce(${job.postedAt}, ${job.firstSeenAt})`, new Date(now.getTime() - f.days * day)));
@@ -117,7 +147,7 @@ export function jobConditions(f: JobFilters, now: Date): SQL[] {
 }
 
 export async function getProfileDefaults(userId: string): Promise<ProfileDefaults> {
-  const [p] = await db.select({ seniority: profile.seniority, fields: profile.fields, remoteOk: profile.remoteOk }).from(profile).where(eq(profile.userId, userId));
+  const [p] = await db.select({ seniority: profile.seniority, fields: profile.fields, remoteOk: profile.remoteOk, locations: profile.locations }).from(profile).where(eq(profile.userId, userId));
   return p ?? null;
 }
 

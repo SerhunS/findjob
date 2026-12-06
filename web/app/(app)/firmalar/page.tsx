@@ -3,6 +3,7 @@ import { Building2 } from "lucide-react";
 import { and, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
+import { PlaceFilter } from "@/components/place-filter";
 import { PageHeader } from "@/components/page-header";
 import { SubTabs } from "@/components/sub-tabs";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +14,8 @@ import { company, job, vote } from "@/db/schema";
 import { CompanyAddForm } from "@/components/company-add-form";
 import { InterestButton } from "@/components/interest-button";
 import { interestedIds } from "@/lib/interest";
-import { likePattern, PAGE_SIZE } from "@/lib/job-query";
+import { likePattern, PAGE_SIZE, placeCondition } from "@/lib/job-query";
+import { placeByCode } from "@/lib/places";
 import { fmtScore, scoreFirm, scoreJob } from "@/lib/score";
 import { getScoreProfile } from "@/lib/score-data";
 import { requireSession } from "@/lib/session";
@@ -30,7 +32,7 @@ const TABS = [
   { key: "tumu", label: "Tümü" },
 ];
 
-type SP = { sekme?: string; q?: string; sayfa?: string };
+type SP = { sekme?: string; q?: string; sayfa?: string; yer?: string | string[] };
 
 export default async function FirmalarPage({ searchParams }: { searchParams: Promise<SP> }) {
   const { user } = await requireSession();
@@ -39,8 +41,15 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
   const q = (sp.q ?? "").trim().slice(0, 100);
   const page = Math.max(1, Math.min(1000, Math.floor(Number(sp.sayfa)) || 1));
 
+  // Konum: aynı kodlarla (lib/places); firmanın bu yerde açık ilanı varsa listelenir.
+  const places = [...new Set([sp.yer ?? []].flat().filter((c) => placeByCode(c)))].slice(0, 10);
+  const inPlace = placeCondition(places);
+
   const openJobs = sql<number>`count(${job.id})::int`;
-  const where = and(q ? or(ilike(company.name, likePattern(q)), ilike(company.domain, likePattern(q))) : undefined);
+  const where = and(
+    q ? or(ilike(company.name, likePattern(q)), ilike(company.domain, likePattern(q))) : undefined,
+    inPlace && sql`exists (select 1 from ${job} where ${job.companyId} = ${company.id} and ${job.closedAt} is null and ${inPlace})`,
+  );
   // shortcut: puan sıralaması için eşleşen tüm firmalar + açık ilanlar (en yeni JOB_CAP) JS'te puanlanır, sayfa JS'te kesilir; binlerce firmada önceden hesaplanmış puana geçilmeli.
   const [all, jobRows, voteRows, prof] = await Promise.all([
     db
@@ -84,6 +93,7 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
     const u = new URLSearchParams();
     if (active !== "ilanli") u.set("sekme", active);
     if (q) u.set("q", q);
+    places.forEach((c) => u.append("yer", c));
     if (p > 1) u.set("sayfa", String(p));
     return `/firmalar${u.size ? `?${u}` : ""}`;
   };
@@ -94,17 +104,20 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
       <div className="mx-auto grid max-w-5xl gap-6 px-4 py-6 sm:px-6 lg:px-8">
         <SubTabs tabs={TABS} active={active} base="/firmalar" label="Firma listeleri" />
         <CompanyAddForm />
-        <form method="get" action="/firmalar" role="search" className="grid gap-2 sm:grid-cols-[1fr_14rem_auto]">
+        <form method="get" action="/firmalar" role="search" className="grid gap-3" key={places.join()}>
           {active !== "ilanli" && <input type="hidden" name="sekme" value={active} />}
-          <div className="grid gap-1.5">
-            <label htmlFor="q" className="sr-only">Firma adı</label>
-            <Input id="q" name="q" type="search" defaultValue={q} placeholder="Firma adı ara" />
+          <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+            <div className="grid gap-1.5">
+              <label htmlFor="q" className="sr-only">Firma adı</label>
+              <Input id="q" name="q" type="search" defaultValue={q} placeholder="Firma adı ara" />
+            </div>
+            <Button type="submit">Ara</Button>
           </div>
-          <Button type="submit">Ara</Button>
+          <PlaceFilter id="yer" name="yer" label="Ülke / şehir (firmanın ilanı olan yer)" defaultCodes={places} placeholder="Ör. Türkiye, İzmir" />
         </form>
         {rows.length === 0 ? (
-          <EmptyState icon={<Building2 />} title={q ? "Aramana uyan firma yok." : "Bu sekmede firma yok."}>
-            {q ? <Link href="/firmalar" className="underline underline-offset-4">Aramayı temizle</Link> : "Firma havuzu henüz dolmadı; ilk tarama sonrası görünür."}
+          <EmptyState icon={<Building2 />} title={q || places.length ? "Aramana uyan firma yok." : "Bu sekmede firma yok."}>
+            {q || places.length ? <Link href="/firmalar" className="underline underline-offset-4">Aramayı temizle</Link> : "Firma havuzu henüz dolmadı; ilk tarama sonrası görünür."}
           </EmptyState>
         ) : (
           <ul className="grid gap-3">

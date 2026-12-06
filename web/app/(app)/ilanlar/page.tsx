@@ -3,12 +3,14 @@ import { Briefcase, X } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { JobCard, fieldLabel, seniorityLabel } from "@/components/job-card";
+import { PlaceFilter } from "@/components/place-filter";
 import { PageHeader } from "@/components/page-header";
 import { SubTabs } from "@/components/sub-tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { interestedIds } from "@/lib/interest";
 import { DAY_OPTIONS, getProfileDefaults, jobHref, jobSources, parseJobParams, searchJobs, type JobFilters } from "@/lib/job-query";
+import { codeLabel } from "@/lib/places";
 import { requireSession } from "@/lib/session";
 import { ALL_ENGINEERING, ALL_ENGINEERING_LABEL, FIELDS, SENIORITY, UNKNOWN_SENIORITY_LABEL } from "@/lib/taxonomy";
 
@@ -36,7 +38,9 @@ function chips(f: JobFilters) {
   for (const s of f.seniority) out.push({ label: seniorityLabel(s), href: jobHref(f, { seniority: f.seniority.filter((x) => x !== s), page: 1 }) });
   for (const x of f.fields) out.push({ label: x === ALL_ENGINEERING ? ALL_ENGINEERING_LABEL : fieldLabel(x), href: jobHref(f, { fields: f.fields.filter((y) => y !== x), page: 1 }) });
   if (f.remote) out.push({ label: f.remote === "1" ? "Yalnızca uzaktan" : "Uzaktan hariç", href: jobHref(f, { remote: "", page: 1 }) });
-  if (f.place) out.push({ label: f.place, href: jobHref(f, { place: "", page: 1 }) });
+  for (const c of f.places) out.push({ label: codeLabel(c) ?? c, href: jobHref(f, { places: f.places.filter((x) => x !== c), page: 1 }) });
+  if (f.allTurkey) out.push({ label: "Türkiye geneli", href: jobHref(f, { allTurkey: false, page: 1 }) });
+  if (f.remoteToo) out.push({ label: "Uzaktan ilanlar", href: jobHref(f, { remoteToo: false, page: 1 }) });
   if (f.source) out.push({ label: f.source, href: jobHref(f, { source: "", page: 1 }) });
   if (f.days) out.push({ label: `Son ${f.days} gün`, href: jobHref(f, { days: null, page: 1 }) });
   return out;
@@ -90,7 +94,24 @@ export default async function IlanlarPage({ searchParams }: { searchParams: Prom
                 <legend className="caption-mono mb-1 text-fg-muted">Alan</legend>
                 {checks("alan", [...FIELDS.map((x) => ({ id: x.id, label: x.label })), { id: ALL_ENGINEERING, label: ALL_ENGINEERING_LABEL }], f.fields)}
               </fieldset>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-2">
+                <PlaceFilter id="yer" name="yer" label="Ülke / şehir" defaultCodes={f.places} placeholder="Ör. İzmir" />
+                <div className="flex flex-wrap gap-x-4">
+                  <label className="inline-flex min-h-11 items-center gap-2 text-sm">
+                    <input type="checkbox" name="tg" value="1" defaultChecked={f.allTurkey} className="size-4 accent-[var(--primary)]" />
+                    Türkiye geneli ilanlar da gelsin
+                  </label>
+                  <label className="inline-flex min-h-11 items-center gap-2 text-sm">
+                    <input type="checkbox" name="uz" value="1" defaultChecked={f.remoteToo} className="size-4 accent-[var(--primary)]" />
+                    Uzaktan ilanlar da gelsin
+                  </label>
+                  <label className="inline-flex min-h-11 items-center gap-2 text-sm">
+                    <input type="checkbox" name="tr" value="1" defaultChecked={f.hideNoTr} className="size-4 accent-[var(--primary)]" />
+                    Türkiye&apos;den başvurulamayan uzaktan ilanları gizle
+                  </label>
+                </div>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div className="grid gap-1.5">
                   <label htmlFor="uzaktan" className="text-sm">Çalışma şekli</label>
                   <select id="uzaktan" name="uzaktan" defaultValue={f.remote} className={selectCls}>
@@ -98,10 +119,6 @@ export default async function IlanlarPage({ searchParams }: { searchParams: Prom
                     <option value="1">Yalnızca uzaktan</option>
                     <option value="0">Uzaktan hariç</option>
                   </select>
-                </div>
-                <div className="grid gap-1.5">
-                  <label htmlFor="yer" className="text-sm">Ülke / şehir</label>
-                  <Input id="yer" name="yer" defaultValue={f.place} placeholder="Ör. İstanbul" />
                 </div>
                 <div className="grid gap-1.5">
                   <label htmlFor="kaynak" className="text-sm">Kaynak</label>

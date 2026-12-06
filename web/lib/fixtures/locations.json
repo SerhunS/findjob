@@ -1,0 +1,956 @@
+[
+ {
+  "raw": "İstanbul (Avr.)",
+  "source": "kariyer.net",
+  "places": [
+   "TR-34"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "İstanbul (Asya)",
+  "source": "kariyer.net",
+  "places": [
+   "TR-34"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "İstanbul(Avr.)",
+  "source": "kariyer.net",
+  "places": [
+   "TR-34"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "İstanbul (Tümü) +80 il daha",
+  "source": "kariyer.net",
+  "places": [
+   "TR-34"
+  ],
+  "remote": null,
+  "allTurkey": true
+ },
+ {
+  "raw": "İzmir",
+  "source": "kariyer.net",
+  "places": [
+   "TR-35"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Ankara",
+  "source": "kariyer.net",
+  "places": [
+   "TR-6"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Bursa",
+  "source": "kariyer.net",
+  "places": [
+   "TR-16"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "İstanbul, Kocaeli",
+  "source": "kariyer.net",
+  "places": [
+   "TR-34",
+   "TR-41"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Kocaeli (Gebze)",
+  "source": "kariyer.net",
+  "places": [
+   "TR-41"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Ankara (Çankaya)",
+  "source": "kariyer.net",
+  "places": [
+   "TR-6"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Manisa",
+  "source": "kariyer.net",
+  "places": [
+   "TR-45"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Uzaktan",
+  "source": "kariyer.net",
+  "places": [
+   "TR"
+  ],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "Hibrit - İstanbul (Avr.)",
+  "source": "kariyer.net",
+  "places": [
+   "TR-34"
+  ],
+  "remote": "hybrid",
+  "allTurkey": false
+ },
+ {
+  "raw": "İstanbul (Avr.) +5 il daha",
+  "source": "kariyer.net",
+  "places": [
+   "TR-34"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Türkiye geneli",
+  "source": "kariyer.net",
+  "places": [
+   "TR"
+  ],
+  "remote": null,
+  "allTurkey": true
+ },
+ {
+  "raw": "Şanlıurfa",
+  "source": "kariyer.net",
+  "places": [
+   "TR-63"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Eskişehir, Ankara, İzmir",
+  "source": "kariyer.net",
+  "places": [
+   "TR-26",
+   "TR-6",
+   "TR-35"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Muğla (Bodrum)",
+  "source": "kariyer.net",
+  "places": [
+   "TR-48"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Yurt Dışı",
+  "source": "kariyer.net",
+  "places": [],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Antalya (Alanya)",
+  "source": "kariyer.net",
+  "places": [
+   "TR-7"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Tekirdağ (Çorlu)",
+  "source": "kariyer.net",
+  "places": [
+   "TR-59"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "ISTANBUL (AVR.)",
+  "source": "kariyer.net",
+  "places": [
+   "TR-34"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "izmir",
+  "source": "kariyer.net",
+  "places": [
+   "TR-35"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Gaziantep",
+  "source": "kariyer.net",
+  "places": [
+   "TR-27"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Hatay (İskenderun)",
+  "source": "kariyer.net",
+  "places": [
+   "TR-31"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Kayseri",
+  "source": "kariyer.net",
+  "places": [
+   "TR-38"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Diyarbakır",
+  "source": "kariyer.net",
+  "places": [
+   "TR-21"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Sakarya (Adapazarı)",
+  "source": "kariyer.net",
+  "places": [
+   "TR-54"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Kadıköy",
+  "source": "kariyer.net",
+  "places": [
+   "TR-34"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Bornova / İzmir",
+  "source": "kariyer.net",
+  "places": [
+   "TR-35"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Uzaktan (Türkiye)",
+  "source": "kariyer.net",
+  "places": [
+   "TR"
+  ],
+  "remote": "remote",
+  "allTurkey": true
+ },
+ {
+  "raw": "Hibrit",
+  "source": "kariyer.net",
+  "places": [
+   "TR"
+  ],
+  "remote": "hybrid",
+  "allTurkey": false
+ },
+ {
+  "raw": "Ankara, Hibrit",
+  "source": "kariyer.net",
+  "places": [
+   "TR-6"
+  ],
+  "remote": "hybrid",
+  "allTurkey": false
+ },
+ {
+  "raw": "Remote - US",
+  "source": "greenhouse:acme",
+  "places": [
+   "US"
+  ],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "Remote - Washington D.C.",
+  "source": "greenhouse:acme",
+  "places": [
+   "US-washington"
+  ],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "San Francisco, CA",
+  "source": "greenhouse:acme",
+  "places": [
+   "US-san-francisco"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "New York, NY",
+  "source": "greenhouse:acme",
+  "places": [
+   "US-new-york"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Berlin, Germany",
+  "source": "greenhouse:acme",
+  "places": [
+   "DE-berlin"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "London, United Kingdom",
+  "source": "greenhouse:acme",
+  "places": [
+   "GB-london"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "London, UK",
+  "source": "greenhouse:acme",
+  "places": [
+   "GB-london"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Remote, Europe",
+  "source": "greenhouse:acme",
+  "places": [],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "Remote - EMEA",
+  "source": "greenhouse:acme",
+  "places": [],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "Dublin, Ireland",
+  "source": "greenhouse:acme",
+  "places": [
+   "IE-dublin"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Amsterdam, Netherlands",
+  "source": "greenhouse:acme",
+  "places": [
+   "NL-amsterdam"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Istanbul, Turkey",
+  "source": "greenhouse:acme",
+  "places": [
+   "TR-34"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Istanbul, Istanbul, Turkey",
+  "source": "linkedin:apify",
+  "places": [
+   "TR-34"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Turkey",
+  "source": "greenhouse:acme",
+  "places": [
+   "TR"
+  ],
+  "remote": null,
+  "allTurkey": true
+ },
+ {
+  "raw": "Remote - Turkey",
+  "source": "greenhouse:acme",
+  "places": [
+   "TR"
+  ],
+  "remote": "remote",
+  "allTurkey": true
+ },
+ {
+  "raw": "Munich, Bavaria, Germany",
+  "source": "greenhouse:acme",
+  "places": [
+   "DE-munich"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Austin, TX",
+  "source": "greenhouse:acme",
+  "places": [
+   "US-austin"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Paris, France",
+  "source": "greenhouse:acme",
+  "places": [
+   "FR-paris"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Remote - Canada",
+  "source": "greenhouse:acme",
+  "places": [
+   "CA"
+  ],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "Toronto, ON, Canada",
+  "source": "greenhouse:acme",
+  "places": [
+   "CA-toronto"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Hybrid - Berlin",
+  "source": "greenhouse:acme",
+  "places": [
+   "DE-berlin"
+  ],
+  "remote": "hybrid",
+  "allTurkey": false
+ },
+ {
+  "raw": "Berlin or London",
+  "source": "greenhouse:acme",
+  "places": [
+   "DE-berlin",
+   "GB-london"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Berlin / Munich / Remote",
+  "source": "greenhouse:acme",
+  "places": [
+   "DE-berlin",
+   "DE-munich"
+  ],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "Seattle, WA or Remote",
+  "source": "greenhouse:acme",
+  "places": [
+   "US-seattle"
+  ],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "Remote (Germany)",
+  "source": "greenhouse:acme",
+  "places": [
+   "DE"
+  ],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "Remote - California",
+  "source": "greenhouse:acme",
+  "places": [
+   "US"
+  ],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "Boston, Massachusetts, United States",
+  "source": "greenhouse:acme",
+  "places": [
+   "US-boston"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "United States",
+  "source": "greenhouse:acme",
+  "places": [
+   "US"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Remote, USA",
+  "source": "greenhouse:acme",
+  "places": [
+   "US"
+  ],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "Remote - UK",
+  "source": "greenhouse:acme",
+  "places": [
+   "GB"
+  ],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "Remote",
+  "source": "greenhouse:acme",
+  "places": [],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "",
+  "source": "greenhouse:acme",
+  "places": [],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Remote - Anywhere",
+  "source": "greenhouse:acme",
+  "places": [],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "Atlanta, Georgia",
+  "source": "greenhouse:acme",
+  "places": [
+   "US-atlanta"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Chicago, IL",
+  "source": "greenhouse:acme",
+  "places": [
+   "US-chicago"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Los Angeles, California",
+  "source": "greenhouse:acme",
+  "places": [
+   "US-los-angeles"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Istanbul, Türkiye",
+  "source": "lever:acme",
+  "places": [
+   "TR-34"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Berlin, DE",
+  "source": "lever:acme",
+  "places": [
+   "DE-berlin"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Warsaw, PL",
+  "source": "lever:acme",
+  "places": [
+   "PL-warsaw"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Mumbai, IN",
+  "source": "lever:acme",
+  "places": [
+   "IN-mumbai"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Toronto, CA",
+  "source": "lever:acme",
+  "places": [
+   "CA-toronto"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Tel Aviv-Yafo, Israel",
+  "source": "lever:acme",
+  "places": [
+   "IL-tel-aviv"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Lisbon, Portugal (Hybrid)",
+  "source": "lever:acme",
+  "places": [
+   "PT-lisbon"
+  ],
+  "remote": "hybrid",
+  "allTurkey": false
+ },
+ {
+  "raw": "Hybrid, Istanbul",
+  "source": "lever:acme",
+  "places": [
+   "TR-34"
+  ],
+  "remote": "hybrid",
+  "allTurkey": false
+ },
+ {
+  "raw": "On-site, Ankara",
+  "source": "lever:acme",
+  "places": [
+   "TR-6"
+  ],
+  "remote": "onsite",
+  "allTurkey": false
+ },
+ {
+  "raw": "Frankfurt am Main, Germany",
+  "source": "lever:acme",
+  "places": [
+   "DE-frankfurt"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Gdynia, Poland",
+  "source": "lever:acme",
+  "places": [
+   "PL"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Cambridge, MA",
+  "source": "lever:acme",
+  "places": [
+   "US"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Dublin, OH",
+  "source": "lever:acme",
+  "places": [
+   "US"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Tbilisi, Georgia",
+  "source": "lever:acme",
+  "places": [
+   "GE-tbilisi"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Worldwide",
+  "source": "lever:acme",
+  "places": [],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "Remote - Turkey",
+  "source": "ashby:acme",
+  "places": [
+   "TR"
+  ],
+  "remote": "remote",
+  "allTurkey": true
+ },
+ {
+  "raw": "São Paulo, Brazil",
+  "source": "ashby:acme",
+  "places": [
+   "BR-sao-paulo"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Mexico City, Mexico",
+  "source": "ashby:acme",
+  "places": [
+   "MX-mexico-city"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Cluj-Napoca, Romania",
+  "source": "ashby:acme",
+  "places": [
+   "RO-cluj-napoca"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Kraków, Poland",
+  "source": "ashby:acme",
+  "places": [
+   "PL-krakow"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Ho Chi Minh City, Vietnam",
+  "source": "ashby:acme",
+  "places": [
+   "VN-ho-chi-minh-city"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Singapore",
+  "source": "ashby:acme",
+  "places": [
+   "SG-singapore"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Bengaluru, Karnataka, India",
+  "source": "ashby:acme",
+  "places": [
+   "IN-bangalore"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Remote - LATAM",
+  "source": "ashby:acme",
+  "places": [],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "Istanbul or Remote",
+  "source": "ashby:acme",
+  "places": [
+   "TR-34"
+  ],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "Zürich, Switzerland",
+  "source": "ashby:acme",
+  "places": [
+   "CH-zurich"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Sydney, Australia",
+  "source": "ashby:acme",
+  "places": [
+   "AU-sydney"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Londra, İngiltere",
+  "source": "linkedin:apify",
+  "places": [
+   "GB-london"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Münih, Almanya",
+  "source": "linkedin:apify",
+  "places": [
+   "DE-munich"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Almanya",
+  "source": "linkedin:apify",
+  "places": [
+   "DE"
+  ],
+  "remote": null,
+  "allTurkey": false
+ },
+ {
+  "raw": "Worldwide",
+  "source": "remotive",
+  "places": [],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "USA Only",
+  "source": "remotive",
+  "places": [
+   "US"
+  ],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "Europe",
+  "source": "remotive",
+  "places": [],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "Germany",
+  "source": "remotive",
+  "places": [
+   "DE"
+  ],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "Americas, EMEA",
+  "source": "remotive",
+  "places": [],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "Turkey",
+  "source": "remotive",
+  "places": [
+   "TR"
+  ],
+  "remote": "remote",
+  "allTurkey": true
+ },
+ {
+  "raw": "Canada, USA",
+  "source": "remotive",
+  "places": [
+   "CA",
+   "US"
+  ],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "UK Only",
+  "source": "remotive",
+  "places": [
+   "GB"
+  ],
+  "remote": "remote",
+  "allTurkey": false
+ },
+ {
+  "raw": "North America",
+  "source": "remotive",
+  "places": [],
+  "remote": "remote",
+  "allTurkey": false
+ }
+]

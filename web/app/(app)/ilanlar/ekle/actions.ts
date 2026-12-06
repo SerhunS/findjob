@@ -6,6 +6,7 @@ import { normalizeCompanyName } from "@/collect/normalize";
 import { db } from "@/db";
 import { company, job } from "@/db/schema";
 import { detectFields } from "@/lib/fields";
+import { jobGeo } from "@/lib/geo";
 import { cleanUrl, draftFromText, fetchJobPage, isLinkedIn, type Draft } from "@/lib/job-add";
 import { detectSeniority } from "@/lib/seniority";
 import { getSession } from "@/lib/session";
@@ -65,6 +66,7 @@ export async function addJobAction(_prev: AddState, fd: FormData): Promise<AddSt
     companyId,
     companyName,
     location,
+    ...jobGeo({ location, source: "manual", title, description }),
     seniority: detectSeniority(title, description ?? ""),
     fields: detectFields(title, description ?? ""),
     description,

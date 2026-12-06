@@ -8,6 +8,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { company, job } from "../db/schema";
 import { COLLECT_LOCK_KEY } from "../lib/constants";
+import { jobGeo } from "../lib/geo";
 import boardsJson from "./boards.json";
 import { fetchApify } from "./apify";
 import { dropNonTech } from "./ai-titles";
@@ -189,6 +190,7 @@ export async function runCollection(opts: CollectOpts = {}): Promise<Summary> {
         location: p.location,
         country: p.country,
         remote: p.remote,
+        ...jobGeo(p),
         seniority: p.seniority,
         fields: p.fields,
         description: p.description,
@@ -209,6 +211,12 @@ export async function runCollection(opts: CollectOpts = {}): Promise<Summary> {
             location: sql`excluded.location`,
             country: sql`excluded.country`,
             remote: sql`excluded.remote`,
+            places: sql`excluded.places`,
+            countryCodes: sql`excluded.country_codes`,
+            workMode: sql`excluded.work_mode`,
+            allTurkey: sql`excluded.all_turkey`,
+            // Açıklama gelmediyse uygunluk eski açıklamadan hesaplanmış olabilir; onu koru.
+            trEligible: sql`case when excluded.description is null and ${job.description} is not null then ${job.trEligible} else excluded.tr_eligible end`,
             postedAt: sql`coalesce(excluded.posted_at, ${job.postedAt})`,
             // Açıklama gelmediyse eskisi ve ondan türeyen seviye/alan korunur.
             description: sql`coalesce(excluded.description, ${job.description})`,

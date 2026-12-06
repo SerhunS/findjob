@@ -4,7 +4,7 @@ import { and } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { jobConditions, jobHref, jobOrder, likePattern, parseJobParams } from "./job-query";
 
-const profile = { seniority: ["intern"], fields: ["all_engineering"], remoteOk: false };
+const profile = { seniority: ["intern"], fields: ["all_engineering"], remoteOk: false, locations: [] as string[] };
 const now = new Date("2026-12-05T12:00:00Z");
 const render = (f: ReturnType<typeof parseJobParams>) => new PgDialect().sqlToQuery(and(...jobConditions(f, now))!);
 
@@ -77,4 +77,55 @@ test("sıralama: varsayılan puan, sirala=yeni tarih; jobHref yalnız yeni'yi ya
   assert.ok(!jobHref(parseJobParams({}, null)).includes("sirala"));
   const f = parseJobParams({ f: "1", sirala: "yeni" }, null);
   assert.equal(new URL(jobHref(f), "http://x").searchParams.get("sirala"), "yeni");
+});
+
+const izmirUser = { seniority: [], fields: [], remoteOk: true, locations: ["İzmir, Turkey", "Dünya geneli"] };
+
+test("konum: profil konumları varsayılan süzgeçtir (kodla); Türkiye geneli ve uzaktan yalnızca tercihlere göre eklenir", () => {
+  const f = parseJobParams({}, izmirUser);
+  assert.deepEqual(f.places, ["TR-35"]);
+  assert.equal(f.allTurkey, true);
+  assert.equal(f.remoteToo, true);
+  const off = parseJobParams({}, { ...izmirUser, remoteOk: false });
+  assert.equal(off.remoteToo, false);
+  assert.deepEqual(parseJobParams({}, { ...izmirUser, locations: [] }).places, []);
+  assert.equal(parseJobParams({}, { ...izmirUser, locations: [] }).remoteToo, false); // konum yoksa süzgeç yok
+  const berlin = parseJobParams({}, { ...izmirUser, locations: ["Berlin, Germany"] });
+  assert.deepEqual([berlin.places, berlin.allTurkey], [["DE-berlin"], false]);
+  assert.equal(berlin.hideNoTr, false); // Türkiye dışındaki kullanıcıya uygunluk gizlemesi uygulanmaz
+  assert.equal(f.hideNoTr, true);
+  assert.equal(parseJobParams({ sekme: "basvurulan" }, izmirUser).hideNoTr, false);
+});
+
+test("konum: URL kodları doğrulanır; form gönderilince profil varsayılanı geçmez", () => {
+  const f = parseJobParams({ f: "1", yer: ["TR-35", "bogus", "TR-35", "DE"] }, izmirUser);
+  assert.deepEqual(f.places, ["TR-35", "DE"]);
+  assert.equal(f.allTurkey, false);
+  assert.equal(f.remoteToo, false);
+  assert.equal(f.hideNoTr, false);
+  const g = parseJobParams({ f: "1", tg: "1", uz: "1", tr: "1" }, null);
+  assert.deepEqual([g.allTurkey, g.remoteToo, g.hideNoTr], [true, true, true]);
+});
+
+test("jobHref konum kodlarını ve düğmeleri gidiş-dönüşte korur", () => {
+  const f = parseJobParams({ f: "1", yer: ["TR-35", "DE"], tg: "1", uz: "1", tr: "1", sekme: "tumu" }, null);
+  const url = new URL(jobHref(f), "http://x");
+  assert.deepEqual(url.searchParams.getAll("yer"), ["TR-35", "DE"]);
+  const back = parseJobParams(Object.fromEntries([...new Set(url.searchParams.keys())].map((k) => [k, url.searchParams.getAll(k)])), null);
+  assert.deepEqual(back, f);
+});
+
+test("SQL: il kodu places'e, ülke kodu country_codes'a bağlanır; Türkiye geneli / uzaktan yalnız seçilince eklenir", () => {
+  const q = render(parseJobParams({ f: "1", yer: "TR-35", sekme: "tumu" }, null));
+  assert.ok(q.sql.includes('"places" && array[') && !q.sql.includes("all_turkey") && !q.sql.includes("work_mode"));
+  assert.ok(q.params.includes("TR-35"));
+  const c = render(parseJobParams({ f: "1", yer: "DE", tg: "1", uz: "1", sekme: "tumu" }, null));
+  assert.ok(c.sql.includes('"country_codes" && array[') && c.sql.includes("all_turkey") && c.sql.includes("work_mode"));
+  assert.ok(!render(parseJobParams({ f: "1", sekme: "tumu" }, null)).sql.includes("places"));
+});
+
+test("SQL: uygunluk gizleme yalnız uzaktan + tr_eligible=no olanları eler (boş değerler kalır)", () => {
+  const q = render(parseJobParams({ f: "1", tr: "1", sekme: "tumu" }, null));
+  assert.ok(q.sql.includes("is distinct from"));
+  assert.ok(!render(parseJobParams({ f: "1", sekme: "tumu" }, null)).sql.includes("is distinct from"));
 });
