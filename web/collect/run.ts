@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { and, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, inArray, isNull, lt, sql, type AnyColumn } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { company, job } from "../db/schema";
@@ -16,12 +16,16 @@ import { buildQueries, rotate, type ProfileCombo } from "./queries";
 import { fetchBoard, parseGreenhouse, type BoardType } from "./boards";
 import { fetchKariyer, fetchKariyerDetail, kariyerDetailDelay, KARIYER_SOURCE } from "./kariyer";
 import { normalizeCompanyName, type RawJob } from "./normalize";
-import { isNonTechStored, keepOrMaybe, prepareJob } from "./prepare";
+import { checkLiveness } from "../lib/liveness";
+import { isNonTechStored, keepOrMaybe, prepareJob, type LeveledJob } from "./prepare";
 import { fetchRemotive, parseRemotive, REMOTIVE_SOURCE } from "./remotive";
 
 const STALE_DAYS = 7;
-const DETAIL_CAP = 400; // süresiz (CLI) koşuda en fazla bu kadar kariyer.net ilan detayı
-const DETAIL_CAP_DEADLINE = 120; // Vercel fonksiyonunda (süre sınırlı) daha az
+const DETAIL_CAP = 1500; // süresiz (CLI) koşuda en fazla bu kadar kariyer.net ilan detayı
+const DETAIL_CAP_DEADLINE = 400; // Vercel fonksiyonunda (süre sınırlı); asıl sınır süredir, ~1 sn/detay
+const LIVENESS_RESERVE_MS = 30_000; // detay çekme canlılık denetimine bu kadar süre bırakır (yalnız süreli koşuda)
+const LIVENESS_CAP = 600;
+const LIVENESS_CAP_DEADLINE = 150;
 const WRITE_RESERVE_MS = 60_000; // yazma + son isteğin zaman aşımı için ayrılan pay; yeni istek bundan önce durur
 const CHUNK = 200;
 
@@ -34,6 +38,9 @@ type SourceRun = Run & { name: string };
 type Src = { name: string; run: () => Promise<Run> };
 const JSEARCH_QUERIES = 6; // JSearch ücretsiz plan: ayda 200 istek -> gecede en fazla 6
 
+// Açıklaması bu turda gelmediyse (eski satırda varsa) açıklamadan türeyen sütun eskisini korur.
+// shortcut: seniority_source = 'user' (elle seçim) henüz yazılmıyor; yazılmaya başlayınca burada korunmalı.
+const keepOld = (col: AnyColumn, name: string) => sql`case when excluded.description is null and ${job.description} is not null then ${col} else excluded.${sql.raw(name)} end`;
 const chunks = <T>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
 const fixture = (n: string) => JSON.parse(readFileSync(join(process.cwd(), "collect", "fixtures", `${n}.json`), "utf8"));
 
@@ -122,26 +129,36 @@ export async function runCollection(opts: CollectOpts = {}): Promise<Summary> {
     // 2) Tekilleştir (kaynak + dış kimlik)
     const byKey = new Map<string, RawJob>();
     for (const j of kept) byKey.set(`${j.source}\u0000${j.externalId}`, j);
-    let jobs = [...byKey.values()];
+    let jobs: LeveledJob[] = [...byKey.values()];
 
-    // 3) kariyer.net açıklamaları: yalnızca açıklaması henüz olmayan ilanlar, üst sınırla
+    // 3) kariyer.net detayları: açıklaması/yapısal alanları henüz çekilmemiş ilanlar, seviyesi belirsiz olanlar önce, üst sınırla
     const kariyer = jobs.filter((j) => j.source === KARIYER_SOURCE);
     if (kariyer.length) {
       const have = new Set<string>();
       for (const part of chunks(kariyer.map((j) => j.externalId), 1000)) {
-        const rows = await client<{ external_id: string }[]>`select external_id from job where source = ${KARIYER_SOURCE} and description is not null and external_id in ${client(part)}`;
+        const rows = await client<{ external_id: string }[]>`select external_id from job where source = ${KARIYER_SOURCE} and (description is not null or detail_fetched_at is not null) and external_id in ${client(part)}`;
         for (const r of rows) have.add(r.external_id);
       }
-      const need = kariyer.filter((j) => !have.has(j.externalId)).slice(0, limited ? DETAIL_CAP_DEADLINE : DETAIL_CAP);
+      const unknownFirst = (j: LeveledJob) => (prepareJob(j).seniority === "unknown" ? 0 : 1);
+      const need = kariyer
+        .filter((j) => !have.has(j.externalId))
+        .sort((a, b) => unknownFirst(a) - unknownFirst(b)) // kararlı: aynı öncelikte arama sırası korunur
+        .slice(0, limited ? DETAIL_CAP_DEADLINE : DETAIL_CAP);
+      const detailUntil = limited ? until - LIVENESS_RESERVE_MS : Infinity;
       let ok = 0;
       let misses = 0;
       for (const j of need) {
-        if (Date.now() >= until) {
+        if (Date.now() >= detailUntil) {
           log("kariyer.net detay: süre doldu, açıklama çekme durduruldu");
           break;
         }
         try {
-          j.description = await fetchKariyerDetail(j.externalId);
+          const det = await fetchKariyerDetail(j.externalId);
+          // "" = denendi, yok (tekrar çekilmez).
+          j.description = det.description ?? "";
+          j.levelRaw = det.levelRaw;
+          j.experienceMin = det.experienceMin;
+          j.experienceMax = det.experienceMax;
           ok++;
           misses = 0;
         } catch {
@@ -190,6 +207,12 @@ export async function runCollection(opts: CollectOpts = {}): Promise<Summary> {
         country: p.country,
         remote: p.remote,
         seniority: p.seniority,
+        senioritySource: p.senioritySource,
+        seniorityConfidence: p.seniorityConfidence,
+        levelRaw: p.levelRaw,
+        experienceMin: p.experienceMin,
+        experienceMax: p.experienceMax,
+        detailFetchedAt: p.source === KARIYER_SOURCE && p.description != null ? startedAt : null,
         fields: p.fields,
         description: p.description,
         postedAt: p.postedAt,
@@ -210,10 +233,16 @@ export async function runCollection(opts: CollectOpts = {}): Promise<Summary> {
             country: sql`excluded.country`,
             remote: sql`excluded.remote`,
             postedAt: sql`coalesce(excluded.posted_at, ${job.postedAt})`,
-            // Açıklama gelmediyse eskisi ve ondan türeyen seviye/alan korunur.
+            // Açıklama gelmediyse eskisi ve ondan (ve detay alanlarından) türeyen seviye/alan korunur.
             description: sql`coalesce(excluded.description, ${job.description})`,
-            seniority: sql`case when excluded.description is null and ${job.description} is not null then ${job.seniority} else excluded.seniority end`,
-            fields: sql`case when excluded.description is null and ${job.description} is not null then ${job.fields} else excluded.fields end`,
+            seniority: keepOld(job.seniority, "seniority"),
+            senioritySource: keepOld(job.senioritySource, "seniority_source"),
+            seniorityConfidence: keepOld(job.seniorityConfidence, "seniority_confidence"),
+            levelRaw: keepOld(job.levelRaw, "level_raw"),
+            experienceMin: keepOld(job.experienceMin, "experience_min"),
+            experienceMax: keepOld(job.experienceMax, "experience_max"),
+            detailFetchedAt: keepOld(job.detailFetchedAt, "detail_fetched_at"),
+            fields: keepOld(job.fields, "fields"),
             lastSeenAt: sql`excluded.last_seen_at`,
             closedAt: sql`null`,
           },
@@ -244,6 +273,14 @@ export async function runCollection(opts: CollectOpts = {}): Promise<Summary> {
       await db.delete(job).where(inArray(job.id, part));
     }
     if (nonTech.length) log(`temizlik: ${nonTech.length} teknik olmayan ilan silindi`);
+
+    // 8) Canlılık denetimi: açık ilanların yayında olup olmadığı (kaynak API'leri); bütçeli, süreli koşuda kalan süreyle sınırlı.
+    // shortcut: COLLECT_FIXTURES'ta atlanır (ağ yok).
+    if (process.env.COLLECT_FIXTURES !== "1" && Date.now() < until) {
+      const live = await checkLiveness(db, until, { cap: limited ? LIVENESS_CAP_DEADLINE : LIVENESS_CAP });
+      for (const [src, n] of Object.entries(live.bySource)) stat(src).closed += n;
+      log(`canlılık: ${live.checked} ilan denetlendi, ${live.closed.length} kapalı çıktı`);
+    }
 
     const sum = { startedAt: startedAt.toISOString(), durationMs: Date.now() - t0, partial, companies: names.size, sources: [...per.values()] };
     log(`bitti: ${sum.sources.reduce((a, s) => a + s.inserted + s.updated, 0)} ilan işlendi, ${sum.sources.reduce((a, s) => a + s.errors, 0)} kaynak hatası, ${names.size} firma`);

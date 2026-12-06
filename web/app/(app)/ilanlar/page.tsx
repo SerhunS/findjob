@@ -33,6 +33,7 @@ const selectCls = "h-11 w-full rounded-sm border border-control bg-surface px-3 
 function chips(f: JobFilters) {
   const out: { label: string; href: string }[] = [];
   if (f.q) out.push({ label: `“${f.q}”`, href: jobHref(f, { q: "", page: 1 }) });
+  if (f.unknown) out.push({ label: UNKNOWN_SENIORITY_LABEL, href: jobHref(f, { unknown: false, page: 1 }) });
   for (const s of f.seniority) out.push({ label: seniorityLabel(s), href: jobHref(f, { seniority: f.seniority.filter((x) => x !== s), page: 1 }) });
   for (const x of f.fields) out.push({ label: x === ALL_ENGINEERING ? ALL_ENGINEERING_LABEL : fieldLabel(x), href: jobHref(f, { fields: f.fields.filter((y) => y !== x), page: 1 }) });
   if (f.remote) out.push({ label: f.remote === "1" ? "Yalnızca uzaktan" : "Uzaktan hariç", href: jobHref(f, { remote: "", page: 1 }) });
@@ -84,7 +85,11 @@ export default async function IlanlarPage({ searchParams }: { searchParams: Prom
             <div className="grid gap-4 pt-2">
               <fieldset className="flex flex-wrap gap-x-4">
                 <legend className="caption-mono mb-1 text-fg-muted">Seviye</legend>
-                {checks("seviye", [...SENIORITY.map((s) => ({ id: s.id, label: s.label })), { id: "unknown", label: UNKNOWN_SENIORITY_LABEL }], f.seniority)}
+                {checks("seviye", SENIORITY.map((s) => ({ id: s.id, label: s.label })), f.seniority)}
+                <label className="inline-flex min-h-11 items-center gap-2 text-sm">
+                  <input type="checkbox" name="belirsiz" value="1" defaultChecked={f.unknown} className="size-4 accent-[var(--primary)]" />
+                  Seviyesi belirsiz ilanları da göster
+                </label>
               </fieldset>
               <fieldset className="flex flex-wrap gap-x-4">
                 <legend className="caption-mono mb-1 text-fg-muted">Alan</legend>

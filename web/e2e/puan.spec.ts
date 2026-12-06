@@ -20,7 +20,7 @@ async function jobScores(page: Page) {
 test("ilanlar varsayılan olarak puana göre, 'En yeni' seçilince tarihe göre sıralanır; puan ve nedenler görünür", async ({ page }) => {
   await login(page, ADMIN.email, ADMIN.password);
   await page.waitForURL("**/ilanlar");
-  await page.goto("/ilanlar?sekme=tumu&f=1");
+  await page.goto("/ilanlar?sekme=tumu&f=1&belirsiz=1");
   await expect(cards(page)).toHaveCount(19);
   const byScore = await jobScores(page);
   expect(byScore).toHaveLength(19);

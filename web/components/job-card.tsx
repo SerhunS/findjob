@@ -64,7 +64,7 @@ export function JobCard({ job, myVote, myApp, interested = false, actions = true
             </Badge>
           ))}
           {myApp && <Badge variant="warn">{APP_STATUS_LABEL[myApp] ?? myApp}</Badge>}
-          {job.closedAt && <Badge variant="bad">Kapandı</Badge>}
+          {job.closedAt && <Badge variant="bad">İlan kapandı</Badge>}
         </p>
         {score && score.reasons.length > 0 && (
           <p className="text-xs text-fg-muted" data-testid="job-reasons">

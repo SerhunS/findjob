@@ -111,9 +111,9 @@ test("'Bana uygun değil' yalnızca oy verenin listesini etkiler", async ({ brow
   await uye.goto(`/ilanlar/${jobOpen}#dogrula`);
   await uye.locator("#dogrula").getByRole("button", { name: "Bana uygun değil" }).click();
   await expect(uye.locator("#dogrula").getByRole("button", { name: "Bana uygun değil" })).toHaveAttribute("aria-pressed", "true");
-  await uye.goto("/ilanlar?sekme=tumu&f=1");
+  await uye.goto("/ilanlar?sekme=tumu&f=1&belirsiz=1");
   await expect(uye.getByTestId("job-card").filter({ hasText: "Backend Developer" })).toHaveCount(0);
-  await admin.goto("/ilanlar?sekme=tumu&f=1");
+  await admin.goto("/ilanlar?sekme=tumu&f=1&belirsiz=1");
   await expect(admin.getByTestId("job-card").filter({ hasText: "Backend Developer" })).toHaveCount(1);
   await admin.goto(`/ilanlar/${jobOpen}#dogrula`);
   await expect(admin.getByTestId("dogrulama-durum")).toHaveText("Doğrulanmadı"); // gizleme ortak durumu etkilemez
