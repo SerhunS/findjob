@@ -51,6 +51,8 @@ function fromYears(text: string, needExp = false): Seniority | null {
 /** "En az 3 yıl" -> {3,null}; "3-5 yıl" -> {3,5}; "Deneyimsiz" -> {0,0}; "Deneyimli" -> null (yıl yok). */
 export function parseExperience(text: string): { min: number; max: number | null } | null {
   const t = norm(text);
+  // "Tecrübeli / Tecrübesiz" = deneyim şartı yok; seviye bilgisi taşımaz.
+  if (/\b(deneyimli|tecrubeli)\b/.test(t) && /\b(deneyimsiz|tecrubesiz)\b/.test(t)) return null;
   if (/\b(deneyimsiz|tecrubesiz)\b/.test(t)) return { min: 0, max: 0 };
   const r = RANGE.exec(t);
   if (r) return { min: Number(r[1]), max: Number(r[2]) };

@@ -67,9 +67,7 @@ export function parseKariyerSearch(json: unknown): RawJob[] {
 
 export type KariyerDetail = { description: string | null; levelRaw: string | null; experienceMin: number | null; experienceMax: number | null; closed: boolean };
 
-// shortcut: "Pozisyon Seviyesi" / "Deneyim" alanlarının gerçek JSON yeri doğrulanmadı (F0-1 yalnızca jobGeneralInformation'ı gösterdi).
-// Bu yüzden `data` içinde iki biçim aranır: { "Pozisyon Seviyesi": "Uzman" } ve [{ ad/başlık: "Pozisyon Seviyesi", value|text: "Uzman" }].
-// Gerçek anahtarlar bilinince tek yola indirilmeli.
+// Yedek arama: `data` içinde { "Pozisyon Seviyesi": "Uzman" } ve [{ ad/başlık: "Pozisyon Seviyesi", value|text: "Uzman" }] biçimleri.
 const LEVEL_LABEL = "pozisyon seviyesi";
 const EXP_LABELS = ["deneyim", "deneyim suresi"];
 const VALUE_KEYS = ["value", "values", "text", "description", "name"];
@@ -96,8 +94,12 @@ export function parseKariyerDetail(json: unknown): KariyerDetail {
   const data = (json as Item)?.data;
   const g = ((data as Item)?.jobGeneralInformation ?? {}) as Item;
   const description = htmlToText(str(g.qualificationsWithHtml)) ?? htmlToText(str(g.qualifications));
-  const levelRaw = findLabeled(data, [LEVEL_LABEL]);
-  const exp = findLabeled(data, EXP_LABELS);
+  // Gerçek sayfada doğrulandı (6 Ara 2026, ilan 4593502): jobPositionInformation.positionLevelText = "Uzman",
+  // jobCandidateCriteria.experienceText = "Tecrübeli / Tecrübesiz". Etiket araması yedek olarak kalır.
+  const pos = ((data as Item)?.jobPositionInformation ?? {}) as Item;
+  const crit = ((data as Item)?.jobCandidateCriteria ?? {}) as Item;
+  const levelRaw = str(pos.positionLevelText) || findLabeled(data, [LEVEL_LABEL]);
+  const exp = str(crit.experienceText) || findLabeled(data, EXP_LABELS);
   const years = exp ? parseExperience(exp) : null;
   // shortcut: kapalı ilanın gövdesi doğrulanmadı; açıklaması olmayan ve "yayından kaldırıl..." diyen yanıt kapalı sayılır (404/410 ayrıca).
   const closed = description == null && /yayindan kaldir/.test(norm(JSON.stringify(json ?? "")));
