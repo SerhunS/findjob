@@ -323,6 +323,8 @@ export async function runLocked(trigger: Trigger, opts: CollectOpts = {}): Promi
   const client = postgres(url, { max: 2, prepare: false, onnotice: () => {} });
   try {
     return await client.begin(async (tx) => {
+      // Kilit işlemi tarama boyunca boşta kalır; sunucunun boşta-işlem zaman aşımı (Neon) bağlantıyı kesmesin.
+      await tx`set local idle_in_transaction_session_timeout = 0`;
       const [{ ok }] = await tx<{ ok: boolean }[]>`select pg_try_advisory_xact_lock(${COLLECT_LOCK_KEY}) as ok`;
       if (!ok) return null;
       const started = new Date();

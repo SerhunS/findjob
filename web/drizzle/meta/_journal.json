@@ -92,6 +92,13 @@
       "when": 1796529457370,
       "tag": "0012_s5_ai_seviye",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796533613522,
+      "tag": "0013_user_limit_20",
+      "breakpoints": true
     }
   ]
 }
