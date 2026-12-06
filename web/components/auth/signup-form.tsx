@@ -81,7 +81,7 @@ export function SignUpForm({ code }: { code: string }) {
       <div className="flex items-start gap-3">
         <Checkbox id="kvkk" checked={kvkk} onCheckedChange={(v) => setKvkk(v === true)} className="mt-0.5" />
         <Label htmlFor="kvkk" className="font-normal">
-          <Link href="/kvkk" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">Aydınlatma metnini<span className="sr-only"> (yeni sekmede açılır)</span></Link> okudum.
+          <Link href="/kvkk" target="_blank" rel="noopener noreferrer" className="link">Aydınlatma metnini<span className="sr-only"> (yeni sekmede açılır)</span></Link> okudum.
         </Label>
       </div>
       <FormError ref={errRef} message={error} />

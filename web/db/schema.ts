@@ -144,6 +144,7 @@ export const profile = pgTable(
     // Günlük yapay zekâ ayıklama sayacı (İstanbul günü); bkz. lib/ai-quota.
     aiDay: date("ai_day", { mode: "string" }),
     aiCount: integer("ai_count"),
+    theme: text("theme"), // "light" | "dark"; boşsa kullanıcı henüz seçmemiş (varsayılan koyu)
     updatedAt: updatedAt(),
   },
   (t) => [

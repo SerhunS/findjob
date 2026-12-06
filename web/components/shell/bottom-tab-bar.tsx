@@ -7,7 +7,7 @@ import { Avatar } from "./avatar";
 
 export function BottomTabBar({ name }: { name: string }) {
   const pathname = usePathname();
-  const cls = "relative flex h-16 min-w-12 flex-col items-center justify-center gap-1 text-[11px] text-fg-muted hover:text-accent";
+  const cls = "relative flex h-16 min-w-12 flex-col items-center justify-center gap-1 text-[11px] text-fg-muted hover:text-accent-text";
   const profileOn = isActive(pathname, PROFILE_HREF);
   return (
     <nav aria-label="Ana gezinme" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] md:hidden">

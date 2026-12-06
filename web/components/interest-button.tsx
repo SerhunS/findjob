@@ -8,7 +8,7 @@ export function InterestButton({ type, id, on, size = "sm" }: { type: "job" | "c
   return (
     <form action={toggleInterest.bind(null, type, id)}>
       <Button type="submit" variant="outline" size={size} aria-pressed={on} className={cn(on && "border-accent")}>
-        <Star className={cn(on && "fill-accent text-accent")} aria-hidden="true" />
+        <Star className={cn(on && "fill-accent-text text-accent-text")} aria-hidden="true" />
         {type === "company" ? (on ? "Hedeflerimde" : "Hedef firma") : "İlgileniyorum"}
       </Button>
     </form>

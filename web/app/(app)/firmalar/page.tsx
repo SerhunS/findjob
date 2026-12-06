@@ -119,7 +119,7 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
         </form>
         {rows.length === 0 ? (
           <EmptyState icon={<Building2 />} title={q || places.length ? "Aramana uyan firma yok." : "Bu sekmede firma yok."}>
-            {q || places.length ? <Link href="/firmalar" className="underline underline-offset-4">Aramayı temizle</Link> : "Firma havuzu henüz dolmadı; ilk tarama sonrası görünür."}
+            {q || places.length ? <Link href="/firmalar" className="link">Aramayı temizle</Link> : "Firma havuzu henüz dolmadı; ilk tarama sonrası görünür."}
           </EmptyState>
         ) : (
           <ul className="grid gap-3">
@@ -127,8 +127,9 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
               <li key={c.id} className="grid gap-2 border border-line bg-surface p-4" data-testid="company-card">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="grid min-w-0 gap-0.5">
-                    <h3 className="text-base font-semibold">
-                      <Link href={`/firmalar/${encodeURIComponent(c.id)}`} className="underline-offset-4 hover:underline">{c.label}</Link>
+                    <h3 className="flex items-center gap-2 text-base font-semibold">
+                      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-accent" />
+                      <Link href={`/firmalar/${encodeURIComponent(c.id)}`} className="text-link underline-offset-4 hover:underline">{c.label}</Link>
                     </h3>
                     {c.fs && c.fs.reasons.length > 0 && <p className="text-xs text-fg-muted">{c.fs.reasons.join(" · ")}</p>}
                   </div>
@@ -162,9 +163,9 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
         )}
         {pages > 1 && (
           <nav aria-label="Sayfalar" className="flex items-center justify-between text-sm">
-            {page > 1 ? <Link href={href(page - 1)} rel="prev" className="inline-flex min-h-11 items-center underline underline-offset-4">Önceki</Link> : <span />}
+            {page > 1 ? <Link href={href(page - 1)} rel="prev" className="link inline-flex min-h-11 items-center">Önceki</Link> : <span />}
             <span className="caption-mono text-fg-muted">{page} / {pages}</span>
-            {page < pages ? <Link href={href(page + 1)} rel="next" className="inline-flex min-h-11 items-center underline underline-offset-4">Sonraki</Link> : <span />}
+            {page < pages ? <Link href={href(page + 1)} rel="next" className="link inline-flex min-h-11 items-center">Sonraki</Link> : <span />}
           </nav>
         )}
       </div>

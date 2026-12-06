@@ -40,7 +40,7 @@ export function HedefFlow({ initial, kvkkDone }: { initial: Target; kvkkDone: bo
           <div className="flex items-start gap-3">
             <Checkbox id="kvkk" checked={kvkk} onCheckedChange={(v) => setKvkk(v === true)} className="mt-0.5" />
             <Label htmlFor="kvkk" className="font-normal">
-              <Link href="/kvkk" target="_blank" className="underline underline-offset-4">KVKK aydınlatma metnini</Link> okudum ve onaylıyorum.
+              <Link href="/kvkk" target="_blank" className="link">KVKK aydınlatma metnini</Link> okudum ve onaylıyorum.
             </Label>
           </div>
         </div>

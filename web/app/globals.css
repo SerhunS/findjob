@@ -3,11 +3,11 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
-  Tasarım token'ları (G10). Tek tema: koyu. Referans panel görünümü: neredeyse siyah zemin (--bg),
+  Tasarım token'ları (G10, G4). Varsayılan tema koyu; açık tema .light sınıfıyla (next-themes) gelir. Referans panel görünümü: neredeyse siyah zemin (--bg),
   biraz açık paneller (--surface) ve 1px ince kenarlar (--line). Kenar çubuğu da aynı koyu yüzeydir.
   Oran: ≈ %85 koyu yüzey / %12 gri-beyaz metin / %3 yeşil. Yeşil (--accent) yalnız vurgu: birincil
   düğme, etkin gezinme çizgisi, gezinme hover'ı, odak halkası, olumlu sayılar.
-  Kontrast oranları: npm run contrast. (.dark sınıfı next-themes'ten gelir; aynı değerleri taşır.)
+  Yeşil dolgu (--accent) iki temada aynıdır; yeşil METİN/bağlantı (--link, --accent-text) açıkta #15803D'dir (beyazda AA).
 */
 :root,
 .dark {
@@ -29,7 +29,33 @@
   --warn: #E5B045;
   --bad: #FF6B5C;
   --scrim: rgba(0, 0, 0, 0.7);
+  --link: #3DD68C;
+  --accent-text: #1DB954;
   color-scheme: dark;
+}
+
+.light {
+  --bg: #FFFFFF;
+  --surface: #F7F7F8;
+  --surface-2: #F4F4F6;
+  --line: #E4E4E7;
+  --line-strong: #C6C6CD;
+  --control-border: #72727A;
+  --fg: #0A0A0B;
+  --fg-muted: #55555C;
+  --fg-subtle: #6B6B72;
+  --accent: #1DB954;
+  --accent-soft: #ECF8F1;
+  --accent-fg: #0A0A0B;
+  --primary: #0A0A0B;
+  --primary-fg: #FFFFFF;
+  --ok: #15803D;
+  --warn: #8A5A00;
+  --bad: #C42B1C;
+  --scrim: rgba(0, 0, 0, 0.45);
+  --link: #15803D;
+  --accent-text: #15803D;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -45,6 +71,8 @@
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-accent-fg: var(--accent-fg);
+  --color-accent-text: var(--accent-text);
+  --color-link: var(--link);
   --color-primary: var(--primary);
   --color-primary-fg: var(--primary-fg);
   --color-ok: var(--ok);
@@ -108,7 +136,7 @@
   p { text-wrap: pretty; }
   a, button, [role="button"], input, select, textarea, summary { touch-action: manipulation; }
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 2px;
   }
   ::selection { background: var(--accent); color: var(--accent-fg); }
@@ -211,4 +239,12 @@
 @utility bg-dots {
   background-image: radial-gradient(var(--line) 1px, transparent 1px);
   background-size: 22px 22px;
+}
+
+/* Metin bağlantısı (G4): içerik içi bağlantılar yeşil (--link), altı çizili; düğmeler kendi stilini korur. */
+@utility link {
+  color: var(--link);
+  text-decoration-line: underline;
+  text-underline-offset: 4px;
+  &:hover { text-decoration-line: none; }
 }

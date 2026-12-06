@@ -40,7 +40,7 @@ export default async function BelgelerPage() {
               {d.jobId && d.jobTitle && (
                 <>
                   {" · "}
-                  <Link href={`/ilanlar/${encodeURIComponent(d.jobId)}`} className="underline underline-offset-4">{d.jobTitle}</Link>
+                  <Link href={`/ilanlar/${encodeURIComponent(d.jobId)}`} className="link">{d.jobTitle}</Link>
                 </>
               )}
             </p>

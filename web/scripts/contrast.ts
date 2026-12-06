@@ -32,25 +32,34 @@ const pairs: [string, string, number, string][] = [
   ["fg-subtle", "bg", 3, "Soluk büyük başlık / sayfa (yalnız büyük metin)"],
   ["primary-fg", "primary", 4.5, "Birincil buton metni"],
   ["accent-fg", "accent", 4.5, "Yeşil birincil düğme metni / yeşil zemin"],
-  ["accent", "surface", 3, "Yeşil vurgu / kart"],
+  ["accent-text", "surface", 3, "Yeşil vurgu (odak halkası) / kart"],
   ["fg", "surface-2", 4.5, "Ana metin / hover zemini"],
   ["fg-subtle", "surface", 3, "Soluk metin / kart (yalnız büyük metin)"],
-  ["accent", "bg", 3, "Vurgu (nokta, çizgi, odak halkası) / sayfa"],
+  ["accent-text", "bg", 3, "Odak halkası / sayfa (dolgu --accent dekoratiftir, bilgi taşımaz)"],
   ["control-border", "bg", 3, "Form kontrol kenarı / sayfa"],
   ["control-border", "surface", 3, "Form kontrol kenarı / kart"],
   ["ok", "bg", 4.5, "Başarı metni / sayfa"],
   ["warn", "bg", 4.5, "Uyarı metni / sayfa"],
   ["bad", "bg", 4.5, "Hata metni / sayfa"],
   ["bad", "surface", 4.5, "Hata metni / kart"],
-  ["accent", "accent-soft", 4.5, "Yeşil hover metni / yeşil tonlu hap"],
-  ["accent", "surface-2", 4.5, "Yeşil metin / etkin hap"],
+  ["accent-text", "accent-soft", 4.5, "Yeşil hover metni / yeşil tonlu hap"],
+  ["accent-text", "surface-2", 4.5, "Yeşil metin / etkin hap"],
   ["fg", "accent-soft", 4.5, "Ana metin / yeşil tonlu hap"],
   ["ok", "surface", 4.5, "Olumlu sayı / kart"],
   ["warn", "surface", 4.5, "Uyarı metni / kart"],
+  ["link", "bg", 4.5, "Bağlantı metni / sayfa"],
+  ["link", "surface", 4.5, "Bağlantı metni / kart"],
+  ["accent-text", "bg", 4.5, "Yeşil metin / sayfa"],
+  ["accent-text", "surface", 4.5, "Yeşil metin / kart"],
+  ["accent-text", "accent-soft", 4.5, "Yeşil metin / yeşil tonlu hap"],
+  ["warn", "surface-2", 4.5, "Uyarı metni / etkin hap"],
   ["line-strong", "bg", 1.5, "Vurgulu kenar / sayfa (dekoratif, bilgi taşımaz)"],
 ];
 
-const themes: [string, Record<string, string>][] = [["Koyu tema (tek tema: sayfa, kenar çubuğu, paneller)", block("\n:root,\n.dark {")]];
+const themes: [string, Record<string, string>][] = [
+  ["Koyu tema (varsayılan)", block("\n:root,\n.dark {")],
+  ["Açık tema", block("\n.light {")],
+];
 let fail = 0;
 const lines: string[] = [];
 for (const [name, t] of themes) {

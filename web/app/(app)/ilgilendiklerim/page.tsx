@@ -63,7 +63,7 @@ export default async function IlgilendiklerimPage({ searchParams }: { searchPara
         {active === "ilanlar" &&
           (jobs.length === 0 ? (
             <EmptyState icon={<Star />} title="Henüz ilgilendiğin ilan yok.">
-              İlan kartlarındaki <strong>İlgileniyorum</strong> düğmesiyle ilanları buraya ekle; belgeleri ve başvuru durumunu burada izle. <Link href="/ilanlar" className="underline underline-offset-4">İlanlara git</Link>.
+              İlan kartlarındaki <strong>İlgileniyorum</strong> düğmesiyle ilanları buraya ekle; belgeleri ve başvuru durumunu burada izle. <Link href="/ilanlar" className="link">İlanlara git</Link>.
             </EmptyState>
           ) : (
             <ul className="grid gap-4">
@@ -84,7 +84,7 @@ export default async function IlgilendiklerimPage({ searchParams }: { searchPara
                       </div>
                     </div>
                     {docs.length === 0 ? (
-                      <p className="text-sm text-fg-muted">Belge yok. <Link href={`/ilanlar/${encodeURIComponent(j.id)}#belgeler`} className="underline underline-offset-4">Başvuru belgelerini oluştur</Link>.</p>
+                      <p className="text-sm text-fg-muted">Belge yok. <Link href={`/ilanlar/${encodeURIComponent(j.id)}#belgeler`} className="link">Başvuru belgelerini oluştur</Link>.</p>
                     ) : (
                       <MailPreview docs={docs} />
                     )}
@@ -97,7 +97,7 @@ export default async function IlgilendiklerimPage({ searchParams }: { searchPara
         {active === "firmalar" &&
           (companies.length === 0 ? (
             <EmptyState icon={<Star />} title="Henüz hedef firman yok.">
-              Firma kartındaki <strong>Hedef firma</strong> düğmesiyle firmaları buraya ekle. <Link href="/firmalar" className="underline underline-offset-4">Firmalara git</Link>.
+              Firma kartındaki <strong>Hedef firma</strong> düğmesiyle firmaları buraya ekle. <Link href="/firmalar" className="link">Firmalara git</Link>.
             </EmptyState>
           ) : (
             <ul className="grid gap-4">
@@ -108,7 +108,7 @@ export default async function IlgilendiklerimPage({ searchParams }: { searchPara
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="grid gap-0.5">
                         <h3 className="text-base font-semibold">
-                          <Link href={`/firmalar/${encodeURIComponent(c.id)}`} className="underline-offset-4 hover:underline">{companyLabel(c)}</Link>
+                          <Link href={`/firmalar/${encodeURIComponent(c.id)}`} className="text-link underline-offset-4 hover:underline">{companyLabel(c)}</Link>
                         </h3>
                       </div>
                       <InterestButton type="company" id={c.id} on />
@@ -120,7 +120,7 @@ export default async function IlgilendiklerimPage({ searchParams }: { searchPara
                       <ul className="grid gap-1 text-sm" aria-label="Belgeler">
                         {docs.map((d) => (
                           <li key={d.id}>
-                            <a href={docHref(d.id)} download className="underline underline-offset-4">{d.kind === "cv_pdf" ? "CV (PDF)" : "CV (Word)"}</a>
+                            <a href={docHref(d.id)} download className="link">{d.kind === "cv_pdf" ? "CV (PDF)" : "CV (Word)"}</a>
                             <span className="text-fg-muted"> · {d.jobTitle ?? "silinmiş ilan"} · {ageTR(d.createdAt)}</span>
                           </li>
                         ))}
