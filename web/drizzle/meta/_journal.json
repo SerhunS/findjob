@@ -64,6 +64,13 @@
       "when": 1796512036019,
       "tag": "0008_g9_contact_fact",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796525347312,
+      "tag": "0009_v4_score_weights",
+      "breakpoints": true
     }
   ]
 }

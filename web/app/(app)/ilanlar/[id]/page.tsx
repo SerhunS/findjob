@@ -15,8 +15,10 @@ import { db } from "@/db";
 import { application, job, vote } from "@/db/schema";
 import { VerifyPanel } from "@/components/verify/verify-panel";
 import { docsByJob, emailsByCompany } from "@/lib/documents";
+import { MatchReportPanel } from "@/components/match-report";
 import { interestedIds } from "@/lib/interest";
 import { ensureDescription } from "@/lib/job-detail";
+import { getMatchReport } from "@/lib/score-data";
 import { isAdmin, requireSession } from "@/lib/session";
 import { dateTR } from "@/lib/utils";
 
@@ -40,12 +42,13 @@ export default async function IlanDetayPage({ params }: { params: Promise<{ id: 
       </>
     );
   }
-  const [[v], [a], docMap, emailMap, star] = await Promise.all([
+  const [[v], [a], docMap, emailMap, star, report] = await Promise.all([
     db.select({ value: vote.value }).from(vote).where(and(eq(vote.userId, user.id), eq(vote.targetType, "job"), eq(vote.targetId, id))),
     db.select({ status: application.status }).from(application).where(and(eq(application.userId, user.id), eq(application.jobId, id))),
     docsByJob(user.id, [id]),
     emailsByCompany(row.companyId ? [row.companyId] : []),
     interestedIds(user.id, "job", [id]),
+    getMatchReport(user.id, id),
   ]);
   const docs = docMap.get(id) ?? [];
   const hidden = v?.value === "not_for_me";
@@ -53,7 +56,8 @@ export default async function IlanDetayPage({ params }: { params: Promise<{ id: 
   return (
     <>
       <PageHeader no="01" section="İLANLAR" title={row.title} meta={[row.companyName, row.location, dateTR(when)].filter(Boolean).join(" · ")} />
-      <div className="mx-auto grid max-w-5xl gap-6 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:px-8">
+        <div className="grid min-w-0 gap-6">
         <p className="flex flex-wrap gap-1.5">
           {row.remote && <Badge variant="ok">Uzaktan</Badge>}
           <Badge variant={row.seniority === "unknown" ? "muted" : "default"}>{seniorityLabel(row.seniority)}</Badge>
@@ -103,6 +107,8 @@ export default async function IlanDetayPage({ params }: { params: Promise<{ id: 
           {row.description ? <p className="max-w-prose whitespace-pre-line break-words text-sm leading-relaxed">{row.description}</p> : <p className="text-sm text-fg-muted">Bu ilanın açıklaması yok; ayrıntı için özgün ilana bak.</p>}
         </section>
         <VerifyPanel type="job" id={row.id} companyId={row.companyId} userId={user.id} admin={isAdmin(session)} verifiedAt={row.verifiedAt} job={row} />
+        </div>
+        {report && <MatchReportPanel report={report} />}
       </div>
     </>
   );

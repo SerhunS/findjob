@@ -28,9 +28,10 @@ test("ilanlar varsayılan olarak puana göre, 'En yeni' seçilince tarihe göre 
 
   const first = cards(page).first();
   await expect(first).toContainText("Backend Developer");
-  await expect(first.getByTestId("job-score")).toHaveText("8,5/10");
+  // v2: 100 üzerinden puan /10 gösterilir (beceri, rol, deneyim, metin, koşullar, tazelik); kesin değer BM25 kümesine göre oynar.
+  expect(scoreNum(await first.getByTestId("job-score").innerText())).toBeGreaterThanOrEqual(8.5);
   await expect(first.getByTestId("job-reasons")).toHaveText("Backend ✓ · Junior ✓ · 2 beceri eşleşti: Docker, Python · Dil ✓");
-  // Eski ama uygun ilan (job-17, 6 puan) puan sıralamasında yeni ama zayıf ilanların önünde.
+  // Eski ama uygun ilan (job-17) puan sıralamasında yeni ama zayıf ilanların önünde.
   const titles = await cards(page).locator("h3").allInnerTexts();
   expect(titles.indexOf("Backend Developer (eski ilan)")).toBeLessThan(titles.indexOf("Elektrik-Elektronik Mühendisliği Stajyeri"));
   expect(await page.getByTestId("job-score").first().evaluate((e) => e.className)).toContain("border-ok"); // >= 8 yeşil
@@ -66,7 +67,7 @@ test("firmalar puana göre sıralanır, puan ve en uygun ilan görünür; ilans�
   expect(scores.length).toBeGreaterThan(3);
   expect(scores).toEqual([...scores].sort((a, b) => b - a));
   await expect(cos.first()).toContainText("Acme Yazılım");
-  await expect(cos.first().getByTestId("firma-puan")).toHaveText("8,5/10");
+  expect(scoreNum(await cos.first().getByTestId("firma-puan").innerText())).toBeGreaterThanOrEqual(8.5);
   await expect(cos.first().getByText("En uygun:")).toBeVisible();
   await expect(cos.first().locator("ul li").first().getByRole("link")).toHaveText("Backend Developer");
   await page.screenshot({ path: "../docs/screens/g8/firmalar.png", fullPage: true });
@@ -76,7 +77,7 @@ test("firmalar puana göre sıralanır, puan ve en uygun ilan görünür; ilans�
   await expect(cos.last()).toContainText("Boş Havuz");
 
   await page.goto("/firmalar/c-acme");
-  await expect(page.getByTestId("firma-puan-satiri")).toContainText("Uygunluk 8,5/10");
+  await expect(page.getByTestId("firma-puan-satiri")).toContainText(/Uygunluk (8,[5-9]|9(,\d)?|10)\/10/);
 });
 
 test("Hedef firma etiketi: firmada 'Hedef firma' / 'Hedeflerimde', ilanda 'İlgileniyorum'; İlgilendiklerim'de 'Hedef firmalar'", async ({ page }) => {

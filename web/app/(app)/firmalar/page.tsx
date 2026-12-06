@@ -14,7 +14,7 @@ import { CompanyAddForm } from "@/components/company-add-form";
 import { InterestButton } from "@/components/interest-button";
 import { interestedIds } from "@/lib/interest";
 import { likePattern, PAGE_SIZE } from "@/lib/job-query";
-import { fmtScore, scoreFirm, scoreJob } from "@/lib/score";
+import { fmtScore, scoreFirm } from "@/lib/score";
 import { getScoreProfile } from "@/lib/score-data";
 import { requireSession } from "@/lib/session";
 import { voteStatus, VOTE_STATUS_LABEL, type VoteStatus } from "@/lib/verify-parse";
@@ -51,7 +51,7 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
       .groupBy(company.id)
       .having(active === "ilanli" ? sql`count(${job.id}) > 0` : undefined),
     db
-      .select({ id: job.id, companyId: job.companyId, title: job.title, fields: job.fields, seniority: job.seniority, remote: job.remote, description: sql<string | null>`left(${job.description}, 4000)` })
+      .select({ id: job.id, companyId: job.companyId, title: job.title, fields: job.fields, seniority: job.seniority, remote: job.remote, description: sql<string | null>`left(${job.description}, 4000)`, postedAt: job.postedAt, firstSeenAt: job.firstSeenAt, source: job.source, verified: sql<boolean>`${job.verifiedAt} is not null` })
       .from(job)
       .where(and(isNotNull(job.companyId), isNull(job.closedAt)))
       .orderBy(desc(sql`coalesce(${job.postedAt}, ${job.firstSeenAt})`))
@@ -72,7 +72,8 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
       const js = jobsBy.get(c.id) ?? [];
       const fs = prof ? scoreFirm(prof, js, { verified: status(c.id) === "verified", name: c.name, evidence: c.ev }) : null;
       // Gösterilecek ilanlar: en uygun önce (kararlı: eşitlikte en yeni önce).
-      const shownJobs = prof ? js.map((j) => ({ j, s: scoreJob(prof, j).score })).sort((x, y) => y.s - x.s).map((x) => x.j) : js;
+      const at = new Map((fs?.order ?? []).map((id, i) => [id, i]));
+      const shownJobs = fs?.order ? [...js].sort((a, b) => at.get(a.id)! - at.get(b.id)!) : js;
       return { ...c, fs, shownJobs };
     })
     .sort((a, b) => (b.fs?.score ?? -1) - (a.fs?.score ?? -1) || b.n - a.n || a.name.localeCompare(b.name, "tr"));

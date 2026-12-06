@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../db";
-import { application, job, profile, vote } from "../db/schema";
-import { scoreJob, type Score } from "./score";
+import { application, company, job, profile, vote } from "../db/schema";
+import { scoreJobs, type ScoreJob, type Score } from "./score";
 import { getScoreProfile } from "./score-data";
 import { ALL_ENGINEERING, FIELD_OR_ALL_IDS, JOB_SENIORITY_IDS } from "./taxonomy";
 
@@ -130,6 +130,9 @@ export const jobOrder = (tab: JobTab) =>
       : [desc(sql`coalesce(${job.postedAt}, ${job.firstSeenAt})`), desc(job.firstSeenAt)];
 
 // shortcut: sayfalama OFFSET ile; on binlerce ilanda keyset'e geçilmeli.
+type ScoreRow = Pick<typeof job.$inferSelect, "id" | "title" | "description" | "fields" | "seniority" | "remote" | "postedAt" | "firstSeenAt" | "source" | "verifiedAt"> & { coVerified?: Date | null };
+const toScoreJob = (j: ScoreRow): ScoreJob => ({ id: j.id, title: j.title, description: j.description, fields: j.fields, seniority: j.seniority, remote: j.remote, postedAt: j.postedAt, firstSeenAt: j.firstSeenAt, source: j.source, verified: !!(j.verifiedAt ?? j.coVerified) });
+
 export type JobRow = { job: typeof job.$inferSelect; myVote: string | null; myApp: string | null; score: Score | null };
 
 export async function searchJobs(f: JobFilters, me: string, now = new Date()): Promise<{ rows: JobRow[]; total: number; pages: number }> {
@@ -145,25 +148,30 @@ export async function searchJobs(f: JobFilters, me: string, now = new Date()): P
   const byScore = !!sp && f.sort === "puan" && (f.tab === "yeni" || f.tab === "tumu");
   const full = () =>
     db
-      .select({ job, myVote: vote.value, myApp: application.status })
+      .select({ job, myVote: vote.value, myApp: application.status, coVerified: company.verifiedAt })
       .from(job)
+      .leftJoin(company, eq(company.id, job.companyId))
       .leftJoin(vote, and(eq(vote.targetType, "job"), eq(vote.targetId, job.id), eq(vote.userId, me)))
       .leftJoin(application, and(eq(application.jobId, job.id), eq(application.userId, me)));
   let raw;
   let shown = total;
+  let scored: Map<string, Score | null> | null = null;
   if (byScore && sp) {
     // Aday ilanlar (en yeni SCORE_CAP): yalnız puan için gereken sütunlar, açıklama 4k'ya kısaltılmış; puanla, sırala, sayfayı kes.
     const cand = await db
-      .select({ id: job.id, title: job.title, fields: job.fields, seniority: job.seniority, remote: job.remote, description: sql<string | null>`left(${job.description}, 4000)` })
+      .select({ id: job.id, title: job.title, fields: job.fields, seniority: job.seniority, remote: job.remote, description: sql<string | null>`left(${job.description}, 4000)`, postedAt: job.postedAt, firstSeenAt: job.firstSeenAt, source: job.source, verifiedAt: job.verifiedAt, coVerified: company.verifiedAt })
       .from(job)
+      .leftJoin(company, eq(company.id, job.companyId))
       .leftJoin(vote, and(eq(vote.targetType, "job"), eq(vote.targetId, job.id), eq(vote.userId, me)))
       .leftJoin(application, and(eq(application.jobId, job.id), eq(application.userId, me)))
       .where(where)
       .orderBy(...jobOrder(f.tab))
       .limit(SCORE_CAP);
     shown = cand.length;
+    const rs = scoreJobs(sp, cand.map(toScoreJob));
+    scored = new Map(cand.map((c, i) => [c.id, rs[i]]));
     const ids = cand
-      .map((c) => ({ id: c.id, s: scoreJob(sp, c).score }))
+      .map((c, i) => ({ id: c.id, s: rs[i]?.score ?? -1 })) // elenen ilan (null) sona
       .sort((a, b) => b.s - a.s) // kararlı sıralama: eşit puanda en yeni önce kalır
       .slice((f.page - 1) * PAGE_SIZE, f.page * PAGE_SIZE)
       .map((x) => x.id);
@@ -173,7 +181,9 @@ export async function searchJobs(f: JobFilters, me: string, now = new Date()): P
   } else {
     raw = await full().where(where).orderBy(...jobOrder(f.tab)).limit(PAGE_SIZE).offset((f.page - 1) * PAGE_SIZE);
   }
-  const rows = raw.map((r) => ({ ...r, score: sp ? scoreJob(sp, r.job) : null }));
+  // shortcut: puan dışı sıralamada metin (BM25) normalleştirmesi yalnız sayfadaki ilanlar kümesine göre yapılır; rozet sıralamaya göre küçük farklar gösterebilir.
+  const pageScores = sp && !scored ? scoreJobs(sp, raw.map((r) => toScoreJob({ ...r.job, coVerified: r.coVerified }))) : null;
+  const rows = raw.map((r, i) => ({ job: r.job, myVote: r.myVote, myApp: r.myApp, score: sp ? (scored ? (scored.get(r.job.id) ?? null) : pageScores![i]) : null }));
   return { rows, total, pages: Math.max(1, Math.ceil(shown / PAGE_SIZE)) };
 }
 

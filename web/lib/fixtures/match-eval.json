@@ -1,0 +1,861 @@
+{
+ "note": "Sentetik değerlendirme verisi: gerçek kişi/firma yok. Etiket (relevant): işe alım uzmanı bakışıyla 'bu aday bu ilana başvurmalı'. Alan/seviye ilanlardan lib/fields + lib/seniority ile türetilir (üretim hattı gibi).",
+ "now": "2026-03-15T12:00:00Z",
+ "jobs": [
+  {
+   "id": "be-python-jr",
+   "title": "Backend Developer (Python)",
+   "description": "Fintech ürünlerimizin sunucu tarafını geliştirecek ekip arkadaşı arıyoruz.\n\nSorumluluklar:\n- REST API'leri geliştirmek ve bakımını yapmak\n- Veritabanı sorgularını optimize etmek\n\nAranan Nitelikler:\n- En az 1 yıl deneyim sahibi\n- Python ve Django bilgisi\n- PostgreSQL deneyimi\n- Docker ve Git kullanımı\n- Bilgisayar Mühendisliği lisans mezunu\n\nTercih Sebebi:\n- Redis ve Celery bilgisi",
+   "remote": false,
+   "ageDays": 2,
+   "source": "kariyer",
+   "verified": false
+  },
+  {
+   "id": "python-dev-jr",
+   "title": "Python Developer",
+   "description": "We are a growing SaaS company looking for a Python developer to join our product team.\n\nResponsibilities:\n- Build and maintain backend services\n- Write clean, tested code\n\nRequirements:\n- 1-2 years of professional experience\n- Python, FastAPI or Django\n- SQL and PostgreSQL\n- REST API design\n\nNice to have:\n- AWS\n- Docker",
+   "remote": true,
+   "ageDays": 5,
+   "source": "greenhouse:saas",
+   "verified": false
+  },
+  {
+   "id": "be-java-jr",
+   "title": "Junior Java Developer",
+   "description": "Kurumsal projelerde görev alacak genç yazılımcı arıyoruz.\n\nSorumluluklar:\n- Spring Boot ile servis geliştirmek\n- Birim testi yazmak\n\nAranan Nitelikler:\n- 0-2 yıl deneyim sahibi\n- Java ve Spring Boot bilgisi\n- MySQL veya PostgreSQL\n- Nesne yönelimli programlama bilgisi\n\nTercih Sebebi:\n- Docker bilgisi",
+   "remote": false,
+   "ageDays": 7,
+   "source": "kariyer",
+   "verified": false
+  },
+  {
+   "id": "be-node-jr",
+   "title": "Junior Backend Engineer (Node.js)",
+   "description": "Join our small remote-first team building APIs for logistics customers.\n\nResponsibilities:\n- Develop REST APIs with Node.js\n- Work with MongoDB and PostgreSQL\n\nRequirements:\n- 1 year of experience\n- Node.js and Express\n- MongoDB or PostgreSQL\n- Git\n\nNice to have:\n- Docker\n- TypeScript",
+   "remote": true,
+   "ageDays": 4,
+   "source": "remotive",
+   "verified": false
+  },
+  {
+   "id": "fullstack-jr",
+   "title": "Fullstack Developer",
+   "description": "Early stage startup seeking a fullstack developer.\n\nResponsibilities:\n- Build features end to end\n- Collaborate with design\n\nRequirements:\n- 1+ years of experience\n- React and TypeScript\n- Node.js\n- PostgreSQL\n\nNice to have:\n- Docker",
+   "remote": true,
+   "ageDays": 9,
+   "source": "lever:startup",
+   "verified": false
+  },
+  {
+   "id": "be-senior-java",
+   "title": "Senior Backend Engineer (Java)",
+   "description": "We build high-traffic payment platforms.\n\nResponsibilities:\n- Design microservices\n- Mentor engineers\n\nRequirements:\n- 5+ years of backend experience\n- Java and Spring Boot\n- Kafka\n- Kubernetes and AWS\n- Microservices architecture\n\nNice to have:\n- Terraform",
+   "remote": false,
+   "ageDays": 2,
+   "source": "greenhouse:pay",
+   "verified": true
+  },
+  {
+   "id": "tech-lead-be",
+   "title": "Tech Lead - Backend",
+   "description": "Backend ekibimizi yönetecek teknik lider arıyoruz.\n\nSorumluluklar:\n- Mimari kararlar almak\n- Ekip liderliği yapmak\n\nAranan Nitelikler:\n- En az 7 yıl deneyim sahibi\n- Java veya Kotlin, Spring\n- Mikroservis mimarisi\n- Kafka ve PostgreSQL\n\nTercih Sebebi:\n- AWS deneyimi",
+   "remote": false,
+   "ageDays": 6,
+   "source": "kariyer",
+   "verified": false
+  },
+  {
+   "id": "staff-eng-be",
+   "title": "Staff Software Engineer, Platform",
+   "description": "Own the technical direction of our distributed platform.\n\nResponsibilities:\n- Lead design reviews\n- Improve reliability and performance\n\nRequirements:\n- 8+ years of software engineering experience\n- Distributed systems\n- Java or Go\n- Kafka\n- Kubernetes",
+   "remote": false,
+   "ageDays": 10,
+   "source": "ashby:plat",
+   "verified": true
+  },
+  {
+   "id": "be-mid-dotnet",
+   "title": "Backend Developer (.NET)",
+   "description": "ERP entegrasyon ekibimize katılacak backend geliştirici arıyoruz.\n\nSorumluluklar:\n- Web API geliştirmek\n- Entegrasyon servislerini yönetmek\n\nAranan Nitelikler:\n- En az 3 yıl deneyim sahibi\n- C# ve .NET Core\n- SQL Server\n- Entity Framework\n\nTercih Sebebi:\n- Azure",
+   "remote": false,
+   "ageDays": 4,
+   "source": "kariyer",
+   "verified": false
+  },
+  {
+   "id": "be-intern-tr",
+   "title": "Backend Stajyeri",
+   "description": "Yaz dönemi staj programımıza katılacak öğrenciler arıyoruz.\n\nSorumluluklar:\n- Mentor eşliğinde API geliştirmek\n\nAranan Nitelikler:\n- Bilgisayar mühendisliği lisans öğrencisi\n- Python veya Node.js bilgisi\n- Git temel bilgisi",
+   "remote": false,
+   "ageDays": 3,
+   "source": "kariyer",
+   "verified": false
+  },
+  {
+   "id": "net-eng-mid",
+   "title": "Network Engineer",
+   "description": "Enterprise network team of a large retailer.\n\nResponsibilities:\n- Operate and improve LAN/WAN\n- Troubleshoot routing issues\n\nRequirements:\n- 3+ years of network experience\n- Cisco routing and switching\n- BGP and OSPF\n- VLAN and STP\n- CCNA or equivalent\n\nNice to have:\n- CCNP\n- Fortinet",
+   "remote": false,
+   "ageDays": 5,
+   "source": "greenhouse:retail",
+   "verified": false
+  },
+  {
+   "id": "net-admin-tr",
+   "title": "Ağ ve Sistem Yöneticisi",
+   "description": "Fabrika ağımızı yönetecek ağ yöneticisi arıyoruz.\n\nSorumluluklar:\n- Ağ cihazlarının yönetimi\n- Kullanıcı destek talepleri\n\nAranan Nitelikler:\n- 2-4 yıl deneyim sahibi\n- Ağ yönetimi deneyimi\n- Cisco switch ve VLAN bilgisi\n- Linux ve Active Directory bilgisi\n\nTercih Sebebi:\n- Zabbix veya PRTG bilgisi",
+   "remote": false,
+   "ageDays": 3,
+   "source": "kariyer",
+   "verified": false
+  },
+  {
+   "id": "net-sec-mid",
+   "title": "Network Security Engineer",
+   "description": "Secure our global network perimeter.\n\nResponsibilities:\n- Manage firewall policies\n- Respond to security incidents\n\nRequirements:\n- 3+ years of experience\n- Fortinet or Palo Alto firewalls\n- VPN and IPsec\n- TCP/IP and network security fundamentals\n\nNice to have:\n- CCNP Security\n- SIEM",
+   "remote": false,
+   "ageDays": 8,
+   "source": "lever:sec",
+   "verified": false
+  },
+  {
+   "id": "sysadmin-mid",
+   "title": "Systems Administrator",
+   "description": "Keep our hybrid infrastructure running.\n\nResponsibilities:\n- Administer Linux and Windows servers\n- Patch and monitor systems\n\nRequirements:\n- 3+ years of systems administration experience\n- Linux administration\n- Windows Server and Active Directory\n- VMware\n\nNice to have:\n- Ansible\n- Zabbix",
+   "remote": false,
+   "ageDays": 6,
+   "source": "greenhouse:infra",
+   "verified": false
+  },
+  {
+   "id": "net-architect-sr",
+   "title": "Senior Network Architect",
+   "description": "Architect our multi-site WAN.\n\nResponsibilities:\n- Design MPLS and SD-WAN topologies\n- Lead vendor evaluation\n\nRequirements:\n- 6+ years of network engineering experience\n- BGP, OSPF and MPLS\n- SD-WAN\n- Cisco or Juniper\n\nNice to have:\n- CCIE",
+   "remote": false,
+   "ageDays": 12,
+   "source": "ashby:net",
+   "verified": true
+  },
+  {
+   "id": "noc-jr",
+   "title": "NOC Engineer",
+   "description": "24/7 network operations centre.\n\nResponsibilities:\n- Monitor alerts\n- Escalate incidents\n\nRequirements:\n- 0-1 years of experience\n- TCP/IP knowledge\n- Monitoring tools such as Zabbix\n\nNice to have:\n- CCNA",
+   "remote": false,
+   "ageDays": 2,
+   "source": "lever:isp",
+   "verified": false
+  },
+  {
+   "id": "net-intern",
+   "title": "Network Stajyeri",
+   "description": "Ağ operasyon ekibimizde staj yapacak öğrenciler arıyoruz.\n\nSorumluluklar:\n- Ağ cihazlarının izlenmesine destek\n\nAranan Nitelikler:\n- Bilgisayar ağları dersi almış olmak\n- TCP/IP temel bilgisi",
+   "remote": false,
+   "ageDays": 4,
+   "source": "kariyer",
+   "verified": false
+  },
+  {
+   "id": "devops-mid",
+   "title": "DevOps Engineer",
+   "description": "Platform team for an e-commerce company.\n\nResponsibilities:\n- Maintain CI/CD pipelines\n- Automate infrastructure\n\nRequirements:\n- 3+ years of DevOps experience\n- Docker and Kubernetes\n- Terraform\n- AWS\n- Jenkins\n\nNice to have:\n- Ansible\n- Prometheus and Grafana",
+   "remote": true,
+   "ageDays": 3,
+   "source": "greenhouse:shop",
+   "verified": true
+  },
+  {
+   "id": "cloud-eng-aws",
+   "title": "Cloud Engineer (AWS)",
+   "description": "Move workloads to AWS.\n\nResponsibilities:\n- Design cloud infrastructure\n- Write infrastructure as code\n\nRequirements:\n- 3+ years of cloud experience\n- AWS\n- Terraform or CloudFormation\n- Linux\n- Python scripting",
+   "remote": true,
+   "ageDays": 7,
+   "source": "lever:cloud",
+   "verified": false
+  },
+  {
+   "id": "sre-senior",
+   "title": "Senior Site Reliability Engineer",
+   "description": "Own the reliability of our production systems.\n\nResponsibilities:\n- Define SLOs\n- Lead incident response\n\nRequirements:\n- 5+ years of SRE or infrastructure experience\n- Kubernetes\n- Prometheus and Grafana\n- Terraform\n- Go or Python\n\nNice to have:\n- Service mesh",
+   "remote": false,
+   "ageDays": 4,
+   "source": "ashby:sre",
+   "verified": true
+  },
+  {
+   "id": "platform-eng",
+   "title": "Platform Engineer",
+   "description": "Build the internal developer platform.\n\nResponsibilities:\n- Operate Kubernetes clusters\n- Provide golden paths for teams\n\nRequirements:\n- 4+ years of experience\n- Kubernetes and Helm\n- ArgoCD\n- GitLab CI\n\nNice to have:\n- Terraform",
+   "remote": false,
+   "ageDays": 5,
+   "source": "greenhouse:plat",
+   "verified": false
+  },
+  {
+   "id": "devops-tr",
+   "title": "DevOps Mühendisi",
+   "description": "Yazılım ekiplerinin dağıtım süreçlerini yöneteceksiniz.\n\nSorumluluklar:\n- CI/CD süreçlerini kurmak\n- Sunucu otomasyonu\n\nAranan Nitelikler:\n- 2-5 yıl deneyim sahibi\n- Jenkins ve Docker\n- Kubernetes\n- Linux\n- Ansible\n\nTercih Sebebi:\n- Terraform\n- AWS",
+   "remote": false,
+   "ageDays": 2,
+   "source": "kariyer",
+   "verified": false
+  },
+  {
+   "id": "devops-jr",
+   "title": "Junior DevOps Engineer",
+   "description": "Learn DevOps with a friendly team.\n\nResponsibilities:\n- Support CI/CD pipelines\n- Monitor environments\n\nRequirements:\n- 0-2 years of experience\n- Docker\n- Linux\n- Git\n- Jenkins\n\nNice to have:\n- Kubernetes",
+   "remote": false,
+   "ageDays": 6,
+   "source": "lever:devjr",
+   "verified": false
+  },
+  {
+   "id": "ds-jr",
+   "title": "Data Scientist",
+   "description": "Applied ML in healthcare analytics.\n\nResponsibilities:\n- Build predictive models\n- Present findings\n\nRequirements:\n- 0-2 years of experience\n- Python, pandas and scikit-learn\n- SQL\n- Statistics\n\nNice to have:\n- PyTorch",
+   "remote": true,
+   "ageDays": 5,
+   "source": "greenhouse:health",
+   "verified": false
+  },
+  {
+   "id": "veri-analisti",
+   "title": "Veri Analisti",
+   "description": "Satış ve operasyon verilerini analiz edeceksiniz.\n\nSorumluluklar:\n- Raporlar hazırlamak\n- Panolar oluşturmak\n\nAranan Nitelikler:\n- En az 1 yıl deneyim sahibi\n- SQL bilgisi\n- Power BI deneyimi\n- Excel\n\nTercih Sebebi:\n- Python bilgisi",
+   "remote": false,
+   "ageDays": 3,
+   "source": "kariyer",
+   "verified": false
+  },
+  {
+   "id": "bi-dev-jr",
+   "title": "BI Developer",
+   "description": "Business intelligence for a retail group.\n\nResponsibilities:\n- Build dashboards\n- Maintain ETL jobs\n\nRequirements:\n- 1+ years of experience\n- Power BI\n- SQL\n- ETL concepts\n\nNice to have:\n- Tableau",
+   "remote": false,
+   "ageDays": 9,
+   "source": "lever:bi",
+   "verified": false
+  },
+  {
+   "id": "ml-eng-sr",
+   "title": "Senior Machine Learning Engineer",
+   "description": "Production ML at scale.\n\nResponsibilities:\n- Deploy models\n- Build MLOps pipelines\n\nRequirements:\n- 5+ years of machine learning experience\n- PyTorch\n- MLOps\n- Kubernetes\n- Python",
+   "remote": false,
+   "ageDays": 3,
+   "source": "ashby:ml",
+   "verified": true
+  },
+  {
+   "id": "data-eng-mid",
+   "title": "Data Engineer",
+   "description": "Own our data platform.\n\nResponsibilities:\n- Build pipelines with Spark and Airflow\n- Model data warehouse\n\nRequirements:\n- 3+ years of data engineering experience\n- Spark\n- Airflow\n- SQL\n- Python\n- Kafka",
+   "remote": false,
+   "ageDays": 6,
+   "source": "greenhouse:data",
+   "verified": false
+  },
+  {
+   "id": "data-eng-jr",
+   "title": "Junior Data Engineer",
+   "description": "Entry-level data engineering role.\n\nResponsibilities:\n- Maintain data pipelines\n- Write SQL transformations\n\nRequirements:\n- 0-2 years of experience\n- SQL\n- Python\n- Airflow basics\n\nNice to have:\n- dbt",
+   "remote": false,
+   "ageDays": 4,
+   "source": "lever:dejr",
+   "verified": false
+  },
+  {
+   "id": "qa-auto-mid",
+   "title": "QA Automation Engineer",
+   "description": "Automate regression suites for a fintech app.\n\nResponsibilities:\n- Write automated UI tests\n- Integrate tests into CI/CD\n\nRequirements:\n- 2-4 years of test automation experience\n- Selenium or Cypress\n- Jira\n- CI/CD basics\n\nNice to have:\n- API testing",
+   "remote": false,
+   "ageDays": 4,
+   "source": "greenhouse:fin",
+   "verified": false
+  },
+  {
+   "id": "test-muh-tr",
+   "title": "Yazılım Test Mühendisi",
+   "description": "Mobil ve web ürünlerimizin test süreçlerinden sorumlu olacaksınız.\n\nSorumluluklar:\n- Test senaryoları hazırlamak\n- Hata kayıtlarını Jira'da takip etmek\n\nAranan Nitelikler:\n- 1-3 yıl deneyim sahibi\n- Selenium bilgisi\n- Test senaryosu yazma deneyimi\n- SQL bilgisi\n\nTercih Sebebi:\n- Postman bilgisi\n- Cypress",
+   "remote": false,
+   "ageDays": 3,
+   "source": "kariyer",
+   "verified": false
+  },
+  {
+   "id": "qa-jr-manual",
+   "title": "Junior QA Engineer",
+   "description": "Manual and exploratory testing for our SaaS product.\n\nResponsibilities:\n- Execute test cases\n- Report bugs\n\nRequirements:\n- 1 year of experience\n- Manual testing\n- Postman\n- SQL\n- Jira\n\nNice to have:\n- Selenium",
+   "remote": true,
+   "ageDays": 5,
+   "source": "lever:qa",
+   "verified": false
+  },
+  {
+   "id": "api-test-jr",
+   "title": "API Test Engineer",
+   "description": "Verify our public REST APIs.\n\nResponsibilities:\n- Design API tests\n- Maintain Postman collections\n\nRequirements:\n- 1+ years of testing experience\n- Postman\n- REST API knowledge\n- SQL\n\nNice to have:\n- Python",
+   "remote": false,
+   "ageDays": 7,
+   "source": "greenhouse:api",
+   "verified": false
+  },
+  {
+   "id": "sdet-sr",
+   "title": "Senior SDET",
+   "description": "Build the test framework.\n\nResponsibilities:\n- Architect test frameworks\n- Mentor QA engineers\n\nRequirements:\n- 5+ years of SDET experience\n- Selenium and Java\n- Docker\n- CI/CD",
+   "remote": false,
+   "ageDays": 3,
+   "source": "ashby:sdet",
+   "verified": false
+  },
+  {
+   "id": "eee-intern",
+   "title": "Elektrik-Elektronik Mühendisliği Stajyeri",
+   "description": "Üretim ve otomasyon departmanında staj yapacak öğrenciler arıyoruz.\n\nSorumluluklar:\n- Pano tasarımına destek\n- PLC programlamaya yardım\n\nAranan Nitelikler:\n- Elektrik-Elektronik Mühendisliği öğrencisi\n- AutoCAD bilgisi\n- MATLAB bilgisi\n\nTercih Sebebi:\n- PLC bilgisi",
+   "remote": false,
+   "ageDays": 2,
+   "source": "kariyer",
+   "verified": false
+  },
+  {
+   "id": "mech-intern",
+   "title": "Makine Mühendisliği Stajı",
+   "description": "Tasarım ofisimizde staj imkanı.\n\nSorumluluklar:\n- Teknik resim hazırlamak\n\nAranan Nitelikler:\n- Makine mühendisliği öğrencisi\n- SolidWorks veya AutoCAD\n\nTercih Sebebi:\n- Sonlu elemanlar bilgisi",
+   "remote": false,
+   "ageDays": 5,
+   "source": "kariyer",
+   "verified": false
+  },
+  {
+   "id": "embedded-intern",
+   "title": "Embedded Software Intern",
+   "description": "Summer internship in our firmware team.\n\nResponsibilities:\n- Write C code for microcontrollers\n\nRequirements:\n- Engineering student\n- C programming\n- Basic electronics\n\nNice to have:\n- STM32\n- RTOS",
+   "remote": false,
+   "ageDays": 3,
+   "source": "lever:emb",
+   "verified": false
+  },
+  {
+   "id": "sw-intern",
+   "title": "Software Engineering Intern",
+   "description": "Join our engineering team for a summer.\n\nResponsibilities:\n- Work on real product features\n\nRequirements:\n- Student in an engineering program\n- Python or JavaScript\n- Git",
+   "remote": true,
+   "ageDays": 6,
+   "source": "greenhouse:intern",
+   "verified": false
+  },
+  {
+   "id": "embedded-mid",
+   "title": "Embedded Software Engineer",
+   "description": "Firmware for IoT devices.\n\nResponsibilities:\n- Develop firmware\n- Debug hardware\n\nRequirements:\n- 3+ years of embedded experience\n- C and C++\n- STM32\n- RTOS\n\nNice to have:\n- Embedded Linux",
+   "remote": false,
+   "ageDays": 8,
+   "source": "greenhouse:iot",
+   "verified": false
+  },
+  {
+   "id": "frontend-jr",
+   "title": "Frontend Developer",
+   "description": "Product team for a travel platform.\n\nResponsibilities:\n- Build UI components\n- Improve accessibility\n\nRequirements:\n- 1+ years of experience\n- React\n- TypeScript\n- CSS\n\nNice to have:\n- Next.js",
+   "remote": true,
+   "ageDays": 2,
+   "source": "lever:travel",
+   "verified": false
+  },
+  {
+   "id": "mobile-mid",
+   "title": "Flutter Mobil Geliştirici",
+   "description": "Mobil uygulama ekibimize katılacak geliştirici.\n\nSorumluluklar:\n- Flutter ile uygulama geliştirmek\n\nAranan Nitelikler:\n- En az 3 yıl deneyim sahibi\n- Flutter ve Dart\n- REST API entegrasyonu\n- Git\n\nTercih Sebebi:\n- Firebase",
+   "remote": false,
+   "ageDays": 5,
+   "source": "kariyer",
+   "verified": false
+  },
+  {
+   "id": "itsupport-jr",
+   "title": "IT Destek Uzmanı",
+   "description": "Kullanıcı destek ekibimize katılacak uzman arıyoruz.\n\nSorumluluklar:\n- Windows ve ofis yazılımlarında destek\n- Donanım arızalarını gidermek\n\nAranan Nitelikler:\n- 1 yıl deneyim sahibi\n- Windows ve Active Directory bilgisi\n- Help desk deneyimi\n- Temel ağ bilgisi",
+   "remote": false,
+   "ageDays": 3,
+   "source": "kariyer",
+   "verified": false
+  },
+  {
+   "id": "soc-jr",
+   "title": "Siber Güvenlik Analisti",
+   "description": "SOC ekibimizde olay izleme yapacaksınız.\n\nSorumluluklar:\n- Güvenlik olaylarını izlemek\n- Olay müdahale süreçlerine katılmak\n\nAranan Nitelikler:\n- 0-2 yıl deneyim sahibi\n- SIEM araçları bilgisi\n- Ağ güvenliği temel bilgisi\n- Linux\n\nTercih Sebebi:\n- CEH\n- Splunk",
+   "remote": false,
+   "ageDays": 4,
+   "source": "kariyer",
+   "verified": false
+  },
+  {
+   "id": "game-mid",
+   "title": "Game Developer",
+   "description": "Mobile games studio.\n\nResponsibilities:\n- Implement gameplay features in Unity\n\nRequirements:\n- 3 years of game development experience\n- Unity and C#\n- Game physics\n\nNice to have:\n- Shader programming",
+   "remote": false,
+   "ageDays": 9,
+   "source": "greenhouse:game",
+   "verified": false
+  }
+ ],
+ "profiles": [
+  {
+   "id": "backend-junior",
+   "label": "Backend junior, Python/Django, 1,5 yıl",
+   "input": {
+    "seniority": [
+     "junior"
+    ],
+    "fields": [
+     "backend"
+    ],
+    "remoteOk": true,
+    "languages": [
+     "Türkçe",
+     "İngilizce"
+    ]
+   },
+   "facts": [
+    {
+     "kind": "skill",
+     "data": {
+      "category": "Beceriler",
+      "items": [
+       "Python",
+       "Django",
+       "PostgreSQL",
+       "Docker",
+       "Git",
+       "REST API"
+      ]
+     }
+    },
+    {
+     "kind": "experience",
+     "data": {
+      "company": "Firma",
+      "title": "Junior Backend Developer",
+      "start": "2024-09",
+      "end": "2026-02",
+      "bullets": [
+       "Django REST Framework ile API geliştirdim",
+       "PostgreSQL sorgularını optimize ettim",
+       "Docker ile dağıtım yaptım"
+      ]
+     }
+    },
+    {
+     "kind": "education",
+     "data": {
+      "school": "MCBU",
+      "degree": "Bilgisayar Mühendisliği, Lisans",
+      "start": "2020-09",
+      "end": ""
+     }
+    }
+   ],
+   "relevant": [
+    "be-python-jr",
+    "python-dev-jr",
+    "be-java-jr",
+    "be-node-jr",
+    "fullstack-jr"
+   ]
+  },
+  {
+   "id": "network-mid",
+   "label": "Network mühendisi, 4,5 yıl",
+   "input": {
+    "seniority": [
+     "mid"
+    ],
+    "fields": [
+     "network"
+    ],
+    "remoteOk": false,
+    "languages": [
+     "Türkçe",
+     "İngilizce"
+    ]
+   },
+   "facts": [
+    {
+     "kind": "skill",
+     "data": {
+      "category": "Beceriler",
+      "items": [
+       "Cisco",
+       "CCNA",
+       "BGP",
+       "OSPF",
+       "VLAN",
+       "Fortinet",
+       "Linux",
+       "Ağ yönetimi",
+       "Wireshark"
+      ]
+     }
+    },
+    {
+     "kind": "experience",
+     "data": {
+      "company": "Firma",
+      "title": "Network Engineer",
+      "start": "2021-06",
+      "end": "2025-12",
+      "bullets": [
+       "Cisco switch ve router yönetimi",
+       "BGP ve OSPF ile çok lokasyonlu ağ",
+       "Fortinet güvenlik duvarı kuralları"
+      ]
+     }
+    },
+    {
+     "kind": "education",
+     "data": {
+      "school": "MCBU",
+      "degree": "Elektronik ve Haberleşme Mühendisliği, Lisans",
+      "start": "2020-09",
+      "end": ""
+     }
+    }
+   ],
+   "relevant": [
+    "net-eng-mid",
+    "net-admin-tr",
+    "net-sec-mid",
+    "sysadmin-mid",
+    "net-architect-sr"
+   ]
+  },
+  {
+   "id": "devops-mid",
+   "label": "DevOps mühendisi, 4,5 yıl",
+   "input": {
+    "seniority": [
+     "mid"
+    ],
+    "fields": [
+     "devops",
+     "backend"
+    ],
+    "remoteOk": true,
+    "languages": [
+     "Türkçe",
+     "İngilizce"
+    ]
+   },
+   "facts": [
+    {
+     "kind": "skill",
+     "data": {
+      "category": "Beceriler",
+      "items": [
+       "Docker",
+       "Kubernetes",
+       "Terraform",
+       "AWS",
+       "Jenkins",
+       "Linux",
+       "Ansible",
+       "Python",
+       "Prometheus"
+      ]
+     }
+    },
+    {
+     "kind": "experience",
+     "data": {
+      "company": "Firma",
+      "title": "DevOps Engineer",
+      "start": "2021-09",
+      "end": "2026-02",
+      "bullets": [
+       "Jenkins CI/CD pipeline kurulumu",
+       "Terraform ile AWS altyapısı",
+       "Kubernetes cluster yönetimi ve Prometheus izleme"
+      ]
+     }
+    },
+    {
+     "kind": "education",
+     "data": {
+      "school": "MCBU",
+      "degree": "Bilgisayar Mühendisliği, Lisans",
+      "start": "2020-09",
+      "end": ""
+     }
+    }
+   ],
+   "relevant": [
+    "devops-mid",
+    "cloud-eng-aws",
+    "sre-senior",
+    "platform-eng",
+    "devops-tr"
+   ]
+  },
+  {
+   "id": "data-newgrad",
+   "label": "Veri bilimi yeni mezun",
+   "input": {
+    "seniority": [
+     "new_grad",
+     "junior"
+    ],
+    "fields": [
+     "data"
+    ],
+    "remoteOk": true,
+    "languages": [
+     "Türkçe",
+     "İngilizce"
+    ]
+   },
+   "facts": [
+    {
+     "kind": "skill",
+     "data": {
+      "category": "Beceriler",
+      "items": [
+       "Python",
+       "Pandas",
+       "scikit-learn",
+       "SQL",
+       "Power BI",
+       "Jupyter",
+       "Matplotlib"
+      ]
+     }
+    },
+    {
+     "kind": "experience",
+     "data": {
+      "company": "Firma",
+      "title": "Data Analyst Intern",
+      "start": "2025-07",
+      "end": "2025-09",
+      "bullets": [
+       "Pandas ile satış verisi analizi",
+       "Power BI panoları"
+      ]
+     }
+    },
+    {
+     "kind": "project",
+     "data": {
+      "name": "Müşteri kaybı tahmini",
+      "tech": [
+       "Python",
+       "scikit-learn"
+      ],
+      "description": "Sınıflandırma modeli ile churn tahmini",
+      "bullets": []
+     }
+    },
+    {
+     "kind": "education",
+     "data": {
+      "school": "MCBU",
+      "degree": "Yazılım Mühendisliği, Lisans",
+      "start": "2020-09",
+      "end": "2025-06"
+     }
+    }
+   ],
+   "relevant": [
+    "ds-jr",
+    "veri-analisti",
+    "bi-dev-jr",
+    "data-eng-jr"
+   ]
+  },
+  {
+   "id": "qa-junior",
+   "label": "Yazılım test mühendisi, 2 yıl (Türkçe)",
+   "input": {
+    "seniority": [
+     "junior"
+    ],
+    "fields": [
+     "qa"
+    ],
+    "remoteOk": true,
+    "languages": [
+     "Türkçe"
+    ]
+   },
+   "facts": [
+    {
+     "kind": "skill",
+     "data": {
+      "category": "Beceriler",
+      "items": [
+       "Selenium",
+       "Test senaryoları",
+       "Jira",
+       "Postman",
+       "SQL",
+       "Cypress",
+       "Manuel test"
+      ]
+     }
+    },
+    {
+     "kind": "experience",
+     "data": {
+      "company": "Firma",
+      "title": "Yazılım Test Mühendisi",
+      "start": "2024-03",
+      "end": "2026-02",
+      "bullets": [
+       "Selenium ile otomasyon testleri",
+       "Test senaryoları yazdım ve Jira'da hata takibi yaptım",
+       "Postman ile API testleri"
+      ]
+     }
+    },
+    {
+     "kind": "education",
+     "data": {
+      "school": "MCBU",
+      "degree": "Bilgisayar Mühendisliği, Lisans",
+      "start": "2020-09",
+      "end": ""
+     }
+    }
+   ],
+   "relevant": [
+    "test-muh-tr",
+    "qa-jr-manual",
+    "api-test-jr",
+    "qa-auto-mid"
+   ]
+  },
+  {
+   "id": "eee-intern",
+   "label": "Elektrik-elektronik stajyer adayı",
+   "input": {
+    "seniority": [
+     "intern"
+    ],
+    "fields": [
+     "all_engineering"
+    ],
+    "remoteOk": false,
+    "languages": [
+     "Türkçe",
+     "İngilizce"
+    ]
+   },
+   "facts": [
+    {
+     "kind": "skill",
+     "data": {
+      "category": "Beceriler",
+      "items": [
+       "PLC",
+       "AutoCAD",
+       "MATLAB",
+       "Arduino"
+      ]
+     }
+    },
+    {
+     "kind": "project",
+     "data": {
+      "name": "Otomatik sulama",
+      "tech": [
+       "Arduino",
+       "C"
+      ],
+      "description": "Sensör verisiyle sulama kontrolü",
+      "bullets": []
+     }
+    },
+    {
+     "kind": "education",
+     "data": {
+      "school": "MCBU",
+      "degree": "Elektrik-Elektronik Mühendisliği, Lisans",
+      "start": "2020-09",
+      "end": ""
+     }
+    }
+   ],
+   "relevant": [
+    "eee-intern",
+    "mech-intern",
+    "embedded-intern",
+    "sw-intern",
+    "be-intern-tr",
+    "net-intern"
+   ]
+  },
+  {
+   "id": "backend-senior",
+   "label": "Kıdemli backend, 8 yıl",
+   "input": {
+    "seniority": [
+     "senior"
+    ],
+    "fields": [
+     "backend"
+    ],
+    "remoteOk": true,
+    "languages": [
+     "Türkçe",
+     "İngilizce"
+    ]
+   },
+   "facts": [
+    {
+     "kind": "skill",
+     "data": {
+      "category": "Beceriler",
+      "items": [
+       "Java",
+       "Spring Boot",
+       "Kafka",
+       "PostgreSQL",
+       "Kubernetes",
+       "AWS",
+       "Microservices"
+      ]
+     }
+    },
+    {
+     "kind": "experience",
+     "data": {
+      "company": "Firma",
+      "title": "Senior Software Engineer",
+      "start": "2018-01",
+      "end": "2026-02",
+      "bullets": [
+       "Mikroservis mimarisi tasarladım",
+       "Kafka ile olay tabanlı sistemler",
+       "Kubernetes üzerinde dağıtım",
+       "Ekip içi mentorluk"
+      ]
+     }
+    },
+    {
+     "kind": "education",
+     "data": {
+      "school": "MCBU",
+      "degree": "Bilgisayar Mühendisliği, Yüksek Lisans",
+      "start": "2020-09",
+      "end": ""
+     }
+    }
+   ],
+   "relevant": [
+    "be-senior-java",
+    "tech-lead-be",
+    "staff-eng-be",
+    "sre-senior"
+   ]
+  }
+ ]
+}
