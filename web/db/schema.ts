@@ -407,3 +407,12 @@ export type Vote = typeof vote.$inferSelect;
 export type Application = typeof application.$inferSelect;
 export type ScanRequest = typeof scanRequest.$inferSelect;
 export type Document = typeof document.$inferSelect;
+
+// Puan ağırlıkları (lib/score-weights). scope: 'global' (varsayılan satır, migration ekler) ya da kullanıcı kimliği (isteğe bağlı kişisel).
+// Gece çalışacak öğrenme işi buraya yazar; uygulama yalnızca okur.
+export const scoreWeights = pgTable("score_weights", {
+  scope: text("scope").primaryKey(),
+  userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+  weights: jsonb("weights").notNull(),
+  updatedAt: updatedAt(),
+});

@@ -85,10 +85,10 @@ test("remoteEligibility: belirsiz", () => {
 test("remoteEligibility: kısıt açık izinden önce gelir", () => {
   assert.equal(remoteEligibility("US only. We are a worldwide company."), "no");
 });
-test("trEligibility: uzaktan değilse null; tek yabancı ülkeye bağlı konum 'no', Türkiye 'yes', yersiz 'unknown'", () => {
+test("trEligibility: uzaktan değilse null; yalnız yabancı ülke konumu 'unknown', Türkiye 'yes', yersiz 'unknown'", () => {
   const g = (loc: string) => parseLocation(loc, "greenhouse:x");
   assert.equal(trEligibility("onsite", g("Berlin"), "Berlin"), null);
-  assert.equal(trEligibility("remote", g("Remote - Berlin"), "Remote - Berlin"), "no");
+  assert.equal(trEligibility("remote", g("Remote - Berlin"), "Remote - Berlin"), "unknown");
   assert.equal(trEligibility("remote", g("Remote - Turkey"), "Remote - Turkey"), "yes");
   assert.equal(trEligibility("remote", g("Remote"), "Remote"), "unknown");
 });

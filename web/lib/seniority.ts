@@ -98,6 +98,11 @@ export function resolveSeniority(title: string, description = "", hints: LevelHi
   const de = norm(description);
   // Başlık kazanır. Açıklamadaki "senior mühendisler size mentorluk yapar" gibi cümleler başlığı ezmez.
   const kw = fromKeywords(ti, RULES);
+  if (kw && kw !== "intern") {
+    // Plan K19: başlık etiketi ile istenen yıl çelişirse yıl kazanır ("Junior" + "3-5 yıl" -> mid).
+    const yrs = fromYears(ti) ?? (hints.experienceMin != null ? bucketRange(hints.experienceMin, hints.experienceMax ?? null) : fromYears(de, true));
+    return yrs && yrs !== kw ? res(yrs, "years", 0.8) : res(kw, "title", 0.9);
+  }
   if (kw) return res(kw, "title", 0.9);
   const ty = fromYears(ti);
   if (ty) return res(ty, "years", 0.8);

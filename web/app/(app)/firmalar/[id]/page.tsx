@@ -53,7 +53,7 @@ export default async function FirmaDetayPage({ params, searchParams }: { params:
   const counts = await clusterCounts(jobs.map((r) => r.job.clusterId));
   const [starredJobs, starredCo] = await Promise.all([interestedIds(user.id, "job", jobs.map((r) => r.job.id)), interestedIds(user.id, "company", [id])]);
   const [prof, votes] = await Promise.all([getScoreProfile(user.id), voteCounts("company", [id])]);
-  const fs = prof ? scoreFirm(prof, jobs.map((r) => r.job), { verified: voteStatus(votes.get(id)?.ok ?? 0, votes.get(id)?.wrong ?? 0) === "verified", name: c.name }) : null;
+  const fs = prof ? scoreFirm(prof, jobs.map((r) => ({ ...r.job, verified: !!r.job.verifiedAt })), { verified: voteStatus(votes.get(id)?.ok ?? 0, votes.get(id)?.wrong ?? 0) === "verified", name: c.name }) : null;
   return (
     <>
       <PageHeader no="02" section="FİRMALAR" title={companyLabel(c)} meta={c.domain ?? undefined} />

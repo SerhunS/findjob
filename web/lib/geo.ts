@@ -239,14 +239,14 @@ export function remoteEligibility(text: string | null | undefined): TrEligible {
   return "unknown";
 }
 
-/** Uzaktan ilan için nihai uygunluk: metin kararsızsa ve konum yalnız başka ülke(ler)i adlandırıyorsa "no", Türkiye'yi adlandırıyorsa "yes". Uzaktan değilse null. */
+/** Uzaktan ilan için nihai uygunluk: metin kararsızsa "unknown"; konum Türkiye'yi adlandırıyorsa "yes". Uzaktan değilse null. */
 export function trEligibility(mode: WorkMode | null, g: Parsed, text: string): TrEligible | null {
   if (mode !== "remote") return null;
   const r = remoteEligibility(text);
   if (r !== "unknown") return r;
   if (g.allTurkey || g.places.some((p) => p.countryCode === "TR")) return "yes";
-  // shortcut: "Remote - Berlin" ya da Remotive "USA" gibi tek ülkeye bağlı konum başvuru kısıtı sayılır; EOR ile her yerden işe alan firmalar yanlış "no" alabilir.
-  return g.places.length ? "no" : "unknown";
+  // Yalnız konumdaki ülke adı ("Remote - Berlin") kısıt kanıtı değil; her yerden alan firmalar gizlenmesin diye "unknown".
+  return "unknown";
 }
 
 export type JobGeo = { places: string[]; countryCodes: string[]; workMode: WorkMode | null; allTurkey: boolean; trEligible: TrEligible | null };

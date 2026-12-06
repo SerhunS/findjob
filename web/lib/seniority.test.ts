@@ -112,3 +112,9 @@ test("kaynak ve güven: başlık, yıl, açıklamada yeni mezun, bilinmeyen", ()
   assert.deepEqual(resolveSeniority("Dev", "we welcome new grads"), { seniority: "new_grad", source: "desc", confidence: 0.6 });
   assert.deepEqual(resolveSeniority("Dev"), { seniority: "unknown", source: null, confidence: 0 });
 });
+
+test("resolveSeniority: başlık etiketi yılla çelişirse yıl kazanır (K19)", () => {
+  assert.equal(resolveSeniority("Junior Backend Developer", "En az 3-5 yıl deneyim").seniority, "mid");
+  assert.equal(resolveSeniority("Senior Engineer", "5+ years of experience").seniority, resolveSeniority("Engineer", "5+ years of experience").seniority);
+  assert.equal(resolveSeniority("Stajyer Yazılım", "3 yıl deneyim").seniority, "intern");
+});
