@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 const TABS = [
   { href: "/profil/arama", label: "Arama profili" },
   { href: "/profil/gercekler", label: "Gerçekler" },
+  { href: "/profil/cv", label: "Genel CV" },
   { href: "/profil/belgeler", label: "Belgeler" },
   { href: "/profil/hesap", label: "Hesap" },
 ];

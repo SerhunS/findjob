@@ -39,6 +39,8 @@ export default defineConfig({
       CRON_SECRET: "test-cron-secret-0123456789",
       VERIFY_FIXTURES: "1", // doğrulama ağ yerine lib/fixtures/verify okur (yalnızca testte)
       COLLECT_FIXTURES: "1", // tarama kaynakları ağ yerine collect/fixtures okur (yalnızca testte)
+      AI_BASE_URL: "http://ai.invalid/v1", // yapay zekâ "açık" görünür; AI_FIXTURES ağa çıkmadan sabit özet yazar (yalnızca testte)
+      AI_FIXTURES: "1",
     },
   },
 });

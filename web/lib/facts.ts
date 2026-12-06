@@ -31,6 +31,7 @@ export const FACT_SPECS: Record<FactKind, Spec[]> = {
     { key: "start", label: "Başlangıç", type: "month", required: true },
     { key: "end", label: "Bitiş", type: "month", hint: "Sürüyorsa boş bırak." },
     { key: "bullets", label: "Yaptıkların", type: "lines", max: 300, hint: "Her satıra bir madde." },
+    { key: "tech", label: "Teknolojiler", type: "list", max: 40, hint: "Virgülle ayır; CV'de maddelerin altında “Technologies” satırı olur." },
   ],
   education: [
     t("school", "Okul", true),

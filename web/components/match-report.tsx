@@ -28,7 +28,7 @@ function Skills({ title, have, lack }: { title: string; have: string[]; lack: st
 }
 
 /** İlan sayfasının sağ paneli: yüzde (hedef çizgisiyle), var/eksik beceriler, deneyim, koşullar, bileşen dökümü. */
-export function MatchReportPanel({ report }: { report: MatchReport }) {
+export function MatchReportPanel({ report, children }: { report: MatchReport; children?: React.ReactNode }) {
   const { result: r, percent, target, max, excluded } = report;
   return (
     <aside aria-labelledby="eslesme-b" data-testid="match-report" className="grid content-start gap-4 border border-line bg-surface p-4 lg:sticky lg:top-4">
@@ -79,6 +79,7 @@ export function MatchReportPanel({ report }: { report: MatchReport }) {
               ))}
             </dl>
           </details>
+          {children}
         </>
       )}
     </aside>

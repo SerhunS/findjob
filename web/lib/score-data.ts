@@ -35,8 +35,8 @@ export type MatchReport = {
   max: Components;
 };
 
-/** İlan sayfası için eşleşme raporu. Profil ya da ilan yoksa null. */
-export async function getMatchReport(userId: string, jobId: string, now = new Date()): Promise<MatchReport | null> {
+/** Rapor/CV puanı için ortak bağlam: profil, hedef ilan ve BM25 karşılaştırma kümesi (hedef kümenin ilk öğesi). Profil ya da ilan yoksa null. */
+export async function loadReportCtx(userId: string, jobId: string, now = new Date()) {
   const [p, [row]] = await Promise.all([
     getScoreProfile(userId),
     db.select({ job, coVerified: company.verifiedAt }).from(job).leftJoin(company, eq(company.id, job.companyId)).where(eq(job.id, jobId)),
@@ -52,6 +52,14 @@ export async function getMatchReport(userId: string, jobId: string, now = new Da
     .limit(REPORT_SET);
   const set: JobCtx[] = [target, ...others.map((o) => prepareJob(o, now))];
   applyTextScores(p, set);
+  return { p, target, set, job: row.job };
+}
+
+/** İlan sayfası için eşleşme raporu. Profil ya da ilan yoksa null. */
+export async function getMatchReport(userId: string, jobId: string, now = new Date()): Promise<MatchReport | null> {
+  const c = await loadReportCtx(userId, jobId, now);
+  if (!c) return null;
+  const { p, target } = c;
   const result = scoreJob(p, target);
   const sum = COMPONENT_KEYS.reduce((a, k) => a + p.weights[k], 0);
   const max = Object.fromEntries(COMPONENT_KEYS.map((k) => [k, Math.round((p.weights[k] * 1000) / sum) / 10])) as Components;

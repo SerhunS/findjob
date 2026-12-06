@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { application, APPLICATION_STATUSES, vote } from "@/db/schema";
 import { generateApplicationDocs } from "@/lib/documents";
+import { buildJobCv, saveJobCv, type Answer, type JobCvResult } from "@/lib/job-cv";
 import { getSession } from "@/lib/session";
 
 // Yalnızca oturumdaki kullanıcının kendi satırları yazılır/silinir; jobId yalnızca hedeftir.
@@ -55,6 +56,26 @@ export async function generateDocs(jobId: string, _prev: { error?: string } | nu
   if ("error" in r) return { error: r.error };
   refresh();
   redirect(`/ilanlar/${encodeURIComponent(jobId)}#belgeler`);
+}
+
+/** "İlana uygun CV hazırla": onaylanan becerileri gerçeklere ekler, ilana özel CV'yi kurar ve önizleme verisini döndürür. İstemciye güvenilmez: sunucu yalnız raporda eksik görünen becerileri ve kendi kayıtlarını kabul eder. */
+export async function buildJobCvAction(jobId: string, answers: Answer[], wantAi: boolean): Promise<{ error: string } | { result: JobCvResult }> {
+  const userId = await me();
+  const clean = (Array.isArray(answers) ? answers : []).map((a) => ({ skill: String(a?.skill ?? ""), evidence: typeof a?.evidence === "string" && a.evidence ? a.evidence : null }));
+  const r = await buildJobCv(userId, jobId, clean, !!wantAi);
+  if (!("error" in r)) refresh();
+  return r;
+}
+
+/** "Belgelerime kaydet". */
+export async function saveJobCvAction(jobId: string): Promise<{ error: string } | { ok: true }> {
+  const userId = await me();
+  const r = await saveJobCv(userId, jobId);
+  if (!("error" in r)) {
+    refresh();
+    revalidatePath("/profil/belgeler");
+  }
+  return r;
 }
 
 /** "Vazgeçtim": yalnızca hazırlık aşamasındaki başvuruyu siler; belgeler kalır. */

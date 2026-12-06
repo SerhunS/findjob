@@ -387,6 +387,23 @@ export const document = pgTable(
   ],
 );
 
+// İlana özel CV (G3): genel CV'nin kopyasından, ilan başına en son hazırlanan içerik (CvDoc). Genel CV'ye hiç dokunmaz.
+// savedAt boşsa taslak: "Belgelerime kaydet" dolduruncaya kadar başvuru belgeleri genel CV'den üretilir.
+export const jobCv = pgTable(
+  "job_cv",
+  {
+    userId: userFk(),
+    jobId: text("job_id")
+      .notNull()
+      .references(() => job.id, { onDelete: "cascade" }),
+    content: jsonb("content").notNull(),
+    savedAt: tz("saved_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.jobId] })],
+);
+
 // "İlgileniyorum": kullanıcıya özel yıldız. Oylardan ayrı: oylar ortak havuz anlamı taşır.
 export const interest = pgTable(
   "interest",
