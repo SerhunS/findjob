@@ -113,6 +113,13 @@
       "when": 1796534726107,
       "tag": "0015_g2_cv_sirasi",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796535139037,
+      "tag": "0016_a-admin-saglik",
+      "breakpoints": true
     }
   ]
 }

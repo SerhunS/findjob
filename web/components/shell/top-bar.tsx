@@ -28,7 +28,7 @@ export function TopBar({ name, email, admin }: { name: string; email: string; ad
             </DropdownMenuItem>
             {admin && (
               <DropdownMenuItem asChild>
-                <Link href="/admin/davetler"><ShieldCheck aria-hidden="true" />Admin</Link>
+                <Link href="/admin/saglik"><ShieldCheck aria-hidden="true" />Admin</Link>
               </DropdownMenuItem>
             )}
             <DropdownMenuItem asChild>

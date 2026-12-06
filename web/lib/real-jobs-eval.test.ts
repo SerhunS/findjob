@@ -11,6 +11,7 @@ type Ad = { id: string; title: string; source: string; description: string; labe
 const ads: Ad[] = JSON.parse(readFileSync(new URL("./fixtures/real-jobs-g1.json", import.meta.url), "utf8"));
 const DOC = new URL("../../docs/g1-eslesme-degerlendirme.md", import.meta.url);
 
+const SUMMARY = new URL("./fixtures/eval-summary.json", import.meta.url);
 const MIN_PRECISION = 0.9;
 const MIN_RECALL = 0.8;
 
@@ -73,6 +74,11 @@ test("gerçek ilanlar: gerekli+tercih beceri çıkarımı precision >= 0.90 ve r
   let old = "";
   try { old = readFileSync(DOC, "utf8"); } catch { /* ilk çalıştırma */ }
   if (old !== md) writeFileSync(DOC, md);
+  // Admin "Sağlık" sayfası bu özeti okur. Tarih yalnız sayılar değişince yenilenir (her çalıştırmada commit gürültüsü olmasın).
+  const sum = { precision: +precision.toFixed(4), recall: +recall.toFixed(4), ads: ads.length };
+  let prev: Partial<typeof sum> & { generatedAt?: string } = {};
+  try { prev = JSON.parse(readFileSync(SUMMARY, "utf8")); } catch { /* ilk çalıştırma */ }
+  if (prev.precision !== sum.precision || prev.recall !== sum.recall || prev.ads !== sum.ads) writeFileSync(SUMMARY, JSON.stringify({ ...sum, generatedAt: new Date().toISOString() }, null, 2) + "\n");
   console.log(`# gerçek ilan: precision ${pct(precision)} recall ${pct(recall)} (${tp}/${nExtracted}, ${tp}/${nExpected}); taraf doğru ${sideOk}/${tp}`);
   assert.ok(precision >= MIN_PRECISION, `precision ${precision.toFixed(3)} < ${MIN_PRECISION}`);
   assert.ok(recall >= MIN_RECALL, `recall ${recall.toFixed(3)} < ${MIN_RECALL}`);

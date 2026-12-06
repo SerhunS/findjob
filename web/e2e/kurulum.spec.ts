@@ -35,7 +35,7 @@ test.describe("/kurulum", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ email: NEW.email, role: "admin" });
     await page.goto("/admin");
-    await page.waitForURL("**/admin/davetler");
+    await page.waitForURL("**/admin/saglik");
   });
 
   test("ikinci deneme 404; sayfa kapanır", async ({ page, request }) => {

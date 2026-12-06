@@ -28,6 +28,7 @@ export default async function DavetlerPage() {
       <PageHeader section="ADMİN" lead="Davet" title="linkleri" meta={`${users}/${MAX_USERS} kullanıcı`} />
       <div className="mx-auto grid max-w-5xl min-w-0 gap-8 px-4 py-6 sm:px-6 lg:px-8">
         <AdminTabs />
+        <p className="text-sm text-fg-muted">Siteye yalnızca davet linkiyle kayıt olunur. Her link tek kişilik, 7 gün geçerli ve tek kullanımlıktır; kullanıcı sayısı sınıra ulaşınca yeni link üretilemez. Kullanılmış linkler bir daha açılmaz, süresi dolan ya da iptal edilenler listede ayrı etiketlenir.</p>
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <div className="grid min-w-0 gap-6">
             <div className="grid gap-2 border border-line bg-surface p-4 sm:p-5">

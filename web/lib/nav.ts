@@ -9,12 +9,12 @@ export const NAV: NavItem[] = [
   { label: "İlgilendiklerim", short: "İlgilendiklerim", href: "/ilgilendiklerim", icon: Star },
 ];
 // Yalnız admin için, küçük "YÖNETİM" grubunda.
-export const ADMIN_NAV: NavItem[] = [{ label: "Admin", short: "Admin", href: "/admin/davetler", icon: ShieldCheck }];
+export const ADMIN_NAV: NavItem[] = [{ label: "Admin", short: "Admin", href: "/admin/saglik", icon: ShieldCheck }];
 export const PROFILE_HREF = "/profil";
 export const SETTINGS_HREF = "/profil/hesap";
 
 export function isActive(pathname: string, href: string) {
-  // /admin/davetler etkin sayılsın: admin bölümü tek öğe.
+  // /admin/* etkin sayılsın: admin bölümü tek öğe.
   const base = href.startsWith("/admin") ? "/admin" : href;
   return pathname === base || pathname.startsWith(base + "/");
 }
