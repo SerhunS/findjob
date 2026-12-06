@@ -10,10 +10,11 @@ import { company, job } from "../db/schema";
 import { COLLECT_LOCK_KEY } from "../lib/constants";
 import { jobGeo } from "../lib/geo";
 import boardsJson from "./boards.json";
-import { fetchApify } from "./apify";
+import { fetchApify, type ApifyPending } from "./apify";
 import { dropNonTech } from "./ai-titles";
 import { fetchJSearch } from "./jsearch";
-import { buildQueries, rotate, type ProfileCombo } from "./queries";
+import { buildQueries, type ProfileCombo } from "./queries";
+import { addUsed, type Db, dailyBudget, getCursor, getState, getUsed, monthlyLimit, pick, setCursor, setState } from "./quota";
 import { fetchBoard, parseGreenhouse, type BoardType } from "./boards";
 import { fetchKariyer, fetchKariyerDetail, kariyerDetailDelay, KARIYER_SOURCE } from "./kariyer";
 import { displayCompanyName } from "../lib/company-name";
@@ -40,7 +41,6 @@ export type CollectOpts = { deadlineMs?: number; log?: (s: string) => void };
 type Run = { jobs: RawJob[]; closable: boolean; oneShot?: boolean; requests?: number; error?: string };
 type SourceRun = Run & { name: string };
 type Src = { name: string; run: () => Promise<Run> };
-const JSEARCH_QUERIES = 6; // JSearch ücretsiz plan: ayda 200 istek -> gecede en fazla 6
 
 // Açıklaması bu turda gelmediyse (eski satırda varsa) açıklamadan türeyen sütun eskisini korur.
 // shortcut: seniority_source = 'user' (elle seçim) henüz yazılmıyor; yazılmaya başlayınca burada korunmalı.
@@ -50,7 +50,7 @@ const keepAi = (col: AnyColumn, name: string) => sql`case when ${job.senioritySo
 const chunks = <T>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
 const fixture = (n: string) => JSON.parse(readFileSync(join(process.cwd(), "collect", "fixtures", `${n}.json`), "utf8"));
 
-function sources(log: (m: string) => void, until: number, combos: ProfileCombo[]): Src[] {
+function sources(log: (m: string) => void, until: number, combos: ProfileCombo[], db: Db): Src[] {
   // shortcut: COLLECT_FIXTURES yalnızca e2e (playwright webServer env) içindir; üretimde tanımlı olmamalı.
   if (process.env.COLLECT_FIXTURES === "1")
     return [
@@ -71,12 +71,37 @@ function sources(log: (m: string) => void, until: number, combos: ProfileCombo[]
   ];
   for (const type of ["greenhouse", "lever", "ashby"] as const)
     for (const slug of boards[type] ?? []) list.push({ name: `${type}:${slug}`, run: async () => ({ jobs: await fetchBoard(type, slug), closable: true }) });
-  // LinkedIn kapsamı: anahtarlar yoksa kaynaklar hiç eklenmez.
+  // LinkedIn kapsamı: anahtarlar yoksa kaynaklar hiç eklenmez. Aylık kota gecelere eşit bölünür (collect/quota.ts).
   const queries = buildQueries(combos);
   const jsKey = process.env.RAPIDAPI_KEY;
-  if (jsKey) list.splice(2, 0, { name: "jsearch", run: async () => ({ ...(await fetchJSearch(rotate(queries, JSEARCH_QUERIES), jsKey, until)), closable: false, oneShot: true }) });
+  if (jsKey)
+    list.splice(2, 0, {
+      name: "jsearch",
+      run: async () => {
+        const n = dailyBudget(monthlyLimit("jsearch"), await getUsed(db, "jsearch"));
+        if (!n) return { jobs: [], closable: false, oneShot: true, error: "aylık JSearch kotası doldu" };
+        const cursor = await getCursor(db, "jsearch");
+        const r = await fetchJSearch(pick(queries, n, cursor), jsKey, until, fetch, log);
+        await addUsed(db, "jsearch", r.used ?? r.requests);
+        await setCursor(db, "jsearch", cursor + (r.done ?? 0));
+        return { ...r, closable: false, oneShot: true };
+      },
+    });
   const apKey = process.env.APIFY_TOKEN;
-  if (apKey) list.push({ name: "linkedin:apify", run: async () => ({ ...(await fetchApify(rotate(queries, 2), apKey, until)), closable: false, oneShot: true }) });
+  if (apKey)
+    list.push({
+      name: "linkedin:apify",
+      run: async () => {
+        const pending = await getState<ApifyPending>(db, "apify:pending");
+        // Bekleyen koşunun verisini almak kota harcamaz; yeni koşu payı kalan kotaya göre.
+        const n = dailyBudget(monthlyLimit("apify"), await getUsed(db, "apify"));
+        const cursor = await getCursor(db, "apify");
+        const r = await fetchApify(pick(queries, n, cursor), apKey, until, fetch, { pending, setPending: (p) => setState(db, "apify:pending", p) });
+        await addUsed(db, "apify", r.used ?? r.requests);
+        await setCursor(db, "apify", cursor + (r.done ?? 0));
+        return { ...r, closable: false, oneShot: true };
+      },
+    });
   return list;
 }
 
@@ -100,10 +125,10 @@ export async function runCollection(opts: CollectOpts = {}): Promise<Summary> {
     let partial = false;
 
     // 1) Çek (bir kaynağın hatası diğerlerini durdurmaz)
-    const combos = await client<ProfileCombo[]>`select seniority, fields from profile`;
+    const combos = await client<ProfileCombo[]>`select seniority, fields, locations from profile`;
     const closable = new Set<string>();
     const kept: RawJob[] = [];
-    for (const src of sources(log, until, combos)) {
+    for (const src of sources(log, until, combos, db)) {
       const s = stat(src.name);
       if (Date.now() >= until) {
         partial = true;

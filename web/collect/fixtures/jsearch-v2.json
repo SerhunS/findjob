@@ -1,0 +1,5 @@
+{"status":"OK","request_id":"r1","data":{"jobs":[
+{"job_id":"v2-1","job_title":"Junior Backend Developer","employer_name":"Acme","job_publisher":"Kariyer.net","job_apply_link":"https://www.linkedin.com/jobs/view/222","job_description":"Go","job_location":"İstanbul, Türkiye","job_is_remote":false,"job_posted_at_datetime_utc":"2026-12-03T08:00:00.000Z"},
+{"id":"v2-2","title":"QA Intern","company_name":"Beta","publisher":"Indeed","apply_options":[{"apply_link":"https://tr.indeed.com/viewjob?jk=9"}],"description":"Test"},
+{"job_id":"v2-3","job_title":"Bağlantısız"}
+]}}

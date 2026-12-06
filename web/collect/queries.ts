@@ -1,4 +1,6 @@
-// Profillerdeki (alan, seviye) çiftlerinden LinkedIn/JSearch/Apify arama sorguları; her gece sıradaki dilim alınır.
+// Profillerdeki (alan × konum) çiftlerinden LinkedIn/JSearch/Apify arama sorguları; stajyer/yeni mezun profilleri için ek varyant.
+import { PLACES } from "../lib/places";
+
 const FIELD_TERM: Record<string, string> = {
   backend: "backend developer",
   frontend: "frontend developer",
@@ -14,23 +16,26 @@ const FIELD_TERM: Record<string, string> = {
   it_support: "IT support",
   all_engineering: "engineer",
 };
-const SENIORITY_TERM: Record<string, string> = { intern: "intern", new_grad: "graduate", junior: "junior", mid: "mid level", senior: "senior" };
+const INTERN_TERM = "stajyer intern yeni mezun";
+const TR_CITY = new Map(PLACES.filter((p) => p.countryCode === "TR" && p.city).map((p) => [p.code, p.city!]));
 
-export type ProfileCombo = { seniority: string[]; fields: string[] };
+export type ProfileCombo = { seniority: string[]; fields: string[]; locations?: string[] };
 
-/** Tekil sorgular, sıralı (deterministik). */
+// shortcut: yalnız Türkiye konumları sorguya girer (JSearch country=tr, Apify location=Turkey); yurt dışı kodları atlanır.
+const placesOf = (locations: string[] = []) => {
+  const names = locations.flatMap((c) => (TR_CITY.has(c) ? [TR_CITY.get(c)!] : []));
+  return names.length ? names : ["Türkiye"];
+};
+
+/** Tekil sorgular; çok profilde geçen önce (öncelik), eşitlikte alfabetik (deterministik). */
 export function buildQueries(profiles: ProfileCombo[]): string[] {
-  const set = new Set<string>();
-  for (const p of profiles)
+  const count = new Map<string, number>();
+  for (const p of profiles) {
+    const intern = p.seniority.some((s) => s === "intern" || s === "new_grad");
     for (const f of p.fields)
-      for (const s of p.seniority) if (FIELD_TERM[f] && SENIORITY_TERM[s]) set.add(`${FIELD_TERM[f]} ${SENIORITY_TERM[s]} Türkiye`);
-  return [...set].sort();
-}
-
-/** Gün numarasına göre dönen n'lik dilim: ardışık geceler farklı sorgular alır, hepsi dönüşümlü gezilir. */
-export function rotate<T>(all: T[], n: number, now = new Date()): T[] {
-  if (!all.length || n <= 0) return [];
-  const take = Math.min(n, all.length);
-  const start = (Math.floor(now.getTime() / 86_400_000) * take) % all.length;
-  return Array.from({ length: take }, (_, i) => all[(start + i) % all.length]);
+      if (FIELD_TERM[f])
+        for (const place of placesOf(p.locations))
+          for (const q of [`${FIELD_TERM[f]} ${place}`, ...(intern ? [`${FIELD_TERM[f]} ${INTERN_TERM} ${place}`] : [])]) count.set(q, (count.get(q) ?? 0) + 1);
+  }
+  return [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "tr")).map(([q]) => q);
 }

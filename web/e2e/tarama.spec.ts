@@ -60,3 +60,12 @@ test("admin 'Açıklamaları tamamla' yalnızca eksik kariyer.net açıklamalar�
   expect(rows[1].seniority).toBe("intern");
   expect(rows[2].description).toBe("eski açıklama");
 });
+
+test("admin tarama sayfası LinkedIn kotasını gösterir (bu ayın sayaçları)", async ({ page }) => {
+  const m = new Date().toISOString().slice(0, 7);
+  await sql`insert into collect_state (key, value) values (${`quota:jsearch:${m}`}, '{"n": 12}'), (${`quota:apify:${m}`}, '{"n": 3}')`;
+  await login(page, ADMIN.email, ADMIN.password);
+  await page.waitForURL("**/ilanlar");
+  await page.goto("/admin/tarama");
+  await expect(page.getByTestId("linkedin-kota")).toHaveText("LinkedIn kotası: JSearch 12/200, Apify 3/30 bu ay");
+});

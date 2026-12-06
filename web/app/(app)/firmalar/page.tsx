@@ -129,7 +129,7 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
                   <div className="grid min-w-0 gap-0.5">
                     <h3 className="flex items-center gap-2 text-base font-semibold">
                       <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-accent" />
-                      <Link href={`/firmalar/${encodeURIComponent(c.id)}`} className="text-link underline-offset-4 hover:underline">{c.label}</Link>
+                      <Link href={`/firmalar/${encodeURIComponent(c.id)}`} className="text-accent-text underline-offset-4 hover:underline">{c.label}</Link>
                     </h3>
                     {c.fs && c.fs.reasons.length > 0 && <p className="text-xs text-fg-muted">{c.fs.reasons.join(" · ")}</p>}
                   </div>

@@ -7,11 +7,11 @@ export function CompanyLine({ name, id, className }: { name: string; id?: string
     <p className={cn("flex items-center gap-2", className)}>
       <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-accent" />
       {id ? (
-        <Link href={`/firmalar/${encodeURIComponent(id)}`} className="text-link underline-offset-4 hover:underline">
+        <Link href={`/firmalar/${encodeURIComponent(id)}`} className="text-accent-text underline-offset-4 hover:underline">
           {name}
         </Link>
       ) : (
-        <span className="text-fg">{name}</span>
+        <span className="text-accent-text">{name}</span>
       )}
     </p>
   );

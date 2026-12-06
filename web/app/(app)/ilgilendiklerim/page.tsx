@@ -74,7 +74,7 @@ export default async function IlgilendiklerimPage({ searchParams }: { searchPara
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="grid min-w-0 gap-0.5">
                         <h3 className="text-base font-semibold">
-                          <Link href={`/ilanlar/${encodeURIComponent(j.id)}`} className="underline-offset-4 hover:underline">{j.title}</Link>
+                          <Link href={`/ilanlar/${encodeURIComponent(j.id)}`} className="text-accent-text underline-offset-4 hover:underline">{j.title}</Link>
                         </h3>
                         <p className="text-sm text-fg-muted">{[displayCompanyName(j.companyName), j.location].filter(Boolean).join(" · ")}</p>
                       </div>
@@ -108,7 +108,7 @@ export default async function IlgilendiklerimPage({ searchParams }: { searchPara
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="grid gap-0.5">
                         <h3 className="text-base font-semibold">
-                          <Link href={`/firmalar/${encodeURIComponent(c.id)}`} className="text-link underline-offset-4 hover:underline">{companyLabel(c)}</Link>
+                          <Link href={`/firmalar/${encodeURIComponent(c.id)}`} className="text-accent-text underline-offset-4 hover:underline">{companyLabel(c)}</Link>
                         </h3>
                       </div>
                       <InterestButton type="company" id={c.id} on />

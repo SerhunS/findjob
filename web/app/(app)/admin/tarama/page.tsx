@@ -6,6 +6,7 @@ import { ScanNow } from "@/components/admin/scan-now";
 import { SummaryTable } from "@/components/admin/summary-table";
 import { PageHeader } from "@/components/page-header";
 import type { Summary } from "@/collect/run";
+import { quotaSummary } from "@/collect/quota";
 import { db } from "@/db";
 import { countMissingDescriptions } from "@/lib/job-detail";
 import { collectRun, company, job } from "@/db/schema";
@@ -15,11 +16,12 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300; // "Şimdi ilan tara" sunucu eylemi bu sınırı kullanır
 
 export default async function TaramaPage() {
-  const [[jobs], [companies], [last], missing] = await Promise.all([
+  const [[jobs], [companies], [last], missing, kota] = await Promise.all([
     db.select({ n: count() }).from(job).where(isNull(job.closedAt)),
     db.select({ n: count() }).from(company),
     db.select().from(collectRun).orderBy(desc(collectRun.startedAt)).limit(1),
     countMissingDescriptions(),
+    quotaSummary(db),
   ]);
   return (
     <>
@@ -28,6 +30,9 @@ export default async function TaramaPage() {
         <AdminTabs />
         <section aria-labelledby="son" className="grid gap-3 border border-line bg-surface p-4 sm:p-5">
           <h2 id="son" className="text-lg font-semibold">Son tarama</h2>
+          <p className="text-sm text-fg-muted" data-testid="linkedin-kota">
+            LinkedIn kotası: JSearch {kota.jsearch.used}/{kota.jsearch.limit}, Apify {kota.apify.used}/{kota.apify.limit} bu ay
+          </p>
           {last ? (
             <>
               <p className="text-sm text-fg-muted" data-testid="son-tarama">

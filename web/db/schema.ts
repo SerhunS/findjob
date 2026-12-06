@@ -361,6 +361,13 @@ export const collectRun = pgTable(
   (t) => [check("collect_run_trigger_check", inList(t.trigger, COLLECT_TRIGGERS))],
 );
 
+// Tarama durumu (anahtar-değer): LinkedIn kota sayaçları, sorgu imleci, bekleyen Apify koşusu.
+export const collectState = pgTable("collect_state", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt: updatedAt(),
+});
+
 // Kullanıcının belgeleri: ilana özel üretilen CV (PDF/Word), mail metni ve yüklediği CV dosyası.
 // İlan/firma silinirse belge kalır (set null); kullanıcı silinirse belgeleri de gider.
 const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });

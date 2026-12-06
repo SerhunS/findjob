@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Job } from "@/db/schema";
 import { displayCompanyName } from "@/lib/company-name";
+import { sourceLabel } from "@/lib/source-label";
 import { shortLocation } from "@/lib/location-text";
 import { fmtScore, type Score } from "@/lib/score";
 import { ageTR, dateTR, isNewJob } from "@/lib/utils";
@@ -26,7 +27,7 @@ export function JobCard({ job, myVote, myApp, interested = false, actions = true
     <li className="grid gap-2 border border-line bg-surface p-4 sm:grid-cols-[1fr_auto] sm:items-center" data-testid="job-card">
       <div className="grid min-w-0 gap-1.5">
         <h3 className="text-lg font-semibold leading-snug tracking-tight">
-          <Link href={`/ilanlar/${encodeURIComponent(job.id)}`} className="underline-offset-4 hover:underline focus-visible:underline">
+          <Link href={`/ilanlar/${encodeURIComponent(job.id)}`} className="text-accent-text underline-offset-4 hover:underline focus-visible:underline">
             {job.title}
           </Link>
         </h3>
@@ -38,7 +39,7 @@ export function JobCard({ job, myVote, myApp, interested = false, actions = true
               <span title={job.location}>{shortLocation(job.location)}</span>
             </span>
           )}
-          <span>{job.source.split(":")[0]}</span>
+          <span data-testid="job-source">{sourceLabel(job.source)}</span>
           {sources > 1 && <span data-testid="job-sources">{sources} kaynakta</span>}
           <time dateTime={when.toISOString()} title={dateTR(when)}>{ageTR(when)}</time>
         </p>

@@ -1,3 +1,4 @@
+import { parseLocation } from "../lib/geo";
 import { norm } from "../lib/seniority";
 
 export type RawJob = {
@@ -48,4 +49,11 @@ export function normalizeCompanyName(name: string | null | undefined): string | 
   while (words.length > 1 && SUFFIX.has(words[words.length - 1])) words.pop();
   const out = words.join(" ");
   return !out || HIDDEN.has(out) ? null : out;
+}
+
+/** Ülke kodu: verilen 2 harfli kod; yoksa konum metni Türkiye'deyse "TR" (kariyer.net ile aynı küme anahtarı için). */
+export function countryOf(location: string | null, given: string | null): string | null {
+  if (given && /^[A-Za-z]{2}$/.test(given.trim())) return given.trim().toUpperCase();
+  const g = parseLocation([location, given].filter(Boolean).join(", "));
+  return g.allTurkey || g.places.some((p) => p.countryCode === "TR") ? "TR" : null;
 }

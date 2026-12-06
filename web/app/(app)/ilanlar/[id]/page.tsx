@@ -8,6 +8,7 @@ import { ApplyBox, MailPreview } from "@/components/apply-docs";
 import { GenerateDocsButton } from "@/components/generate-docs-button";
 import { InterestButton } from "@/components/interest-button";
 import { APP_STATUS_LABEL, ExternalLinkText, fieldLabel, seniorityLabel } from "@/components/job-card";
+import { sourceLabel } from "@/lib/source-label";
 import { CompanyLine } from "@/components/company-line";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -103,13 +104,13 @@ export default async function IlanDetayPage({ params }: { params: Promise<{ id: 
             <div className="flex flex-wrap gap-2" data-testid="job-sources-list">
               <dt>{sources.length} kaynakta:</dt>
               {sources.map((s) => (
-                <dd key={s.id}><ExternalLinkText url={s.url}>{s.source.split(":")[0]}</ExternalLinkText></dd>
+                <dd key={s.id}><ExternalLinkText url={s.url}>{sourceLabel(s.source)}</ExternalLinkText></dd>
               ))}
             </div>
           ) : (
             <div className="flex gap-2">
               <dt>Kaynak:</dt>
-              <dd><ExternalLinkText url={row.url}>{row.source.split(":")[0]}</ExternalLinkText></dd>
+              <dd><ExternalLinkText url={row.url}>{sourceLabel(row.source)}</ExternalLinkText></dd>
             </div>
           )}
         </dl>
