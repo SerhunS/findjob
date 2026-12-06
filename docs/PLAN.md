@@ -67,3 +67,19 @@ Hedef: Davetle girilen, ücretsiz, en fazla 10 kişilik iş arama sitesi. İlanl
 - Sonraki kullanımlar: ilan alan/seviye sınıflandırması (gece taramasında), ilana göre CV vurgu seçimi, ön yazı taslağı.
 
 Kararlar: research/D1, D2, D3 ve LOG.md.
+
+
+## v5 uygulama (6 Aralık) — ürün planı: https://claude.ai/artifact/MofsZuGx7KnRSPZXn7eTha
+
+Tempo: günde 4 saat, haftada 7 gün. Sıra: Faz 1 + Faz 2 paralel → Faz 3 → Faz 4.
+
+| ID | Görev | Mod | Bağımlı | İşçi modeli | Bitti kriteri | Durum |
+|----|-------|-----|---------|-------------|---------------|-------|
+| V1 | Konum: şehir/ülke kodu, çok şehirli ilan, uzaktan "Türkiye'den başvurulabilir", filtre yalnız kodla (K15, K18) | dalga 1 | - | sonnet/medium — net tarifli veri işi | 300 konum testinde ≥%98; İzmir filtresi yalnız İzmir | sürüyor |
+| V2 | Seviye çözme adım 1–2 + etiket/yıl çelişkisi + kapanan ilan kontrolü (K11, K19) | dalga 1 | - | sonnet/high — çok kaynaklı ayrıştırma, hata maliyeti yüksek | testler; belirsiz oranı raporlanır | sürüyor |
+| V3 | Firma adı düzeltme, konum metni kısaltma, tekrar birleştirme (Faz 1 #4,6,7) | dalga 1 | - | sonnet/medium — kurallı metin işi | testler; "TEMSER ÇELİK … LTD.ŞTİ." → "Temser Çelik" | sürüyor |
+| V4 | Puanlama v2 çekirdeği + eşleşme raporu verisi (Faz 2) | dalga 1 | - | sonnet/high — algoritma | ≥40 birim testi; deneyim 1,5/3 → 7/10 | sürüyor |
+| V5 | Meslek sınıflandırması (K10) + seçim kutusu | dalga 2 | V1–V4 | sonnet/high — şema + taksonomi | — | bekliyor |
+| V6 | Python öğrenen ağırlıklar + seviye sınıflandırıcı (K3, K11 adım 3) | dalga 2 | V2, V4 | sonnet/medium | — | bekliyor |
+| V7 | Faz 3 ekranları (panel, kart, filtreler, gerçekler editörü, ayarlar, admin) | dalga 3 | V1–V6 | sonnet/medium ×n | — | bekliyor |
+| V8 | Faz 4 tarayıcı eklentisi | dalga 4 | V7 | sonnet/high | — | bekliyor |
