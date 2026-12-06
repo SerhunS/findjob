@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { ADMIN, adminId, login, resetDb, sql } from "./helpers";
 import { seedDemo } from "./seed";
@@ -78,4 +79,20 @@ test("kesin elenen ilan: seviye uzaklığı > 2 ise rapor 'puanlanmadı' der", a
   await page.goto("/ilanlar/job-02"); // Senior Backend Engineer
   await expect(page.getByTestId("match-excluded")).toContainText("puanlanmadı");
   await expect(page.getByTestId("match-percent")).toHaveCount(0);
+});
+
+test("gerçek ilan (kariyer.net Yazılım Stajyeri): uyum/kod inceleme cümlesi beceri üretmez, görevlerdeki teknolojiler tercih; başlıkta kısa konum", async ({ page }) => {
+  const ads = JSON.parse(readFileSync("lib/fixtures/real-jobs-g1.json", "utf8")) as { id: string; description: string }[];
+  const tunca = ads.find((a) => a.id === "tunca-yazilim-stajyeri")!;
+  await sql`update job set description = ${tunca.description}, location = 'İstanbul(Asya) +80 il daha' where id = 'job-01'`;
+  await login(page, ADMIN.email, ADMIN.password);
+  await page.waitForURL("**/ilanlar");
+  await page.goto("/ilanlar/job-01");
+  const panel = page.getByTestId("match-report");
+  await expect(panel).toContainText("JavaScript");
+  await expect(panel).not.toContainText("Cybersecurity");
+  await expect(panel).not.toContainText("Code Review");
+  await expect(panel).not.toContainText("Data Visualization");
+  await expect(page.getByRole("banner").or(page.locator("main")).first()).toContainText("Tüm Türkiye");
+  await expect(page.locator("body")).not.toContainText("+80 il daha");
 });

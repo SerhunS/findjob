@@ -3,6 +3,7 @@
 // Saf fonksiyonlar: profil bağlamı istek başına bir kez kurulur (buildProfileCtx), ilanlar prepareJob ile hazırlanır, scoreJob puanlar.
 import { bm25Scores, docOf, queryOf, type Doc, type Query } from "./bm25";
 import { detectFields } from "./fields";
+import { extractSkills } from "./ad-skills";
 import { findSkills, skillName } from "./skills";
 import { EDU_LEVELS, langId, langLabel, requiredEducation, requiredLanguages, requiredYears, splitSegments, textLang, userEducationLevel } from "./score-parse";
 import { COMPONENT_KEYS, DEFAULT_WEIGHTS, type Weights } from "./score-weights";
@@ -157,15 +158,22 @@ export function buildProfileCtx(p: ScoreProfileInput, facts: FactRow[], weights:
   let edu: number | null = null;
   for (const f of facts) {
     const d = data(f);
+    // Beceri kaynağı yalnız açık beceri: beceri kaydı öğeleri ve teknoloji listeleri (listed); deneyim/proje/sertifika metninde birebir terim ya da eşanlamlısı (said).
+    // Özet, eğitim ve beceri grubu adı yalnız metin benzerliğine (BM25) girer; "ilgili sözcükten çıkarım" yapılmaz.
     const own: string[] = [];
-    if (f.kind === "skill") own.push(...strs(d.items), ...strs(d.category));
+    const listed: string[] = [];
+    const said: string[] = [];
+    if (f.kind === "skill") listed.push(...strs(d.items));
     else if (f.kind === "experience") {
-      own.push(...strs(d.title), ...strs(d.bullets));
+      said.push(...strs(d.title), ...strs(d.bullets));
+      listed.push(...strs(d.tech));
       titles.push(...strs(d.title));
-    } else if (f.kind === "project") own.push(...strs(d.name), ...strs(d.tech), ...strs(d.description), ...strs(d.bullets));
-    else if (f.kind === "summary") own.push(...strs(d.text));
+    } else if (f.kind === "project") {
+      said.push(...strs(d.name), ...strs(d.description), ...strs(d.bullets));
+      listed.push(...strs(d.tech));
+    } else if (f.kind === "summary") own.push(...strs(d.text));
     else if (f.kind === "contact") titles.push(...strs(d.headline));
-    else if (f.kind === "certificate") own.push(...strs(d.name));
+    else if (f.kind === "certificate") said.push(...strs(d.name));
     else if (f.kind === "education") {
       own.push(...strs(d.degree), ...strs(d.note));
       const lv = userEducationLevel(strs(d.degree).join(" "), strs(d.school).join(" "));
@@ -174,10 +182,10 @@ export function buildProfileCtx(p: ScoreProfileInput, facts: FactRow[], weights:
       const id = langId(strs(d.name).join(" "));
       if (id) langs.add(id);
     }
-    for (const s of own) {
-      for (const id of findSkills(s)) skills.add(id);
-      text.push(s);
-    }
+    if (f.kind === "skill") own.push(...strs(d.category));
+    for (const s of listed) for (const id of findSkills(s, { loose: true })) skills.add(id);
+    for (const s of said) for (const id of findSkills(s)) skills.add(id);
+    text.push(...own, ...listed, ...said);
   }
   for (const l of p.languages) {
     const id = langId(l);
@@ -210,15 +218,7 @@ const DESC_CAP = 8000;
 export function prepareJob(j: ScoreJob, now = new Date()): JobCtx {
   const desc = (j.description ?? "").slice(0, DESC_CAP);
   const segs = splitSegments(desc);
-  const hasReq = segs.some((s) => s.kind === "required");
-  const req = new Set<number>(findSkills(j.title));
-  const pref = new Set<number>();
-  for (const s of segs) {
-    // Gerekli bölüm yoksa ilanın her sözü gerekli sayılır; varsa bölüm dışı anılanlar tercih ağırlığındadır.
-    const kind = s.kind === "other" ? (hasReq ? "preferred" : "required") : s.kind;
-    for (const id of findSkills(s.text)) (kind === "required" ? req : pref).add(id);
-  }
-  for (const id of req) pref.delete(id);
+  const { required, preferred } = extractSkills(j.title, segs, j.source);
   const when = j.postedAt ?? j.firstSeenAt;
   const reqLangs = requiredLanguages(segs);
   const full = `${j.title}\n${desc}`;
@@ -232,8 +232,8 @@ export function prepareJob(j: ScoreJob, now = new Date()): JobCtx {
     ageDays: when ? Math.max(0, (now.getTime() - when.getTime()) / 86_400_000) : null,
     verified: !!j.verified,
     source: (j.source ?? "").split(":")[0],
-    required: [...req],
-    preferred: [...pref],
+    required,
+    preferred,
     reqYears: requiredYears(segs),
     reqEdu: requiredEducation(segs),
     reqLangs,

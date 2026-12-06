@@ -1,49 +1,38 @@
 // İlan metninden yapılandırılmış bilgi: bölümler (gerekli/tercih), istenen yıl, eğitim düzeyi, dil. Kural tabanlı, saf fonksiyonlar.
+import { segmentAd, sentenceSection, type AdSection } from "./ad-sections";
 import { norm } from "./seniority";
 
 export type SectionKind = "required" | "preferred" | "other";
-export type Segment = { text: string; kind: SectionKind };
+/** kind: eski üç sınıf (yıl/eğitim/dil ayrıştırıcıları); section: ayrıntılı bölüm (beceri çıkarımı, lib/ad-skills.ts). */
+export type Segment = { text: string; kind: SectionKind; section: AdSection };
 
-// Başlık sözcükleri (norm sonrası). Önce tercih, sonra gerekli, sonra diğer denenir.
-const PREF = /(tercih sebebi|tercih nedeni|tercih edilen\w*|tercihen|nice[- ]to[- ]haves?|bonus|preferred|good to have|desired|desirable|ideally|a plus|is a plus|are a plus|avantaj\w*|pluses|arti(?:dir| olur| sayilir)?\b)/;
-const REQ = /(aranan (?:nitelik|ozellik|yetkinlik)\w*|nitelikler|gereksinim\w*|gerekli\w*|aranilan\w*|beklenti\w*|requirements?|qualifications?|must[- ]haves?|what you(?:'|\s)?(?:ll)? (?:need|bring)|what we(?:'|\s)?(?:re)? looking for|you have|you bring|who you are|minimum|essential|mandatory|zorunlu|olmazsa olmaz|adayda|sahip olmaniz|kimleri ariyoruz|about you)/;
-const OTHER = /(sorumluluk\w*|responsibilit\w*|what you(?:'|\s)?(?:ll)? do|about (?:us|the)|hakkimizda|biz kimiz|yan haklar|benefits|we offer|perks|sunduk\w*|neler sunuyoruz|is tanimi|gorev\w*|the role|ne yapacaksin\w*|your role|day to day|about the (?:job|role)|company|sirket)/;
-// İki noktasız satır yalnızca bu bilinen başlıklardan biriyse başlıktır ("Gerekli olduğunda mesai yapmak" başlık sayılmaz).
-const HEADING_ONLY = /^(?:(?:aranan |gerekli |temel |zorunlu |tercih edilen |tercih sebebi olan )?(?:nitelikler|ozellikler|yetkinlikler|gereksinimler|beklentiler)|requirements?|qualifications?|(?:minimum|basic|preferred|required|desired) (?:qualifications|requirements|skills)|nice to haves?|must haves?|bonus(?: points)?|preferred|tercih sebebi|tercih edilenler|avantajlar|what you(?:'ll| ll)? (?:need|bring|do)|what we(?:'re| re)? looking for|you have|who you are|about you|responsibilities|key responsibilities|sorumluluklar|gorevler|is tanimi|about us|about the (?:role|job)|hakkimizda|benefits|yan haklar|we offer|sunduklarimiz|the role)(?: and (?:skills|experience)| ve (?:beceriler|deneyim))?$/;
+// Cümle içi tercih işareti bölümü ezer ("tercihen Docker" tercih, "zorunlu" gerekli).
+const PREF = /(tercih sebebi|tercih nedeni|tercih edilen\w*|tercihen|nice[- ]to[- ]haves?|bonus|preferred|good to have|desired|desirable|^ideally|a plus|is a plus|are a plus|avantaj\w*|pluses|arti(?:dir| olur| sayilir)?\b)/;
 const MUST = /\b(zorunlu\w*|mandatory|required|must|olmazsa olmaz|sart\w*)\b/;
 
 const SENTENCE_SPLIT = /\n+|(?<=[.!?;])\s+(?=[A-ZÇĞİÖŞÜ0-9•*-])/;
 
-/** Açıklamayı bölüm başlıklarına ve cümle işaretlerine göre parçalar. Başlık: kısa satır ve başlık sözcüğü içerir. */
+/** Açıklamayı bölüm başlıklarına (lib/ad-sections.ts) ve cümle işaretlerine göre parçalar. */
 export function splitSegments(description: string): Segment[] {
   const out: Segment[] = [];
-  let sec: SectionKind = "other";
-  for (const raw of description.split(/\r?\n/)) {
-    const line = raw.replace(/^[\s•*\-–·#>]+/, "").trim();
-    if (!line) continue;
-    const n = norm(line);
-    // Başlık: ":" öncesi kısa kısım başlık sözcüğü içeriyorsa; veya tüm satır kısa ve başlık sözcüğü içeriyorsa.
-    const colon = n.indexOf(":");
-    const head = colon > 0 && colon <= 60 ? n.slice(0, colon) : HEADING_ONLY.test(n.replace(/[^a-z0-9' ]+/g, " ").trim()) ? n : "";
-    const rest = colon > 0 && colon <= 60 ? line.slice(colon + 1).trim() : "";
-    const kind: SectionKind | null = head ? (PREF.test(head) ? "preferred" : REQ.test(head) ? "required" : OTHER.test(head) ? "other" : null) : null;
-    if (kind) {
-      sec = kind;
-      if (rest) pushSentences(out, rest, sec);
-      continue;
-    }
-    pushSentences(out, line, sec);
-  }
+  for (const b of segmentAd(description)) for (const line of b.lines) pushSentences(out, line.replace(/^[\s•*\-–·#>]+/, ""), b.section);
   return out;
 }
 
-function pushSentences(out: Segment[], text: string, sec: SectionKind) {
+const KIND: Record<AdSection, SectionKind> = { requirements: "required", preferred: "preferred", about: "other", duties: "other", benefits: "other", legal: "other", other: "other", body: "other" };
+
+function pushSentences(out: Segment[], text: string, block: AdSection) {
   for (const s of text.split(SENTENCE_SPLIT)) {
     const t = s.trim();
     if (t.length < 2) continue;
     const n = norm(t);
-    // Cümle içi işaret bölümü ezer: "tercihen Docker" tercih, "zorunlu" gerekli.
-    out.push({ text: t, kind: PREF.test(n) ? "preferred" : MUST.test(n) && sec !== "preferred" ? "required" : sec });
+    let section = sentenceSection(t, block);
+    // Hakkımızda/yan hak/hukuki cümlede işaretler bölümü ezmez.
+    if (section !== "about" && section !== "benefits" && section !== "legal") {
+      if (PREF.test(n)) section = "preferred";
+      else if (MUST.test(n) && section !== "preferred") section = "requirements";
+    }
+    out.push({ text: t, kind: KIND[section], section });
   }
 }
 

@@ -21,6 +21,9 @@ const cases: [string | null, string][] = [
   ["Berlin | Remote", "Berlin +1"],
   ["Afyonkarahisar Merkez Organize Sanayi Bölgesi Mahallesi", "Afyonkarahisar Merkez O…"],
   ["Çanakkale, Edirne, Kırklareli, Tekirdağ, Balıkesir", "Çanakkale +4"],
+  ["İstanbul(Asya) +80 il daha", "Tüm Türkiye"],
+  ["İstanbul (Tümü) +80 il daha", "Tüm Türkiye"],
+  ["İstanbul (Tümü) +5 il daha", "İstanbul +5"],
 ];
 for (const [input, want] of cases) test(`shortLocation(${JSON.stringify(input)})`, () => assert.equal(s(input), want));
 

@@ -19,6 +19,7 @@ import { docsByJob, emailsByCompany } from "@/lib/documents";
 import { MatchReportPanel } from "@/components/match-report";
 import { interestedIds } from "@/lib/interest";
 import { ensureDescription } from "@/lib/job-detail";
+import { shortLocation } from "@/lib/location-text";
 import { getMatchReport } from "@/lib/score-data";
 import { isAdmin, requireSession } from "@/lib/session";
 import { dateTR } from "@/lib/utils";
@@ -61,7 +62,7 @@ export default async function IlanDetayPage({ params }: { params: Promise<{ id: 
   const when = row.postedAt ?? row.firstSeenAt;
   return (
     <>
-      <PageHeader no="01" section="İLANLAR" title={row.title} meta={[company, row.location, dateTR(when)].filter(Boolean).join(" · ")} />
+      <PageHeader no="01" section="İLANLAR" title={row.title} meta={[company, shortLocation(row.location), dateTR(when)].filter(Boolean).join(" · ")} />
       <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:px-8">
         <div className="grid min-w-0 gap-6">
         <p className="flex flex-wrap gap-1.5">
