@@ -1,5 +1,5 @@
 import { classifyTitle, detectFields, isEngineeringJob, isTechJob } from "../lib/fields";
-import { detectSeniority, isEngineeringInternship } from "../lib/seniority";
+import { isEngineeringInternship, resolveSeniority, type LevelHints, type SenioritySource } from "../lib/seniority";
 import type { Field } from "../lib/taxonomy";
 import type { RawJob } from "./normalize";
 
@@ -8,10 +8,22 @@ export function keepJob(j: Pick<RawJob, "title" | "description">): boolean {
   return isTechJob(j.title, j.description ?? "") || isEngineeringJob(j.title) || isEngineeringInternship(j.title);
 }
 
-export type PreparedJob = RawJob & { seniority: string; fields: Field[] };
+/** Ham ilan + (kariyer.net detayından gelen) yapısal seviye alanları. */
+export type LeveledJob = RawJob & LevelHints;
+export type PreparedJob = RawJob & { seniority: string; senioritySource: SenioritySource | null; seniorityConfidence: number; levelRaw: string | null; experienceMin: number | null; experienceMax: number | null; fields: Field[] };
 
-export function prepareJob(j: RawJob): PreparedJob {
-  return { ...j, seniority: detectSeniority(j.title, j.description ?? ""), fields: detectFields(j.title, j.description ?? "") };
+export function prepareJob(j: LeveledJob): PreparedJob {
+  const r = resolveSeniority(j.title, j.description ?? "", j);
+  return {
+    ...j,
+    seniority: r.seniority,
+    senioritySource: r.source,
+    seniorityConfidence: r.confidence,
+    levelRaw: j.levelRaw ?? null,
+    experienceMin: j.experienceMin ?? null,
+    experienceMax: j.experienceMax ?? null,
+    fields: detectFields(j.title, j.description ?? ""),
+  };
 }
 
 /** Toplamada ilk süzgeç: kalacaklar + yapay zekânın karar vereceği belirsizler. */

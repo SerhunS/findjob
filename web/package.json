@@ -22,6 +22,7 @@
     "db:backfill-names": "tsx scripts/backfill-v3.ts names",
     "db:backfill-clusters": "tsx scripts/backfill-v3.ts clusters",
     "db:backfill-geo": "tsx scripts/backfill-geo.ts",
+    "backfill:details": "tsx scripts/backfill-details.ts",
     "db:cleanup-nontech": "tsx scripts/cleanup-nontech.ts",
     "screens": "tsx scripts/screens.ts",
     "reset:link": "tsx scripts/reset-link.ts"

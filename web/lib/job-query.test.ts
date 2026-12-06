@@ -36,9 +36,24 @@ test("jobHref süzgeci f=1 ile korur ve gidiş-dönüş tutarlıdır", () => {
   assert.deepEqual({ ...back, page: 1 }, f);
 });
 
-test("SQL: seviye süzgeci bilinmeyeni her zaman içerir, parametreler bağlıdır", () => {
+test("SQL: seviye süzgeci bilinmeyeni yalnız belirsiz=1 ile içerir, parametreler bağlıdır", () => {
   const q = render(parseJobParams({ f: "1", seviye: "senior", sekme: "tumu" }, null));
-  assert.ok(q.params.includes("unknown") && q.params.includes("senior"));
+  assert.ok(!q.params.includes("unknown") && q.params.includes("senior"));
+  const q2 = render(parseJobParams({ f: "1", seviye: "senior", sekme: "tumu", belirsiz: "1" }, null));
+  assert.ok(q2.params.includes("unknown") && q2.params.includes("senior"));
+});
+
+test("K11: belirsiz seviye yeni/tümü sekmelerinde varsayılan gizli; belirsiz=1 ve başvurulan/gizlenen sekmelerinde değil; URL gidiş-dönüşü", () => {
+  for (const sekme of ["yeni", "tumu"]) {
+    assert.ok(render(parseJobParams({ f: "1", sekme }, null)).params.includes("unknown"), `${sekme}: unknown koşulu bağlı olmalı`);
+    assert.ok(!render(parseJobParams({ f: "1", sekme, belirsiz: "1" }, null)).params.includes("unknown"));
+  }
+  for (const sekme of ["basvurulan", "gizlenen"]) assert.ok(!render(parseJobParams({ f: "1", sekme }, null)).params.includes("unknown"));
+  assert.ok(!render(parseJobParams({ f: "1", sekme: "tumu", seviye: "unknown" }, null)).sql.includes('<> $'));
+  const f = parseJobParams({ f: "1", sekme: "tumu", belirsiz: "1" }, null);
+  assert.equal(f.unknown, true);
+  assert.equal(new URL(jobHref(f), "http://x").searchParams.get("belirsiz"), "1");
+  assert.equal(new URL(jobHref(f, { unknown: false }), "http://x").searchParams.has("belirsiz"), false);
 });
 
 test("SQL: all_engineering her seviyedeki mühendislik ilanlarını (alanı boş olsa da) kapsar; seviye süzgeci ayrıca uygulanır", () => {

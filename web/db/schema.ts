@@ -9,6 +9,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  real,
   primaryKey,
   text,
   timestamp,
@@ -16,6 +17,7 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { APPLY_METHODS } from "../lib/verify-parse";
+import { SENIORITY_SOURCES } from "../lib/seniority";
 import { FIELD_OR_ALL_IDS, JOB_SENIORITY_IDS, SENIORITY_IDS } from "../lib/taxonomy";
 
 // --- Better Auth tabloları -------------------------------------------------
@@ -255,6 +257,14 @@ export const job = pgTable(
     verifiedAt: tz("verified_at"),
     applyMethod: text("apply_method"), // email | ats | kariyer.net | linkedin | site
     applyEmail: text("apply_email"),
+    // V2: seviye kaynağı/güveni; kariyer.net yapısal alanları (ham "Pozisyon Seviyesi" + deneyim yılı); detay çekildi mi; son canlılık denetimi.
+    senioritySource: text("seniority_source"), // field | years | title | desc | model | ai | user; null = eski/belirsiz
+    seniorityConfidence: real("seniority_confidence"),
+    levelRaw: text("level_raw"),
+    experienceMin: integer("experience_min"),
+    experienceMax: integer("experience_max"),
+    detailFetchedAt: tz("detail_fetched_at"),
+    liveCheckedAt: tz("live_checked_at"),
   },
   (t) => [
     uniqueIndex("job_source_external_uq").on(t.source, t.externalId),
@@ -267,6 +277,7 @@ export const job = pgTable(
     check("job_work_mode_check", sql`${t.workMode} is null or ${t.workMode} in ('remote', 'hybrid', 'onsite')`),
     check("job_tr_eligible_check", sql`${t.trEligible} is null or ${t.trEligible} in ('yes', 'no', 'unknown')`),
     check("job_seniority_check", inList(t.seniority, JOB_SENIORITY_IDS)),
+    check("job_seniority_source_check", sql`${t.senioritySource} is null or ${t.senioritySource} in (${sql.raw(q(SENIORITY_SOURCES))})`),
     check("job_apply_method_check", sql`${t.applyMethod} is null or ${t.applyMethod} in (${sql.raw(q(APPLY_METHODS))})`),
   ],
 );

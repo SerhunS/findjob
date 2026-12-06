@@ -25,7 +25,7 @@ test("serbest metin arama başlık, firma ve yerde çalışır; profili olmayana
   await as(page, ADMIN.email, ADMIN.password);
   // profili olmayan kullanıcı artık /baslangic'e yönlenir (F1-3); burada süzgeçsiz liste denenir
   await page.goto("/ilanlar?sekme=tumu&f=1");
-  await expect(cards(page)).toHaveCount(19); // 20 ilan - 1 kapalı
+  await expect(cards(page)).toHaveCount(18); // 20 ilan - 1 kapalı - 1 seviyesi belirsiz (K11)
 
   await page.getByRole("searchbox", { name: /firma veya yer ara/ }).fill("flutter");
   await page.getByRole("button", { name: "Ara", exact: true }).click();
@@ -35,15 +35,17 @@ test("serbest metin arama başlık, firma ve yerde çalışır; profili olmayana
 
   await page.goto("/ilanlar?sekme=tumu&f=1&q=cetvel"); // firma adı
   await expect(cards(page)).toHaveCount(3);
-  await page.goto("/ilanlar?sekme=tumu&f=1&q=berlin"); // yer
+  await page.goto("/ilanlar?sekme=tumu&f=1&belirsiz=1&q=berlin"); // yer (Fullstack Developer seviyesi belirsiz)
   await expect(cards(page)).toHaveCount(2);
   await page.goto("/ilanlar?sekme=tumu&f=1&q=%25"); // LIKE joker olarak yorumlanmaz
   await expect(cards(page)).toHaveCount(0);
 });
 
-test("seviye süzgeci: seviyesi belirsiz ilanlar her zaman dahil; chip ile kaldırılır", async ({ page }) => {
+test("seviye süzgeci: seviyesi belirsiz ilanlar yalnız belirsiz=1 ile gelir; chip ile kaldırılır", async ({ page }) => {
   await as(page, ADMIN.email, ADMIN.password);
   await page.goto("/ilanlar?sekme=tumu&f=1&seviye=senior");
+  expect(await titles(page)).toEqual(["Machine Learning Engineer", "Senior Backend Engineer"]);
+  await page.goto("/ilanlar?sekme=tumu&f=1&seviye=senior&belirsiz=1");
   expect(await titles(page)).toEqual(["Fullstack Developer", "Machine Learning Engineer", "Senior Backend Engineer"]);
   await page.getByRole("link", { name: "Senior (5+ yıl) filtresini kaldır" }).click();
   await expect(cards(page)).toHaveCount(19);
@@ -58,8 +60,8 @@ test("all_engineering profili seçtiği seviyelerdeki tüm ilanları (alanı bo�
   expect(t).toContain("Makine Mühendisliği Stajı");
   expect(t).not.toContain("Senior Backend Engineer");
   expect(t).toContain("Frontend Developer Intern"); // alanı olan staj da gelir
-  expect(t).toContain("Fullstack Developer"); // seviyesi belirsiz ilan her zaman gelir
-  expect(t).toHaveLength(5);
+  expect(t).not.toContain("Fullstack Developer"); // seviyesi belirsiz ilan varsayılan gizli (K11)
+  expect(t).toHaveLength(4);
 });
 
 test("Bana uygun değil yalnızca o kullanıcı için gizler; Gizlenen sekmesinde geri alınır", async ({ browser }) => {

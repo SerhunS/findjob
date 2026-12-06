@@ -1,5 +1,6 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { norm, parseExperience } from "../lib/seniority";
 import { htmlToText, type RawJob } from "./normalize";
 
 export const KARIYER_SOURCE = "kariyer.net";
@@ -64,9 +65,43 @@ export function parseKariyerSearch(json: unknown): RawJob[] {
   return out;
 }
 
-export function parseKariyerDetail(json: unknown): string | null {
-  const g = (((json as Item)?.data as Item)?.jobGeneralInformation ?? {}) as Item;
-  return htmlToText(str(g.qualificationsWithHtml)) ?? htmlToText(str(g.qualifications));
+export type KariyerDetail = { description: string | null; levelRaw: string | null; experienceMin: number | null; experienceMax: number | null; closed: boolean };
+
+// shortcut: "Pozisyon Seviyesi" / "Deneyim" alanlarının gerçek JSON yeri doğrulanmadı (F0-1 yalnızca jobGeneralInformation'ı gösterdi).
+// Bu yüzden `data` içinde iki biçim aranır: { "Pozisyon Seviyesi": "Uzman" } ve [{ ad/başlık: "Pozisyon Seviyesi", value|text: "Uzman" }].
+// Gerçek anahtarlar bilinince tek yola indirilmeli.
+const LEVEL_LABEL = "pozisyon seviyesi";
+const EXP_LABELS = ["deneyim", "deneyim suresi"];
+const VALUE_KEYS = ["value", "values", "text", "description", "name"];
+const asText = (v: unknown): string => (typeof v === "string" ? v.trim() : Array.isArray(v) ? v.map(asText).filter(Boolean).join(", ") : v && typeof v === "object" ? asText(VALUE_KEYS.map((k) => (v as Item)[k]).find((x) => x != null)) : "");
+
+function findLabeled(node: unknown, labels: string[], depth = 0): string | null {
+  if (!node || typeof node !== "object" || depth > 6) return null;
+  const entries = Object.entries(node as Item);
+  for (const [k, v] of entries) {
+    if (labels.includes(norm(k)) && asText(v)) return asText(v);
+    if (typeof v === "string" && labels.includes(norm(v))) {
+      const val = VALUE_KEYS.map((x) => (node as Item)[x]).find((x) => x != null && x !== v);
+      if (asText(val)) return asText(val);
+    }
+  }
+  for (const [, v] of entries) {
+    const r = findLabeled(v, labels, depth + 1);
+    if (r) return r;
+  }
+  return null;
+}
+
+export function parseKariyerDetail(json: unknown): KariyerDetail {
+  const data = (json as Item)?.data;
+  const g = ((data as Item)?.jobGeneralInformation ?? {}) as Item;
+  const description = htmlToText(str(g.qualificationsWithHtml)) ?? htmlToText(str(g.qualifications));
+  const levelRaw = findLabeled(data, [LEVEL_LABEL]);
+  const exp = findLabeled(data, EXP_LABELS);
+  const years = exp ? parseExperience(exp) : null;
+  // shortcut: kapalı ilanın gövdesi doğrulanmadı; açıklaması olmayan ve "yayından kaldırıl..." diyen yanıt kapalı sayılır (404/410 ayrıca).
+  const closed = description == null && /yayindan kaldir/.test(norm(JSON.stringify(json ?? "")));
+  return { description, levelRaw, experienceMin: years?.min ?? null, experienceMax: years?.max ?? null, closed };
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -102,13 +137,18 @@ export async function fetchKariyer(log: (m: string) => void = () => {}, until = 
   return { jobs: [...byId.values()], complete };
 }
 
-export async function fetchKariyerDetail(externalId: string, timeoutMs = 30_000): Promise<string | null> {
-  // shortcut: COLLECT_FIXTURES yalnızca e2e içindir (bkz. run.ts); ağ yerine örnek detay okunur.
-  if (process.env.COLLECT_FIXTURES === "1") return parseKariyerDetail(JSON.parse(readFileSync(join(process.cwd(), "collect", "fixtures", "kariyer-detail.json"), "utf8")));
+export async function fetchKariyerDetail(externalId: string, timeoutMs = 30_000): Promise<KariyerDetail> {
+  // shortcut: COLLECT_FIXTURES yalnızca e2e içindir (bkz. run.ts); ağ yerine örnek detay okunur (kariyer-detail-<id>.json varsa o, yoksa kariyer-detail.json).
+  if (process.env.COLLECT_FIXTURES === "1") {
+    const dir = join(process.cwd(), "collect", "fixtures");
+    const f = join(dir, `kariyer-detail-${externalId.replace(/[^\w-]/g, "")}.json`);
+    return parseKariyerDetail(JSON.parse(readFileSync(existsSync(f) ? f : join(dir, "kariyer-detail.json"), "utf8")));
+  }
   const res = await fetch(`${API}/job?jobId=${encodeURIComponent(externalId)}`, {
     headers: { "User-Agent": UA, Accept: "application/json" },
     signal: AbortSignal.timeout(timeoutMs),
   });
+  if (res.status === 404 || res.status === 410) return { description: null, levelRaw: null, experienceMin: null, experienceMax: null, closed: true };
   if (!res.ok) throw new Error(`kariyer.net detay ${res.status}`);
   return parseKariyerDetail(await res.json());
 }

@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../db";
 import { application, job, profile, vote } from "../db/schema";
 import { scoreJob, type Score } from "./score";
@@ -21,6 +21,7 @@ export type JobFilters = {
   tab: JobTab;
   q: string;
   seniority: string[];
+  unknown: boolean; // belirsiz=1: seviyesi belirsiz ilanlar da gelir (K11: varsayılan gizli)
   fields: string[];
   remote: "" | "1" | "0"; // "" hepsi, "1" yalnızca uzaktan, "0" uzaktan hariç
   places: string[]; // süzgeç kodları: il "TR-35", şehir "DE-berlin", ülke "DE" (lib/places)
@@ -60,6 +61,7 @@ export function parseJobParams(sp: Params, defaults: ProfileDefaults): JobFilter
     tab,
     q: one(sp.q).trim().slice(0, 100),
     seniority: useDefaults ? defaults.seniority : only(list(sp.seviye), JOB_SENIORITY_IDS),
+    unknown: one(sp.belirsiz) === "1",
     fields: useDefaults ? defaults.fields : only(list(sp.alan), FIELD_OR_ALL_IDS),
     remote: one(sp.uzaktan) === "1" ? "1" : one(sp.uzaktan) === "0" ? "0" : useDefaults && !defaults.remoteOk ? "0" : "",
     places: useDefaults ? mine : [...new Set(list(sp.yer).filter((c) => placeByCode(c)))].slice(0, 10),
@@ -82,6 +84,7 @@ export function jobHref(f: JobFilters, patch: Partial<JobFilters> = {}, base = "
   p.set("f", "1");
   if (g.q) p.set("q", g.q);
   g.seniority.forEach((s) => p.append("seviye", s));
+  if (g.unknown) p.set("belirsiz", "1");
   g.fields.forEach((s) => p.append("alan", s));
   if (g.remote) p.set("uzaktan", g.remote);
   g.places.forEach((c) => p.append("yer", c));
@@ -145,8 +148,10 @@ export function jobConditions(f: JobFilters, now: Date): SQL[] {
     const p = likePattern(f.q);
     c.push(or(sql`${job.title} ilike ${p}`, sql`${job.companyName} ilike ${p}`, sql`${job.location} ilike ${p}`, sql`exists (select 1 from company c where c.id = ${job.companyId} and c.display_name ilike ${p})`));
   }
-  // Seviyesi bilinmeyen ilan her zaman gösterilir (lib/seniority.matchesSeniority ile aynı kural).
-  if (f.seniority.length) c.push(inArray(job.seniority, [...f.seniority, "unknown"]));
+  // K11: seviyesi belirsiz ilanlar yeni/tümü listesinde varsayılan gizli; belirsiz=1 (ya da seviye=unknown) ile gelir. Başvurulan/gizlenen sekmeleri kullanıcının kendi kaydıdır, süzülmez.
+  const unknownOk = f.unknown || f.seniority.includes("unknown") || (f.tab !== "yeni" && f.tab !== "tumu");
+  if (f.seniority.length) c.push(inArray(job.seniority, unknownOk ? [...f.seniority, "unknown"] : f.seniority));
+  else if (!unknownOk) c.push(ne(job.seniority, "unknown"));
   // "Tüm mühendislik" alan kısıtı koymaz (toplayıcı yalnız teknik + mühendislik ilanı saklar); seviye filtresi yeter.
   if (f.fields.length && !f.fields.includes(ALL_ENGINEERING)) {
     c.push(sql`${job.fields} && array[${sql.join(f.fields.map((x) => sql`${x}`), sql`, `)}]::text[]`);

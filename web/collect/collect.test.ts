@@ -21,11 +21,28 @@ test("kariyer.net: tekrar eden id, kötü bağlantı ve utm temizliği", () => {
 });
 
 test("kariyer.net detay: HTML metne çevrilir", () => {
-  const t = parseKariyerDetail(fx("kariyer-detail"));
+  const t = parseKariyerDetail(fx("kariyer-detail")).description;
   assert.match(t ?? "", /Bilgisayar Mühendisliği öğrencisi/);
   assert.match(t ?? "", /React bilgisi/);
   assert.ok(!/</.test(t ?? ""));
-  assert.equal(parseKariyerDetail({}), null);
+  assert.deepEqual(parseKariyerDetail({}), { description: null, levelRaw: null, experienceMin: null, experienceMax: null, closed: false });
+});
+
+test("kariyer.net detay: Pozisyon Seviyesi + Deneyim (etiket-değer listesi ve anahtar-değer biçimleri)", () => {
+  const a = parseKariyerDetail(fx("kariyer-detail-900101"));
+  assert.deepEqual([a.levelRaw, a.experienceMin, a.experienceMax, a.closed], ["Uzman Yardımcısı", 1, 3, false]);
+  assert.match(a.description ?? "", /React ve TypeScript/);
+  const b = parseKariyerDetail(fx("kariyer-detail-900102"));
+  assert.deepEqual([b.levelRaw, b.experienceMin, b.experienceMax], ["Yönetici", 6, null]);
+  const c = parseKariyerDetail(fx("kariyer-detail-900104")); // "Deneyimli": yıl yok
+  assert.deepEqual([c.levelRaw, c.experienceMin, c.experienceMax], ["Orta Düzey", null, null]);
+  const old = parseKariyerDetail(fx("kariyer-detail")); // alanı olmayan eski örnek
+  assert.deepEqual([old.levelRaw, old.experienceMin, old.closed], [null, null, false]);
+});
+
+test("kariyer.net detay: 'yayından kaldırıldı' yanıtı kapalı; açıklamalı ilan metninde geçse de kapanmaz", () => {
+  assert.equal(parseKariyerDetail(fx("kariyer-detail-900103")).closed, true);
+  assert.equal(parseKariyerDetail({ data: { jobGeneralInformation: { qualifications: "Bu ilan yayından kaldırıldı mı diye sorma" } } }).closed, false);
 });
 
 test("remotive", () => {
