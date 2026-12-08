@@ -23,3 +23,10 @@
 - 2026-12-05 akşam · PLAN v3: ponytail ile MVP kapsamı daraltıldı; çalışma düzeni /startup (Opus orkestratör, Sonnet işçi).
 - 2026-12-05 akşam · F0-7: Neon projesi "findjob" (jolly-hat-19500694) Frankfurt aws-eu-central-1, PG17 oluşturuldu. Vercel proje oluşturma GitHub bağlantısı olmadığı için reddedildi ("Login Connection" gerekli) → kullanıcı eylemi bekleniyor. S1–S11 cevapsız kaldı; yayın için yalnız S1 (repo açık) ve S5 (Frankfurt) varsayılanları kullanıldı.
 - 2026-12-05 akşam · F0-6 bitti (075167b): /kurulum, 25/25 e2e. Orkestratör kodu inceledi: token sha256+timingSafeEqual, advisory kilit altında tek transaction, şifre Better Auth hashPassword, e-posta küçük harfe çevriliyor, şifre 10–128. Sapma (kabul): Better Auth kayıt akışı yerine doğrudan insert, davet zorunluluğu değişmedi.
+
+- 2026-12-06 · V1–V4 (konum kodları, seviye çözme, firma adları/tekrar, puanlama v2) birleştirildi, canlıda; üretim verisi build sırasında tek seferlik backfill ile dolduruldu, build komutu eski haline döndü.
+- 2026-12-06 · V9 üyelik + öğrenci doğrulama; admin rol verme; üye sınırı 20.
+- 2026-12-06 · S1 kariyer.net alanları gerçek sayfada doğrulandı (jobPositionInformation.positionLevelText, jobCandidateCriteria.experienceText); S2 GitHub Actions ile 1.566 ilan tamamlandı, belirsiz %63 → %15; S5 AI seviye (günde ≤300).
+- 2026-12-06 · Gece toplama hataları: -pooler adresi büyük yazmada bağlantı kesiyordu (GitHub secret doğrudan adrese çevrildi); kilit işleminde idle_in_transaction_session_timeout=0.
+- 2026-12-06 · G1, G2, G3, G4, L, A birleştirildi; 439 birim + 130 e2e geçti. Sorun listesi açıldı (S-1…S-5).
+- 2026-12-08 · Devir notu (HANDOFF.md, CLAUDE.md). Proje Serhun'un Claude oturumunda sürecek.
