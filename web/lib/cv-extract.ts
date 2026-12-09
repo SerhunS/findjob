@@ -38,7 +38,7 @@ H("skill", "yetenekler", "beceriler", "teknik beceriler", "teknik yetenekler", "
 H("certificate", "sertifikalar", "sertifikalar ve kurslar", "kurslar", "certifications", "certificates", "courses", "licenses and certifications");
 H("language", "diller", "yabancı dil", "yabancı diller", "dil bilgisi", "languages");
 H("links", "bağlantılar", "linkler", "links", "iletişim", "contact", "contact information", "iletişim bilgileri");
-H("other", "referanslar", "references", "hobiler", "hobbies", "ilgi alanları", "interests", "kişisel bilgiler", "personal information", "personal details", "ödüller", "awards", "yayınlar", "publications", "gönüllülük", "volunteering", "volunteer experience");
+H("other", "topluluklar", "kulüpler", "communities", "community", "clubs", "extracurricular activities", "activities", "leadership", "referanslar", "references", "hobiler", "hobbies", "ilgi alanları", "interests", "kişisel bilgiler", "personal information", "personal details", "ödüller", "awards", "yayınlar", "publications", "gönüllülük", "volunteering", "volunteer experience");
 
 const headingOf = (line: string): Section | null => {
   const h = fold(line).replace(/[^\p{L}\s]/gu, " ").replace(/\s+/g, " ").trim();
@@ -298,7 +298,9 @@ function projects(lines: string[]): Draft[] {
       continue;
     }
     const b = isBullet(l);
-    const starts = !b && (!blocks.length || !prev || isBullet(prev) || !seenNonBullet);
+    // Boş satır ve madde imi olmayan PDF'lerde (Canva) her proje "Ad | Tarih" ya da "Ad|" satırıyla başlar.
+    const titled = !b && /\|\s*(?:$|\S)/.test(l) && (/\|\s*$/.test(l) || !!findDate(l.slice(l.lastIndexOf("|") + 1))) && (blocks[blocks.length - 1]?.length ?? 0) >= 2;
+    const starts = !b && (!blocks.length || !prev || isBullet(prev) || !seenNonBullet || titled);
     if (starts) {
       blocks.push([l]);
       seenNonBullet = true;
