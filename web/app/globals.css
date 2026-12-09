@@ -31,6 +31,16 @@
   --scrim: rgba(0, 0, 0, 0.7);
   --link: #3DD68C;
   --accent-text: #1DB954;
+  /* Sol menü (side-rail) ve işaretli kutucuk: koyu temada sayfa renkleriyle aynı; açık temada menü siyah, tik yeşil. */
+  --rail: #0A0A0B;
+  --rail-fg: #F2F2F3;
+  --rail-muted: #8A8A90;
+  --rail-line: #232326;
+  --rail-active: #1A1A1D;
+  --rail-hover: #10231A;
+  --rail-hover-fg: #1DB954;
+  --check: #F2F2F3;
+  --check-fg: #0A0A0B;
   /* Belge önizlemesi (CV kâğıdı): her temada beyaz kâğıt, siyah metin. */
   --paper: #FFFFFF;
   --ink: #000000;
@@ -42,8 +52,8 @@
 
 .light {
   --bg: #FFFFFF;
-  --surface: #F7F7F8;
-  --surface-2: #F4F4F6;
+  --surface: #EFEFF2;
+  --surface-2: #E8E8EC;
   --line: #E4E4E7;
   --line-strong: #C6C6CD;
   --control-border: #72727A;
@@ -55,12 +65,21 @@
   --accent-fg: #0A0A0B;
   --primary: #0A0A0B;
   --primary-fg: #FFFFFF;
-  --ok: #15803D;
+  --ok: #126B33;
   --warn: #8A5A00;
   --bad: #C42B1C;
   --scrim: rgba(0, 0, 0, 0.45);
-  --link: #15803D;
-  --accent-text: #15803D;
+  --link: #126B33;
+  --accent-text: #126B33;
+  --rail: #0A0A0B;
+  --rail-fg: #F2F2F3;
+  --rail-muted: #A0A0A8;
+  --rail-line: #232326;
+  --rail-active: #1A1A1D;
+  --rail-hover: #10231A;
+  --rail-hover-fg: #3DD68C;
+  --check: #1DB954;
+  --check-fg: #0A0A0B;
   color-scheme: light;
 }
 
@@ -78,6 +97,15 @@
   --color-accent-soft: var(--accent-soft);
   --color-accent-fg: var(--accent-fg);
   --color-accent-text: var(--accent-text);
+  --color-rail: var(--rail);
+  --color-rail-fg: var(--rail-fg);
+  --color-rail-muted: var(--rail-muted);
+  --color-rail-line: var(--rail-line);
+  --color-rail-active: var(--rail-active);
+  --color-rail-hover: var(--rail-hover);
+  --color-rail-hover-fg: var(--rail-hover-fg);
+  --color-check: var(--check);
+  --color-check-fg: var(--check-fg);
   --color-link: var(--link);
   --color-primary: var(--primary);
   --color-primary-fg: var(--primary-fg);

@@ -19,8 +19,8 @@ function RailLink({ href, label, icon: Icon }: Pick<NavItem, "href" | "label" | 
       aria-current={on ? "page" : undefined}
       data-nav-item
       className={cn(
-        "group relative flex h-[34px] items-center gap-2.5 rounded-md px-2.5 text-[13px] text-fg-muted hover:bg-accent-soft hover:text-accent-text max-lg:justify-center max-lg:px-0",
-        on && "bg-surface-2 font-medium text-fg",
+        "group relative flex h-[34px] items-center gap-2.5 rounded-md px-2.5 text-[13px] text-rail-muted hover:bg-rail-hover hover:text-rail-hover-fg max-lg:justify-center max-lg:px-0",
+        on && "bg-rail-active font-medium text-rail-fg",
       )}
     >
       {on && <span aria-hidden="true" className="absolute inset-y-2 -left-2 w-0.5 rounded-full bg-accent max-lg:-left-1.5" />}
@@ -30,17 +30,17 @@ function RailLink({ href, label, icon: Icon }: Pick<NavItem, "href" | "label" | 
   );
 }
 
-const iconBtn = "grid size-8 shrink-0 place-items-center rounded-md text-fg-muted hover:bg-surface-2 hover:text-fg";
+const iconBtn = "grid size-8 shrink-0 place-items-center rounded-md text-rail-muted hover:bg-rail-active hover:text-rail-fg";
 
 export function SideRail({ name, admin }: { name: string; admin: boolean }) {
   const signOut = useSignOut();
   const pathname = usePathname();
   const profileOn = pathname === PROFILE_HREF || (pathname.startsWith(PROFILE_HREF + "/") && pathname !== SETTINGS_HREF);
   return (
-    <aside aria-label="Ana gezinme" className="fixed inset-y-0 left-0 z-30 hidden w-16 flex-col border-r border-line bg-bg md:flex lg:w-[232px]">
+    <aside aria-label="Ana gezinme" className="fixed inset-y-0 left-0 z-30 hidden w-16 flex-col border-r border-rail-line bg-rail md:flex lg:w-[232px]">
       <div className="flex h-14 items-center px-4 max-lg:justify-center max-lg:px-0">
-        <Wordmark className="max-lg:hidden" />
-        <Link href="/" aria-label="findjob ana sayfa" className="font-display text-xl font-extrabold lg:hidden" translate="no">
+        <Wordmark className="text-rail-fg max-lg:hidden" />
+        <Link href="/" aria-label="findjob ana sayfa" className="font-display text-xl font-extrabold text-rail-fg lg:hidden" translate="no">
           f<span className="text-accent">.</span>
         </Link>
       </div>
@@ -50,22 +50,22 @@ export function SideRail({ name, admin }: { name: string; admin: boolean }) {
         ))}
         {admin && (
           <>
-            <p className="mb-1 mt-5 px-2.5 font-mono text-[11px] font-medium uppercase tracking-wider text-fg-muted max-lg:sr-only">Yönetim</p>
-            <div className="hidden max-lg:my-3 max-lg:block max-lg:border-t max-lg:border-line" role="presentation" />
+            <p className="mb-1 mt-5 px-2.5 font-mono text-[11px] font-medium uppercase tracking-wider text-rail-muted max-lg:sr-only">Yönetim</p>
+            <div className="hidden max-lg:my-3 max-lg:block max-lg:border-t max-lg:border-rail-line" role="presentation" />
             {ADMIN_NAV.map((i) => (
               <RailLink key={i.href} href={i.href} label={i.label} icon={i.icon} />
             ))}
           </>
         )}
       </nav>
-      <div className="flex items-center gap-1 border-t border-line p-2 max-lg:flex-col">
+      <div className="flex items-center gap-1 border-t border-rail-line p-2 max-lg:flex-col">
         <Link
           href={PROFILE_HREF}
           aria-current={profileOn ? "page" : undefined}
           data-account-link
-          className={cn("flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 text-[13px] text-fg hover:bg-surface-2 max-lg:flex-none max-lg:px-1.5", profileOn && "bg-surface-2")}
+          className={cn("flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 text-[13px] text-rail-fg hover:bg-rail-active max-lg:flex-none max-lg:px-1.5", profileOn && "bg-rail-active")}
         >
-          <Avatar name={name} />
+          <Avatar name={name} className="border-rail-line bg-rail-active text-rail-fg" />
           <span className="truncate max-lg:sr-only">{name}</span>
         </Link>
         <Link href={SETTINGS_HREF} aria-label="Ayarlar" className={iconBtn}>

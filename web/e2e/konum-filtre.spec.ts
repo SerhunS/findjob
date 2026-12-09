@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, settled, test } from "./fixtures";
+import type { Page } from "@playwright/test";
 import { ADMIN, PASSWORD, insertUser, login, resetDb, sql } from "./helpers";
 import { seedDemo } from "./seed";
 
@@ -12,7 +13,7 @@ async function member(email: string, locations: string[], remoteOk = true) {
   await sql`insert into profile (user_id, seniority, fields, locations, remote_ok, onboarding_step, kvkk_accepted_at) values (${id}, '{intern,new_grad,junior,mid,senior}'::text[], '{backend,frontend,fullstack,devops,data}'::text[], ${locations}::text[], ${remoteOk}, 3, now())`;
 }
 const cards = (page: Page) => page.getByTestId("job-card");
-const titles = async (page: Page) => (await cards(page).locator("h3").allInnerTexts()).sort();
+const titles = async (page: Page) => (await settled(page), await cards(page).locator("h3").allInnerTexts()).sort();
 async function asAdmin(page: Page) {
   await login(page, ADMIN.email, ADMIN.password);
   await page.waitForURL("**/ilanlar");

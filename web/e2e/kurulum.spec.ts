@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { PASSWORD, SETUP_TOKEN, resetDb, signUp, sql, userCount } from "./helpers";
 
 test.beforeEach(async () => {

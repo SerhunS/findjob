@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { displayCompanyName } from "../lib/company-name";
 import { clusterId } from "../lib/job-cluster";
 import { ADMIN, login, resetDb, sql } from "./helpers";

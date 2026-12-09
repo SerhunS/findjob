@@ -58,7 +58,7 @@ export default async function IlanlarPage({ searchParams }: { searchParams: Prom
   const checks = (name: string, items: { id: string; label: string }[], on: string[]) =>
     items.map((i) => (
       <label key={i.id} className="inline-flex min-h-11 items-center gap-2 text-sm">
-        <input type="checkbox" name={name} value={i.id} defaultChecked={on.includes(i.id)} className="size-4 accent-[var(--primary)]" />
+        <input type="checkbox" name={name} value={i.id} defaultChecked={on.includes(i.id)} className="size-4 accent-[var(--check)]" />
         {i.label}
       </label>
     ));
@@ -90,7 +90,7 @@ export default async function IlanlarPage({ searchParams }: { searchParams: Prom
                 <legend className="caption-mono mb-1 text-fg-muted">Seviye</legend>
                 {checks("seviye", SENIORITY.map((s) => ({ id: s.id, label: s.label })), f.seniority)}
                 <label className="inline-flex min-h-11 items-center gap-2 text-sm">
-                  <input type="checkbox" name="belirsiz" value="1" defaultChecked={f.unknown} className="size-4 accent-[var(--primary)]" />
+                  <input type="checkbox" name="belirsiz" value="1" defaultChecked={f.unknown} className="size-4 accent-[var(--check)]" />
                   Seviyesi belirsiz ilanları da göster
                 </label>
               </fieldset>
@@ -102,15 +102,15 @@ export default async function IlanlarPage({ searchParams }: { searchParams: Prom
                 <PlaceFilter id="yer" name="yer" label="Ülke / şehir" defaultCodes={f.places} placeholder="Ör. İzmir" />
                 <div className="flex flex-wrap gap-x-4">
                   <label className="inline-flex min-h-11 items-center gap-2 text-sm">
-                    <input type="checkbox" name="tg" value="1" defaultChecked={f.allTurkey} className="size-4 accent-[var(--primary)]" />
+                    <input type="checkbox" name="tg" value="1" defaultChecked={f.allTurkey} className="size-4 accent-[var(--check)]" />
                     Türkiye geneli ilanlar da gelsin
                   </label>
                   <label className="inline-flex min-h-11 items-center gap-2 text-sm">
-                    <input type="checkbox" name="uz" value="1" defaultChecked={f.remoteToo} className="size-4 accent-[var(--primary)]" />
+                    <input type="checkbox" name="uz" value="1" defaultChecked={f.remoteToo} className="size-4 accent-[var(--check)]" />
                     Uzaktan ilanlar da gelsin
                   </label>
                   <label className="inline-flex min-h-11 items-center gap-2 text-sm">
-                    <input type="checkbox" name="tr" value="1" defaultChecked={f.hideNoTr} className="size-4 accent-[var(--primary)]" />
+                    <input type="checkbox" name="tr" value="1" defaultChecked={f.hideNoTr} className="size-4 accent-[var(--check)]" />
                     Türkiye&apos;den başvurulamayan uzaktan ilanları gizle
                   </label>
                 </div>

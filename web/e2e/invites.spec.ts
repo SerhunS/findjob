@@ -1,5 +1,5 @@
 import { MAX_USERS } from "../lib/constants";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { InviteError, createInvite } from "../lib/invites";
 import { ADMIN, PASSWORD, adminId, insertInvite, insertUser, login, resetDb, signUp, sql, userCount } from "./helpers";
 

@@ -53,6 +53,12 @@ const pairs: [string, string, number, string][] = [
   ["accent-text", "surface", 4.5, "Yeşil metin / kart"],
   ["accent-text", "accent-soft", 4.5, "Yeşil metin / yeşil tonlu hap"],
   ["warn", "surface-2", 4.5, "Uyarı metni / etkin hap"],
+  ["rail-fg", "rail", 4.5, "Sol menü metni / menü zemini"],
+  ["rail-muted", "rail", 4.5, "Sol menü soluk metin / menü zemini"],
+  ["rail-fg", "rail-active", 4.5, "Sol menü etkin satır"],
+  ["rail-muted", "rail-active", 4.5, "Sol menü soluk metin / etkin satır"],
+  ["rail-hover-fg", "rail-hover", 4.5, "Sol menü hover metni"],
+  ["check-fg", "check", 4.5, "İşaretli kutucuk tiki / zemini"],
   ["line-strong", "bg", 1.5, "Vurgulu kenar / sayfa (dekoratif, bilgi taşımaz)"],
 ];
 

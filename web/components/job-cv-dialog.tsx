@@ -117,7 +117,7 @@ export function JobCvDialog({ jobId, missing, evidence, ai }: { jobId: string; m
               )}
               {ai.available && (
                 <label className="flex items-start gap-2 text-sm">
-                  <input type="checkbox" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} className="mt-1 size-4 accent-[var(--accent)]" />
+                  <input type="checkbox" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} className="mt-1 size-4 accent-[var(--check)]" />
                   <span>Özetimi ilana göre yapay zekâ ile yeniden yaz. Özetin, deneyim/proje/beceri kayıtların (iletişim bilgilerin hariç) ve ilan başlığı yapay zekâ servisine gönderilir; yalnız gerçeklerindeki bilgiyle yazılır, doğrulanamazsa eski özetin kalır. Günlük hakkından 1 düşer.</span>
                 </label>
               )}
@@ -149,7 +149,7 @@ export function JobCvDialog({ jobId, missing, evidence, ai }: { jobId: string; m
                 {result.note && <p className="text-fg-muted" data-testid="cv-not">{result.note}</p>}
                 {result.oldSummary && (
                   <label className="mt-1 flex items-center gap-2">
-                    <input type="checkbox" checked={oldSummary} onChange={(e) => setOldSummary(e.target.checked)} className="size-4 accent-[var(--accent)]" />
+                    <input type="checkbox" checked={oldSummary} onChange={(e) => setOldSummary(e.target.checked)} className="size-4 accent-[var(--check)]" />
                     Eski özeti göster
                   </label>
                 )}

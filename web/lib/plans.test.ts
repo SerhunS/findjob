@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { AI_DAILY_LIMIT } from "./ai-quota";
 import { FREE_PLAN, PAID_PLANS, perMonth, priceOf, PRO_FEATURES, savingsPercent } from "./plans";
 
 test("fiyatlar", () => {
@@ -24,4 +25,8 @@ test("yalnız öğrenci planı doğrulama ister; Pro özellikleri ortak", () => 
   assert.equal(PAID_PLANS.student.needsStudent, true);
   assert.equal(PAID_PLANS.individual.needsStudent, false);
   assert.equal(PRO_FEATURES.length, 5);
+});
+
+test("ücretsiz plan AI işlem sayısı ai-quota sabitinden gelir", () => {
+  assert.ok(FREE_PLAN.features.includes(`Günde ${AI_DAILY_LIMIT} AI işlemi`));
 });

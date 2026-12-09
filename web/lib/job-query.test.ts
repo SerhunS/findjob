@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { and } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { jobConditions, jobHref, jobOrder, likePattern, parseJobParams } from "./job-query";
+import { placeCondition, jobConditions, jobHref, jobOrder, likePattern, parseJobParams } from "./job-query";
 
 const profile = { seniority: ["intern"], fields: ["all_engineering"], remoteOk: false, locations: [] as string[] };
 const now = new Date("2026-12-05T12:00:00Z");
@@ -143,4 +143,11 @@ test("SQL: uygunluk gizleme yalnız uzaktan + tr_eligible=no olanları eler (bo�
   const q = render(parseJobParams({ f: "1", tr: "1", sekme: "tumu" }, null));
   assert.ok(q.sql.includes("is distinct from"));
   assert.ok(!render(parseJobParams({ f: "1", sekme: "tumu" }, null)).sql.includes("is distinct from"));
+});
+
+test("uzaktan da gelsin: ülkeye bağlı tr_eligible=unknown uzaktan ilanlar gelmez", () => {
+  const q = new PgDialect().sqlToQuery(placeCondition(["TR-35"], false, true)!);
+  assert.match(q.sql, /not \(coalesce\("job"\."tr_eligible", 'unknown'\) = 'unknown' and coalesce\(cardinality\("job"\."country_codes"\), 0\) > 0\)/);
+  assert.ok(q.params.includes("remote"));
+  assert.doesNotMatch(new PgDialect().sqlToQuery(placeCondition(["TR-35"], false, false)!).sql, /tr_eligible/);
 });
