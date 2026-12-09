@@ -8,6 +8,7 @@ import { document, fact, job, jobCv, profile, user } from "../db/schema";
 import { aiAvailable } from "./ai";
 import { tailorCv, type TailorInput } from "./ai/skills/cv-tailor";
 import { takeAiQuota } from "./ai-quota";
+import { normalizeSectionOrder, type SectionKey } from "./cv-order";
 import { buildCvDoc, chooseCvField, type CvDoc, type FactRow } from "./cv-doc";
 import { scoreCvDoc, cvProfile } from "./cv-score";
 import { applyTailor, breakdown, movedText, movedUp, rewrittenBullets, tailorOrder, type CvMarks, type IdFact } from "./cv-tailor";
@@ -129,6 +130,11 @@ export async function buildJobCv(userId: string, jobId: string, answers: Answer[
   const up = movedUp(withSkills, tailored);
   const lines = breakdown(stages, { skills: confirmed.length, moved: movedText(up), summary: !!out.summary, bullets: !!rewritten.length || !!out.headline });
 
+  // Kullanıcı bu ilanda bölümleri kendi sıralamışsa yeniden uyarlamada o sıra korunur ("Varsayılan sıraya dön" sıfırlar).
+  const prev = await getJobCv(userId, jobId);
+  if (prev?.customOrder) Object.assign(tailored, { order: normalizeSectionOrder(prev.order), customOrder: true });
+  const shown: CvDoc = tailored;
+
   await db.transaction(async (tx) => {
     for (const [id, data] of patched) await tx.update(fact).set({ data: data as never, updatedAt: new Date() }).where(and(eq(fact.id, id), eq(fact.userId, userId)));
     if (newSkillFact) {
@@ -145,7 +151,7 @@ export async function buildJobCv(userId: string, jobId: string, answers: Answer[
 
   return {
     result: {
-      cv: tailored,
+      cv: shown,
       general,
       before: stages.before,
       after: stages.bullets,
@@ -160,6 +166,21 @@ export async function buildJobCv(userId: string, jobId: string, answers: Answer[
 export async function getJobCv(userId: string, jobId: string): Promise<CvDoc | null> {
   const [r] = await db.select({ content: jobCv.content }).from(jobCv).where(and(eq(jobCv.userId, userId), eq(jobCv.jobId, jobId)));
   return (r?.content as CvDoc | undefined) ?? null;
+}
+
+/** İlana özel CV'nin bölüm sırasını yazar (yalnız job_cv; gerçekler ve genel CV sırası değişmez). `order` null = varsayılan (genel CV) sırasına dön. Kayıtlı belgeler eskidiği için "kaydedildi" işareti kalkar. */
+export async function setJobCvOrder(userId: string, jobId: string, order: readonly string[] | null): Promise<{ error: string } | { cv: CvDoc }> {
+  const content = await getJobCv(userId, jobId);
+  if (!content) return { error: "Önce ilana özel CV'yi hazırla." };
+  let next: CvDoc;
+  if (order) next = { ...content, order: normalizeSectionOrder(order) as SectionKey[], customOrder: true };
+  else {
+    const [prof] = await db.select({ o: profile.cvSectionOrder }).from(profile).where(eq(profile.userId, userId));
+    next = { ...content, order: normalizeSectionOrder(prof?.o) };
+    delete next.customOrder;
+  }
+  await db.update(jobCv).set({ content: next, savedAt: null, updatedAt: new Date() }).where(and(eq(jobCv.userId, userId), eq(jobCv.jobId, jobId)));
+  return { cv: next };
 }
 
 /** "Belgelerime kaydet": ilana özel CV'nin PDF + Word'ü bu ilanın belgelerine yazılır (mail dokunulmaz) ve başvuru belgeleri artık ondan üretilir. */

@@ -74,3 +74,16 @@ test("PDF: başlık sonraki içerikle birlikte taşınır; çok uzun sözcük ta
   // Her sayfa bir bölüm başlığı ya da girişle başlar; sayfada yalnız "PROFESSIONAL EXPERIENCE" başlığı kalmaz.
   assert.ok(!text.some((p) => p.trim().endsWith("PROFESSIONAL EXPERIENCE")));
 });
+
+test("bölüm sırası (cv.order): PDF ve Word paragrafları o sırayla; sıra yoksa şablon sırası", async () => {
+  const base = buildCvDoc({ name: SYNTH_NAME, facts: SYNTH_FACTS, field: "all_engineering" });
+  const custom = { ...base, order: ["project", "education", "experience"] as typeof base.order, customOrder: true };
+  const pos = (t: string) => ["PROJECTS", "EDUCATION", "PROFESSIONAL EXPERIENCE"].map((h) => t.indexOf(h));
+  const sorted = (a: number[]) => a.every((x, i) => x >= 0 && (!i || x > a[i - 1]));
+  const word = (await mammoth.extractRawText({ buffer: await cvDocx(custom) })).value;
+  assert.ok(sorted(pos(word)), `Word: ${pos(word)}`);
+  const pdf = (await extractText(new Uint8Array(await cvPdf(custom)), { mergePages: true })).text;
+  assert.ok(sorted(pos(pdf)), `PDF: ${pos(pdf)}`);
+  const def = (await mammoth.extractRawText({ buffer: await cvDocx(base) })).value;
+  assert.ok(!sorted(pos(def)), "varsayılan sıra değişmemeli");
+});

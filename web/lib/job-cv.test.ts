@@ -12,7 +12,7 @@ test("buildJobCv: AI ile uyarlama 1 işlem; gerçekler aynı; yeniden yazılan m
   const keep = { base: process.env.AI_BASE_URL, fx: process.env.AI_FIXTURES };
   process.env.AI_BASE_URL = "http://ai.invalid/v1";
   process.env.AI_FIXTURES = "1";
-  const { buildJobCv } = await import("./job-cv");
+  const { buildJobCv, getJobCv, setJobCvOrder } = await import("./job-cv");
   const { closeDb } = await import("../db");
   const U = "jcv-user";
   const J = "jcv-job";
@@ -62,6 +62,28 @@ test("buildJobCv: AI ile uyarlama 1 işlem; gerçekler aynı; yeniden yazılan m
     assert.ok(r2.result.note);
     assert.equal((await client`select ai_count from profile where user_id = ${U}`)[0].ai_count, 1);
     assert.equal(await snap(), before);
+
+    // Bölüm sırası yalnız job_cv'ye yazılır: gidiş-dönüş, yeniden uyarlamada korunur, sıfırlama genel sıraya döner; gerçekler/profil sırası değişmez.
+    const profOrder = JSON.stringify(await client`select cv_section_order from profile where user_id = ${U}`);
+    const moved = await setJobCvOrder(U, J, ["project", "experience"]);
+    assert.ok("cv" in moved, JSON.stringify(moved));
+    assert.deepEqual(moved.cv.order?.slice(0, 3), ["project", "experience", "summary"]);
+    const stored = await getJobCv(U, J);
+    assert.equal(stored?.customOrder, true);
+    assert.deepEqual(stored?.order, moved.cv.order);
+    const r3 = await buildJobCv(U, J, [], false);
+    assert.ok("result" in r3);
+    assert.deepEqual(r3.result.cv.order, moved.cv.order);
+    assert.deepEqual((await getJobCv(U, J))?.order, moved.cv.order);
+    assert.equal(await snap(), before);
+    assert.equal(JSON.stringify(await client`select cv_section_order from profile where user_id = ${U}`), profOrder);
+    const reset = await setJobCvOrder(U, J, null);
+    assert.ok("cv" in reset);
+    assert.equal(reset.cv.customOrder, undefined);
+    assert.deepEqual(reset.cv.order?.slice(0, 2), ["summary", "experience"]);
+    const r4 = await buildJobCv(U, J, [], false);
+    assert.ok("result" in r4);
+    assert.deepEqual(r4.result.cv.order?.slice(0, 2), ["summary", "experience"]);
   } finally {
     await client`delete from job_cv where user_id = ${U}`;
     await client`delete from fact where user_id = ${U}`;
