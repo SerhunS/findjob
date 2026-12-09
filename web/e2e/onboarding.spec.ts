@@ -78,10 +78,10 @@ test("tam akış: KVKK, seviye, alan, tercihler, gerçekler, bitir", async ({ pa
   await page.waitForURL("**/profil/arama");
 });
 
-test("Tüm mühendislik: her seviyede seçilir, seçilince diğerlerini siler; 6. alan engellenir", async ({ page }) => {
+test("Tüm yazılım ve bilgisayar alanları: her seviyede seçilir, seçilince diğerlerini siler; 6. alan engellenir", async ({ page }) => {
   await enter(page);
   await toAlan(page, "Junior (0–2 yıl)");
-  const all = chip(page, "Tüm mühendislik alanları");
+  const all = chip(page, "Tüm yazılım ve bilgisayar alanları");
   await expect(all).toBeEnabled();
   for (const f of ["Backend", "Frontend", "Fullstack", "Mobil", "DevOps / Cloud"]) await chip(page, f).click();
   await expect(page.getByTestId("alan-sayac")).toHaveText("5/5");

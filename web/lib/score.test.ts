@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyTextScores, buildProfileCtx, experienceYears, fmtScore, prepareJob, scoreFirm, scoreJob, scoreJobs, type FactRow, type MatchResult, type ProfileCtx, type ScoreJob, type ScoreProfileInput } from "./score";
+import { applyTextScores, buildProfileCtx, experienceYears, fmtScore, prepareJob, scoreFirm, scoreFirmWithoutJobs, firmFromScored, scoreJob, scoreJobs, skillConfidence, type FactRow, type MatchResult, type ProfileCtx, type ScoreJob, type ScoreProfileInput } from "./score";
+import { detectFields } from "./fields";
 import { COMPONENT_KEYS, DEFAULT_WEIGHTS, parseWeights, type Weights } from "./score-weights";
 
 const NOW = new Date("2026-03-15T12:00:00Z");
@@ -128,7 +129,9 @@ test("beceri: 'gerekli' bölümü yoksa ilanda anılan her beceri gerekli sayıl
 test("beceri: başlıktaki beceri gerekli sayılır; eşanlamlılar (k8s, JS) eşleşir", () => {
   const r = run(prof({}, [skillFact("Kubernetes", "JS")]), job({ title: "Kubernetes Engineer", description: "Requirements:\n- k8s\n- JavaScript" }));
   assert.deepEqual(r.matched.required.sort(), ["JavaScript", "Kubernetes"]);
-  assert.equal(r.components.skills, 35);
+  assert.equal(r.components.skills, 28); // 2 beceri: güven 0,8 × 35
+  const three = run(prof({}, [skillFact("Kubernetes", "JS", "Docker")]), job({ title: "Kubernetes Engineer", description: "Requirements:\n- k8s\n- JavaScript\n- Docker" }));
+  assert.equal(three.components.skills, 35);
 });
 
 test("beceri: kullanıcı becerileri deneyim/proje maddelerinden de çıkar", () => {
@@ -171,11 +174,53 @@ test("rol: unvan örtüşmesi alanı olmayan ilanda da puan verir (bulanık)", (
   assert.equal(rolePts(p, { fields: [], title: "Muhasebe Uzmanı" }), 0);
 });
 
-test("rol: all_engineering alanı olan ve mühendislik unvanlı ilana tam, diğerine 0", () => {
+test("rol: all_engineering (tüm yazılım ve bilgisayar alanları) 12 alandan birine sahip ilana tam; mühendis unvanlı ama alanı boş ilana 0", () => {
   const p = prof({ fields: ["all_engineering"], seniority: ["intern"] });
-  assert.equal(rolePts(p, { fields: ["frontend"], seniority: "intern" }), 15);
-  assert.equal(rolePts(p, { title: "Makine Mühendisliği Stajı", fields: [], seniority: "intern" }), 15);
+  for (const f of ["frontend", "backend", "it_support", "game", "embedded"]) assert.equal(rolePts(p, { fields: [f], seniority: "intern" }), 15, f);
+  assert.equal(rolePts(p, { title: "Makine Mühendisliği Stajı", fields: [], seniority: "intern" }), 0);
+  assert.equal(rolePts(p, { title: "Gıda Mühendisi", fields: [], seniority: "intern" }), 0);
   assert.equal(rolePts(p, { title: "Satış Danışmanı", fields: [], seniority: "intern" }), 0);
+});
+
+// ---- S-3 / S-4: ilgisiz ilan şişmesi ----
+const GIDA = job({ title: "Gıda Mühendisi", description: "Requirements:\n- Technical Documentation", fields: [], seniority: "mid" });
+const OTOKOC = job({ title: "Otokoç Kamyon-Mekanik Mobil Teknisyeni", description: "Requirements:\n- Maintenance", fields: detectFields("Otokoç Kamyon-Mekanik Mobil Teknisyeni"), seniority: "mid" });
+const SW_FACTS = [skillFact("Technical Documentation", "Maintenance", "Python")];
+
+test("S-3: yazılım profili (all_engineering ve backend) 'Gıda Mühendisi' ilanını almaz; puanlansa bile en çok 4/10", () => {
+  for (const fields of [["all_engineering"], ["backend"]]) {
+    const p = prof({ fields, seniority: ["mid"] }, SW_FACTS);
+    const r = run(p, GIDA);
+    assert.equal(r.components.role, 0);
+    assert.ok(r.score <= 4, `${fields}: ${r.score}`);
+    assert.ok(r.reasons.includes("Alan uyumu yok"));
+    const sum = COMPONENT_KEYS.reduce((s, k) => s + r.components[k], 0);
+    assert.ok(Math.abs(sum - r.total0to100) < 0.31, `${sum} vs ${r.total0to100}`); // sınır bileşenleri orantılı küçültür
+  }
+});
+
+test("S-4: 'Kamyon-Mekanik Mobil Teknisyeni' Mobil alanı almaz ve yazılım profilinde en çok 4/10", () => {
+  assert.deepEqual(OTOKOC.fields, []);
+  for (const fields of [["all_engineering"], ["backend"], ["mobile"]]) {
+    const r = run(prof({ fields, seniority: ["mid"] }, SW_FACTS), OTOKOC);
+    assert.ok(r.score <= 4, `${fields}: ${r.score}`);
+  }
+});
+
+test("beceri güveni: tanınan beceri 3'ten azsa oran küçülür (1 -> en çok 0,6; 2 -> 0,8); 3 ve üstü tam", () => {
+  assert.deepEqual([1, 2, 3, 5].map(skillConfidence), [0.6, 0.8, 1, 1]);
+  const have = prof({}, [skillFact("Python", "Docker", "Kafka")]);
+  assert.equal(run(have, job({ description: "Requirements:\n- Python" })).components.skills, 21); // 0,6 × 35
+  assert.equal(run(have, job({ description: "Requirements:\n- Python\n- Docker" })).components.skills, 28);
+  assert.equal(run(have, job({ description: "Requirements:\n- Python\n- Docker\n- Kafka" })).components.skills, 35);
+  assert.equal(run(prof(), job({ description: "Requirements:\n- Python" })).components.skills, 0); // beceri yoksa yine 0
+});
+
+test("alan uyumu olmayan ilanın üst sınırı yalnız rol 0 iken uygulanır (rolü olan ilan etkilenmez)", () => {
+  const p = prof({ seniority: ["mid"] }, SW_FACTS);
+  const ok = run(p, job({ title: "Backend Developer", description: "Requirements:\n- Python\n- Technical Documentation\n- Maintenance", seniority: "mid" }));
+  assert.ok(ok.score > 4, String(ok.score));
+  assert.ok(!ok.reasons.includes("Alan uyumu yok"));
 });
 
 // ---- Koşullar ----
@@ -356,4 +401,27 @@ test("profil bağlamı: dil gerçeği ve profil dilleri birleşir; boşsa tr+en;
 test("fmtScore Türkçe ondalık", () => {
   assert.equal(fmtScore(8.5), "8,5");
   assert.equal(fmtScore(8), "8");
+});
+
+test("firma puanı = ortak BM25 kümesindeki en iyi ilan puanı (+0,5 doğrulandıysa); firmanın kendi küçük kümesine göre şişmez", () => {
+  const p = prof({ seniority: ["mid"] }, [skillFact("Python", "Docker", "Kafka"), exp("Backend Developer", "2024-01", "2025-12", ["Django REST API PostgreSQL Celery kuyruk geliştirme"])]);
+  const text = (n: string) => `${n} Django REST API PostgreSQL Celery kuyruk`;
+  // Küme: A firması tek, vasat eşleşen ilan; B firması çok iyi eşleşen ilan + dolgu ilanlar.
+  const all = [
+    { id: "a1", ...job({ title: "Backend Developer", description: "Requirements:\n- Python\n- Docker\n- Kafka\nGüler yüzlü ekip, ofis, yan haklar.", seniority: "mid" }) },
+    { id: "b1", ...job({ title: "Backend Developer", description: `Requirements:\n- Python\n- Docker\n- Kafka\n${text("Django")} ${text("Django")}`, seniority: "mid" }) },
+    { id: "b2", ...job({ title: "Backend Developer", description: "Requirements:\n- Python\n- Docker\n- Kafka", seniority: "mid" }) },
+  ];
+  const rs = scoreJobs(p, all, NOW); // /ilanlar: tek ortak küme
+  const own = scoreJobs(p, [all[0]], NOW); // firmanın kendi kümesi: tek ilan, BM25 normalleşmesi şişirir
+  assert.ok(own[0]!.components.text >= rs[0]!.components.text);
+  assert.ok(own[0]!.score > rs[0]!.score, `${own[0]!.score} ${rs[0]!.score}`);
+  const a = firmFromScored([all[0]], [rs[0]], false)!;
+  assert.equal(a.score, rs[0]!.score);
+  const b = firmFromScored([all[1], all[2]], [rs[1], rs[2]], true)!;
+  assert.equal(b.score, Math.min(10, Math.round((Math.max(rs[1]!.score, rs[2]!.score) + 0.5) * 10) / 10));
+  assert.equal(b.bestJobId, "b1");
+  assert.ok(a.score < b.score);
+  // scoreFirm (tek firma) ilansız firmada scoreFirmWithoutJobs ile aynı
+  assert.deepEqual(scoreFirm(p, [], { verified: false, name: "Fidan Mobil" }), scoreFirmWithoutJobs(p, { verified: false, name: "Fidan Mobil" }));
 });

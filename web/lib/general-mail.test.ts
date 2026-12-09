@@ -63,7 +63,8 @@ test("dil: varsayılan Türkçe; yabancı ülke/uzantı İngilizce", () => {
 
 test("alan metni ve e-posta seçimi", () => {
   assert.equal(fieldsText(["backend", "mobile", "qa", "game"], "tr"), "Backend, Mobil, Test / QA");
-  assert.equal(fieldsText(["all_engineering"], "en"), "engineering");
+  assert.equal(fieldsText(["all_engineering"], "en"), "software and computer fields");
+  assert.equal(fieldsText(["all_engineering"], "tr"), "yazılım ve bilgisayar");
   assert.equal(pickGeneralEmail(["info@a.com", "ik@a.com"]), "ik@a.com");
   assert.equal(pickGeneralEmail(["info@a.com", "satis@a.com"]), "info@a.com");
   assert.equal(pickGeneralEmail([]), null);

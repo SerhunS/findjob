@@ -126,7 +126,7 @@ export function matchesSeniority(job: JobSeniority, user: string[]): boolean {
   return job === "unknown" || user.includes(job);
 }
 
-// "Tüm mühendislik alanları" kullanıcıları için: staj + mühendislik başlığı.
+// Mühendislik stajı başlığı (toplayıcı saklar; yazılım/BT alanı olmayanlar yazılım profillerinde gösterilmez).
 export function isEngineeringInternship(title: string): boolean {
   const t = stripNegations(norm(title)).replace(/[-_/()|,.:;]/g, " ");
   return /\b(intern|interns|internship|staj\w*)\b/.test(t) && /(muhendis|engineer)/.test(t);

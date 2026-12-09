@@ -3,7 +3,7 @@ import { isEngineeringInternship, resolveSeniority, type LevelHints, type Senior
 import type { Field } from "../lib/taxonomy";
 import type { RawJob } from "./normalize";
 
-// Teknik ilanlar kalır; ayrıca her seviyedeki mühendislik ilanları (Makine Mühendisi...) teknik olmasa da kalır (all_engineering kullanıcıları için).
+// Teknik ilanlar kalır; ayrıca her seviyedeki mühendislik ilanları (Makine Mühendisi...) teknik olmasa da kalır (veri toplanır); yazılım/BT alanı olmayanlar yazılım profillerinde gösterilmez (lib/job-query, lib/score).
 export function keepJob(j: Pick<RawJob, "title" | "description">): boolean {
   return isTechJob(j.title, j.description ?? "") || isEngineeringJob(j.title) || isEngineeringInternship(j.title);
 }

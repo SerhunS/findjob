@@ -8,7 +8,7 @@ import { findSkills, skillName } from "./skills";
 import { EDU_LEVELS, langId, langLabel, requiredEducation, requiredLanguages, requiredYears, splitSegments, textLang, userEducationLevel } from "./score-parse";
 import { COMPONENT_KEYS, DEFAULT_WEIGHTS, type Weights } from "./score-weights";
 import { norm } from "./seniority";
-import { ALL_ENGINEERING, FIELDS, SENIORITY_IDS } from "./taxonomy";
+import { ALL_ENGINEERING, FIELD_IDS, FIELDS, SENIORITY_IDS } from "./taxonomy";
 import { terms } from "./tokens";
 
 export type FactRow = { kind: string; data: unknown };
@@ -272,8 +272,9 @@ function roleFrac(p: ProfileCtx, j: JobCtx): { n: number; reason?: string } {
   let base = 0;
   let reason: string | undefined;
   if (p.fields.includes(ALL_ENGINEERING)) {
-    // all_engineering: alanı olan her ilan ve mühendislik unvanı tam eşleşir (toplayıcı yalnız teknik/mühendislik ilanı saklar).
-    if (j.fields.length || /(engineer|muhendis)/.test(norm(j.title))) [base, reason] = [1, "Mühendislik ✓"];
+    // all_engineering = "Tüm yazılım ve bilgisayar alanları": ilanın alanı 12 yazılım/BT alanından biriyse tam; gıda/makine/bakım gibi mühendislik unvanları (alanı boş) 0.
+    const hit = j.fields.filter((f) => (FIELD_IDS as readonly string[]).includes(f));
+    if (hit.length) [base, reason] = [1, `${label(hit)} ✓`];
   } else {
     const hit = j.fields.filter((f) => p.fields.includes(f));
     const near = j.fields.filter((f) => p.fields.some((pf) => RELATED[pf]?.includes(f)));
@@ -302,6 +303,10 @@ function experienceFrac(p: ProfileCtx, j: JobCtx): { n: number; reason?: string 
   return { n, reason: `${LEVEL_LABEL[j.seniority]}${d === 0 ? " ✓" : " (yakın seviye)"}` };
 }
 
+const MIN_SKILLS_FOR_FULL = 3;
+/** Tanınan beceri sayısına güven çarpanı: 1 -> 0,6; 2 -> 0,8; 3 ve üstü -> 1. */
+export const skillConfidence = (found: number): number => Math.min(1, 1 - 0.2 * (MIN_SKILLS_FOR_FULL - Math.max(1, found)));
+
 function skillsFrac(p: ProfileCtx, j: JobCtx): { n: number; matched: { required: number[]; preferred: number[] }; missing: { required: number[]; preferred: number[] } } {
   const split = (ids: number[]) => ({ have: ids.filter((i) => p.skills.has(i)), lack: ids.filter((i) => !p.skills.has(i)) });
   const r = split(j.required);
@@ -309,7 +314,9 @@ function skillsFrac(p: ProfileCtx, j: JobCtx): { n: number; matched: { required:
   const boost = p.weights.requiredBoost;
   const total = boost * j.required.length + j.preferred.length;
   // İlanda tanınan beceri yoksa nötr (yarım): ilanı ne ödüllendir ne cezalandır.
-  const n = total ? (boost * r.have.length + f.have.length) / total : 0.5;
+  // Güven: tanınan beceri 3'ten azsa oran küçültülür (1 beceri en çok 0,6; 2 beceri 0,8); böylece tek ortak beceri tam puan vermez (SORUNLAR S-4).
+  const found = j.required.length + j.preferred.length;
+  const n = total ? ((boost * r.have.length + f.have.length) / total) * skillConfidence(found) : 0.5;
   return { n, matched: { required: r.have, preferred: f.have }, missing: { required: r.lack, preferred: f.lack } };
 }
 
@@ -330,6 +337,8 @@ function freshnessFrac(p: ProfileCtx, j: JobCtx): number {
   return (FRESH_PART * fresh + (j.verified ? VERIFIED_PART : 0) + src) / 10;
 }
 
+// Rol 0 olan ilanın en çok alabileceği toplam (100 üzerinden = arayüzde 4/10).
+const ROLE_MISS_CAP = 40;
 const SHOWN = 3;
 const names = (ids: number[]) => ids.map(skillName);
 
@@ -351,8 +360,13 @@ function evaluate(p: ProfileCtx, j: JobCtx): Evaluated | null {
     freshness: freshnessFrac(p, j),
   };
   const sum = COMPONENT_KEYS.reduce((s, k) => s + w[k], 0);
-  const components = Object.fromEntries(COMPONENT_KEYS.map((k) => [k, round1((fr[k] * w[k] * 100) / sum)])) as Components;
-  const total = Math.min(100, round1(COMPONENT_KEYS.reduce((s, k) => s + (fr[k] * w[k] * 100) / sum, 0)));
+  const raw = Object.fromEntries(COMPONENT_KEYS.map((k) => [k, (fr[k] * w[k] * 100) / sum])) as Components;
+  const rawTotal = COMPONENT_KEYS.reduce((s, k) => s + raw[k], 0);
+  // Alan/rol uyumu hiç yoksa (rol 0) diğer bileşenler ilanı yukarı taşıyamaz: toplam ROLE_MISS_CAP'i geçmez, bileşenler orantılı küçülür (toplam yine bileşenlerin toplamıdır).
+  const roleMiss = w.role > 0 && fr.role === 0;
+  const k = roleMiss && rawTotal > ROLE_MISS_CAP ? ROLE_MISS_CAP / rawTotal : 1;
+  const components = Object.fromEntries(COMPONENT_KEYS.map((key) => [key, round1(raw[key] * k)])) as Components;
+  const total = Math.min(100, round1(rawTotal * k));
   const matchedAll = [...sk.matched.required, ...sk.matched.preferred];
   const conditions = [...c.work, ...c.lang, ...c.edu];
   const reasons = [
@@ -361,6 +375,7 @@ function evaluate(p: ProfileCtx, j: JobCtx): Evaluated | null {
     matchedAll.length ? `${matchedAll.length} beceri eşleşti: ${names(matchedAll).slice(0, SHOWN).join(", ")}${matchedAll.length > SHOWN ? "…" : ""}` : undefined,
     ...conditions.filter((x) => x.ok && (x.label === "Uzaktan çalışma" || x.label.startsWith("Dil:"))).map((x) => (x.label === "Uzaktan çalışma" ? "Uzaktan ✓" : "Dil ✓")),
     ...conditions.filter((x) => !x.ok).map((x) => `${x.label} ✗`),
+    k < 1 ? "Alan uyumu yok" : undefined,
     j.verified ? "Doğrulandı ✓" : undefined,
   ].filter((x): x is string => !!x);
   return {
@@ -392,17 +407,18 @@ export function scoreJobs(p: ProfileCtx, jobs: ScoreJob[], now = new Date()): (M
 
 export type FirmScore = { score: number; reasons: string[]; bestJobId?: string; /** İlan kimlikleri, en uygun önce; elenenler sonda. */ order?: string[] };
 
-/** Firma puanı: açık ilanlarının en yükseği, doğrulandıysa +0,5 (üst sınır 10). İlansız firma: yalnız ad + kanıt metninden rol/beceri (en çok 7); eşleşme yoksa null. */
-export function scoreFirm(p: ProfileCtx, jobs: (ScoreJob & { id: string })[], o: { verified: boolean; name: string; evidence?: string | null }): FirmScore | null {
-  if (jobs.length) {
-    const rs = scoreJobs(p, jobs);
-    const ranked = jobs.map((j, i) => ({ j, r: rs[i] })).filter((x): x is { j: (typeof jobs)[number]; r: MatchResult } => !!x.r);
-    if (!ranked.length) return null;
-    const sorted = [...ranked].sort((a, b) => b.r.score - a.r.score); // kararlı: eşitlikte girdi sırası (en yeni önce)
-    const best = sorted[0];
-    const order = [...sorted.map((x) => x.j.id), ...jobs.filter((_, i) => !rs[i]).map((j) => j.id)];
-    return { score: Math.min(10, round1(best.r.score + (o.verified ? 0.5 : 0))), reasons: o.verified ? [...best.r.reasons, "Doğrulandı ✓"] : best.r.reasons, bestJobId: best.j.id, order };
-  }
+/** Firma puanı, ilan puanları hazırken: en yüksek ilan puanı (aynı puan /ilanlar'daki ilan rozetidir), doğrulandıysa +0,5 (üst sınır 10). Hepsi elenmişse null. `rs` ortak (tüm aday ilanlar üstünden) BM25 ile hesaplanmış olmalıdır. */
+export function firmFromScored(jobs: { id: string }[], rs: (MatchResult | null)[], verified: boolean): FirmScore | null {
+  const ranked = jobs.map((j, i) => ({ j, r: rs[i] })).filter((x): x is { j: { id: string }; r: MatchResult } => !!x.r);
+  if (!ranked.length) return null;
+  const sorted = [...ranked].sort((a, b) => b.r.score - a.r.score); // kararlı: eşitlikte girdi sırası (en yeni önce)
+  const best = sorted[0];
+  const order = [...sorted.map((x) => x.j.id), ...jobs.filter((_, i) => !rs[i]).map((j) => j.id)];
+  return { score: Math.min(10, round1(best.r.score + (verified ? 0.5 : 0))), reasons: verified ? [...best.r.reasons, "Doğrulandı ✓"] : best.r.reasons, bestJobId: best.j.id, order };
+}
+
+/** İlansız firma: yalnız ad + kanıt metninden rol/beceri (en çok 7); eşleşme yoksa null. */
+export function scoreFirmWithoutJobs(p: ProfileCtx, o: { verified: boolean; name: string; evidence?: string | null }): FirmScore | null {
   // shortcut: ilansız firmada ad/kanıt metni zayıf sinyal; seviye, koşul, tazelik, metin puanı sayılmaz (en çok 7).
   const ctx = prepareJob({ title: o.name, description: o.evidence, fields: detectFields(o.name), seniority: "unknown", remote: null });
   const ev = evaluate(p, ctx);
@@ -410,7 +426,12 @@ export function scoreFirm(p: ProfileCtx, jobs: (ScoreJob & { id: string })[], o:
   const matched = ev.result.matched.required.length + ev.result.matched.preferred.length;
   const n = 7 * (0.6 * ev.fr.role + 0.4 * (matched ? ev.fr.skills : 0));
   if (n < 0.05) return null;
-  return { score: Math.min(10, round1(n + (o.verified ? 0.5 : 0))), reasons: ev.result.reasons.filter((r) => !/^(Dil|Seviye|Deneyim)/.test(r)) };
+  return { score: Math.min(10, round1(n + (o.verified ? 0.5 : 0))), reasons: ev.result.reasons.filter((r) => !/^(Dil|Seviye|Deneyim|Alan uyumu)/.test(r)) };
+}
+
+/** Tek başına firma puanı: ilanlar kendi aralarında BM25'lenir (sayfalar ortak kümeyle firmFromScored kullanır). İlansız firma: scoreFirmWithoutJobs. */
+export function scoreFirm(p: ProfileCtx, jobs: (ScoreJob & { id: string })[], o: { verified: boolean; name: string; evidence?: string | null }): FirmScore | null {
+  return jobs.length ? firmFromScored(jobs, scoreJobs(p, jobs), o.verified) : scoreFirmWithoutJobs(p, o);
 }
 
 /** "8,5" (Türkçe ondalık); tam sayıda ondalık yok. */

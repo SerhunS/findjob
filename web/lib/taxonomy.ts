@@ -13,6 +13,7 @@ export type JobSeniority = Seniority | "unknown";
 export const JOB_SENIORITY_IDS: readonly JobSeniority[] = [...SENIORITY_IDS, "unknown"];
 export const UNKNOWN_SENIORITY_LABEL = "Belirsiz";
 
+// Kimlik "all_engineering" kalır (veritabanında kayıtlı; migration gerekmesin). Anlamı: 12 yazılım/BT alanının hepsi ("Tüm yazılım ve bilgisayar alanları"), tüm mühendislik dalları DEĞİL.
 export const ALL_ENGINEERING = "all_engineering";
 export const FIELDS = [
   { id: "backend", label: "Backend" },
@@ -32,7 +33,7 @@ export type Field = (typeof FIELDS)[number]["id"];
 export const FIELD_IDS = FIELDS.map((f) => f.id) as readonly Field[];
 export type FieldOrAll = Field | typeof ALL_ENGINEERING;
 export const FIELD_OR_ALL_IDS: readonly FieldOrAll[] = [...FIELD_IDS, ALL_ENGINEERING];
-export const ALL_ENGINEERING_LABEL = "Tüm mühendislik alanları";
+export const ALL_ENGINEERING_LABEL = "Tüm yazılım ve bilgisayar alanları";
 
 export const MAX_FIELDS = 5;
 
@@ -45,7 +46,7 @@ export function validateSearchProfile(p: { seniority: string[]; fields: string[]
   else if (fields.length > MAX_FIELDS) errors.push(`En fazla ${MAX_FIELDS} alan seçebilirsiniz.`);
   if (fields.some((f) => !(FIELD_OR_ALL_IDS as readonly string[]).includes(f))) errors.push("Geçersiz alan.");
   if (fields.includes(ALL_ENGINEERING)) {
-    if (fields.length > 1) errors.push("“Tüm mühendislik alanları” seçiliyken başka alan seçilemez.");
+    if (fields.length > 1) errors.push("“Tüm yazılım ve bilgisayar alanları” seçiliyken başka alan seçilemez.");
   }
   return errors;
 }
