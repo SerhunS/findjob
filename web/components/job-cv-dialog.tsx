@@ -2,11 +2,12 @@
 import { Download, History, Sparkles, X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import * as React from "react";
-import { buildJobCvAction, saveJobCvAction } from "@/app/(app)/ilanlar/actions";
+import { buildJobCvAction, saveJobCvAction, setJobCvOrderAction } from "@/app/(app)/ilanlar/actions";
 import { CvPreview } from "@/components/profile/cv-preview";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { signed } from "@/lib/cv-tailor";
+import type { SectionKey } from "@/lib/cv-order";
 import type { JobCvResult } from "@/lib/job-cv";
 
 export type MissingSkill = { name: string; required: boolean };
@@ -42,6 +43,21 @@ export function JobCvDialog({ jobId, missing, evidence, ai }: { jobId: string; m
     const r = await saveJobCvAction(jobId).catch(() => ({ error: "Kaydedilemedi. Biraz sonra tekrar dene." }));
     if ("error" in r) setError(r.error);
     else setSaved(true);
+  };
+  // Bölüm sırası yalnız bu ilanın CV'sine yazılır; hemen yansıtılır, kayıt başarısızsa eski sıraya dönülür. Puan değişmez.
+  const reorder = async (order: string[] | null) => {
+    if (!result) return;
+    const prev = result;
+    if (order) setResult({ ...result, cv: { ...result.cv, order: order as SectionKey[], customOrder: true } });
+    setError("");
+    const r = await setJobCvOrderAction(jobId, order).catch(() => ({ error: "Sıra kaydedilemedi. Biraz sonra tekrar dene." }));
+    if ("error" in r) {
+      setResult(prev);
+      setError(r.error);
+    } else {
+      setResult((cur) => (cur ? { ...cur, cv: r.cv } : cur));
+      setSaved(false);
+    }
   };
   const onOpen = (o: boolean) => {
     setOpen(o);
@@ -143,6 +159,8 @@ export function JobCvDialog({ jobId, missing, evidence, ai }: { jobId: string; m
                 cv={showOld ? result.general : result.cv}
                 title={showOld ? "Genel CV (eski)" : "Bu ilana özel CV"}
                 marks={showOld ? undefined : result.marks}
+                onReorder={showOld ? undefined : reorder}
+                onReset={showOld ? undefined : () => void reorder(null)}
                 corner={
                   <button type="button" data-testid="cv-eski-yeni" aria-pressed={showOld} onClick={() => setShowOld(!showOld)} className="inline-flex h-9 shrink-0 items-center gap-2 rounded-md px-2 text-sm text-fg-muted hover:bg-surface-2 hover:text-fg aria-pressed:text-fg">
                     {showOld ? <Sparkles className="size-[18px]" aria-hidden="true" /> : <History className="size-[18px]" aria-hidden="true" />}

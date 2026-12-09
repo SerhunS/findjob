@@ -242,3 +242,64 @@ test("Profil > Genel CV: her üyede gerçeklerden önizleme ve PDF/Word indirme;
   expect((await page.request.get("/api/cv?f=pdf")).status()).toBe(404);
   expect((await page.request.get("/api/cv?f=zip")).status()).toBe(400);
 });
+
+test("CV önizlemesinde bölüm seç + taşı: düğme, Alt+ok, sürükle; sıra bu ilana kaydolur, yeniden uyarlamada korunur, sıfırlanır; genel CV ve gerçekler değişmez", async ({ page }) => {
+  const before = await snapshot();
+  await openDialog(page);
+  await page.getByRole("button", { name: UI.go }).click();
+  const prev = page.getByTestId("cv-onizleme");
+  const heads = () => prev.locator('[data-t="heading"]').allTextContents();
+  const sec = (k: string) => prev.locator(`[data-testid="cv-bolum"][data-section="${k}"]`);
+  await expect(prev.getByTestId("cv-bolum")).toHaveCount(5);
+  await expect(prev.getByTestId("cv-bolum-yukari")).toHaveCount(0); // seçilmeden düğme yok
+
+  // Seç + düğmeyle taşı: Projeler Deneyim'in üstüne.
+  await sec("project").click();
+  await expect(sec("project")).toHaveAttribute("data-selected", "true");
+  await expect(sec("project")).toHaveCSS("outline-style", "solid");
+  await prev.getByRole("button", { name: "Yukarı taşı" }).click();
+  await prev.getByRole("button", { name: "Yukarı taşı" }).click();
+  expect(await heads()).toEqual(["PROFESSIONAL SUMMARY", "PROJECTS", "PROFESSIONAL EXPERIENCE", "CORE SKILLS", "EDUCATION"]);
+  await expect(prev.getByRole("button", { name: "Yukarı taşı" })).toBeEnabled();
+  // Klavye: seçili bölümde Alt+↓ (odak taşınan bölümde kalır).
+  await sec("project").focus();
+  await page.keyboard.press("Alt+ArrowDown");
+  expect(await heads()).toEqual(["PROFESSIONAL SUMMARY", "PROFESSIONAL EXPERIENCE", "PROJECTS", "CORE SKILLS", "EDUCATION"]);
+  await expect(sec("project")).toBeFocused();
+  await page.keyboard.press("Alt+ArrowUp");
+  expect(await heads()).toEqual(["PROFESSIONAL SUMMARY", "PROJECTS", "PROFESSIONAL EXPERIENCE", "CORE SKILLS", "EDUCATION"]);
+  // Sürükle-bırak: Eğitim'i Özet'in üstüne.
+  await sec("education").dragTo(sec("summary"));
+  expect((await heads())[0]).toBe("EDUCATION");
+  await expect(sec("education")).toHaveAttribute("data-selected", "true"); // sürüklenen bölüm seçili kalır
+  await prev.getByRole("button", { name: "Aşağı taşı" }).click();
+  expect(await heads()).toEqual(["PROFESSIONAL SUMMARY", "EDUCATION", "PROJECTS", "PROFESSIONAL EXPERIENCE", "CORE SKILLS"]);
+
+  // Eski CV salt okunur ve genel sırada.
+  await page.getByTestId("cv-eski-yeni").click();
+  await expect(prev.getByTestId("cv-bolum")).toHaveCount(0);
+  await expect(prev.getByRole("button", { name: "Yukarı taşı" })).toHaveCount(0);
+  expect(await heads()).toEqual(["PROFESSIONAL SUMMARY", "PROFESSIONAL EXPERIENCE", "CORE SKILLS", "PROJECTS", "EDUCATION"]);
+  await page.getByTestId("cv-eski-yeni").click();
+  await expect(page.getByTestId("cv-skor")).toContainText("Genel CV: %"); // puan satırı yerinde, sıralama onu değiştirmez
+
+  // Yeniden aç + yeniden hazırla: sıra korunur; indirilen PDF/Word aynı sırada.
+  await page.reload();
+  await openDialog(page);
+  await page.getByRole("button", { name: UI.go }).click();
+  await expect(prev.getByTestId("cv-bolum")).toHaveCount(5);
+  expect(await heads()).toEqual(["PROFESSIONAL SUMMARY", "EDUCATION", "PROJECTS", "PROFESSIONAL EXPERIENCE", "CORE SKILLS"]);
+  for (const [name, kind] of [["PDF indir", "pdf"], ["Word indir", "docx"]] as const) {
+    const t = await text(page, name, kind);
+    expect(t.indexOf("EDUCATION")).toBeLessThan(t.indexOf("PROJECTS"));
+    expect(t.indexOf("PROJECTS")).toBeLessThan(t.indexOf("PROFESSIONAL EXPERIENCE"));
+  }
+  // Genel CV sırası ve gerçekler değişmedi.
+  expect(await snapshot()).toEqual(before);
+
+  // Varsayılan sıraya dön.
+  await page.getByTestId("cv-bolum-sifirla").click();
+  await expect(page.getByTestId("cv-bolum-sifirla")).toHaveCount(0);
+  expect(await heads()).toEqual(["PROFESSIONAL SUMMARY", "PROFESSIONAL EXPERIENCE", "CORE SKILLS", "PROJECTS", "EDUCATION"]);
+  expect(await snapshot()).toEqual(before);
+});

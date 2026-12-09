@@ -40,6 +40,8 @@ export type CvDoc = {
   languages: string;
   /** Bölüm sırası (cv-order anahtarları); yoksa şablon sırası. */
   order?: SectionKey[];
+  /** Kullanıcı bu ilanın CV'sinde bölümleri kendisi sıraladı (job_cv); yeniden uyarlamada sırası korunur. */
+  customOrder?: boolean;
   /** Mail için: "Etiket: adres". Belgede protokolsüz adres olarak contact satırında görünür. */
   links: string[];
 };
@@ -96,14 +98,14 @@ export function buildCvDoc(o: { name: string; facts: FactRow[]; field: string },
   };
 }
 
-/** cv.order sırasıyla (yoksa şablon sırası) paragraf blokları; boş bölümler (başlığıyla) atlanır. */
-export function cvBlocks(cv: CvDoc): Block[] {
-  const out: Block[] = [{ t: "name", a: cv.name }];
-  if (cv.headline) out.push({ t: "headline", a: cv.headline });
-  if (cv.contact.length) out.push({ t: "contact", a: cv.contact.join(" | ") });
-  const sec = (title: string, body: Block[]) => body.length && out.push({ t: "heading", a: title }, ...body);
+/** cv.order sırasıyla (yoksa şablon sırası) başlık blokları ve bölümler; boş bölümler (başlığıyla) atlanır. Önizleme bölümleri seçilebilir kutular olarak çizer. */
+export function cvParts(cv: CvDoc): { head: Block[]; sections: { key: SectionKey; blocks: Block[] }[] } {
+  const head: Block[] = [{ t: "name", a: cv.name }];
+  if (cv.headline) head.push({ t: "headline", a: cv.headline });
+  if (cv.contact.length) head.push({ t: "contact", a: cv.contact.join(" | ") });
+  const sec = (title: string, body: Block[]): Block[] => (body.length ? [{ t: "heading", a: title }, ...body] : []);
   const bullets = (l: string[]): Block[] => l.map((x) => ({ t: "bullet", a: x }));
-  const body: Record<SectionKey, () => void> = {
+  const body: Record<SectionKey, () => Block[]> = {
     summary: () => sec("PROFESSIONAL SUMMARY", cv.summary ? [{ t: "body", a: cv.summary }] : []),
     experience: () => sec("PROFESSIONAL EXPERIENCE", cv.experience.flatMap((e, i): Block[] => [{ t: "entry", a: e.company, b: e.location, before: i ? 120 : 20 }, { t: "entryTitle", a: e.title, b: e.dates }, ...bullets(e.tech ? [...e.bullets, `Technologies: ${e.tech}`] : e.bullets)])),
     skill: () => sec("CORE SKILLS", cv.skills.map((k): Block => ({ t: "skill", a: k.category ? `${k.category}:` : "", b: (k.category ? " " : "") + k.items }))),
@@ -112,6 +114,11 @@ export function cvBlocks(cv: CvDoc): Block[] {
     education: () => sec("EDUCATION", cv.education.flatMap((e): Block[] => [{ t: "entry", a: e.school, b: e.location, before: 20 }, { t: "entryTitle", a: e.degree, b: e.dates }, ...bullets(e.bullets)])),
     language: () => sec("LANGUAGES", cv.languages ? [{ t: "body", a: cv.languages }] : []),
   };
-  for (const k of normalizeSectionOrder(cv.order)) body[k]();
-  return out;
+  return { head, sections: normalizeSectionOrder(cv.order).map((key) => ({ key, blocks: body[key]() })).filter((x) => x.blocks.length) };
+}
+
+/** Düz paragraf blokları (PDF/Word). */
+export function cvBlocks(cv: CvDoc): Block[] {
+  const { head, sections } = cvParts(cv);
+  return [...head, ...sections.flatMap((x) => x.blocks)];
 }
