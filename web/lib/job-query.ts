@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../db";
-import { application, company, job, profile, vote } from "../db/schema";
+import { application, company, job, profile, userJobScore, vote } from "../db/schema";
 import { scoreJobs, type ScoreJob, type Score } from "./score";
 import { getScoreProfile } from "./score-data";
 import { labelCode, placeByCode } from "./places";
@@ -9,13 +9,11 @@ import { ALL_ENGINEERING, FIELD_IDS, FIELD_OR_ALL_IDS, JOB_SENIORITY_IDS } from 
 // "gizlenen" anahtarı eski bağlantılar için kalır; arayüzde "İlgilenmediklerim".
 export const JOB_TABS = ["yeni", "tumu", "basvurulan", "gizlenen"] as const;
 export type JobTab = (typeof JOB_TABS)[number];
-export const PAGE_SIZE = 30;
+export const PAGE_SIZE = 20;
 export const NEW_DAYS = 3;
 export const DAY_OPTIONS = [1, 3, 7, 14, 30] as const;
 export const SORTS = ["puan", "yeni"] as const;
 export type JobSort = (typeof SORTS)[number];
-// shortcut: puan sıralaması en yeni SCORE_CAP ilan üzerinde JS'te yapılır; on binlerce ilanda SQL'e ya da önceden hesaplanmış puana geçilmeli.
-export const SCORE_CAP = 1500;
 
 export type JobFilters = {
   tab: JobTab;
@@ -134,14 +132,15 @@ export function placeCondition(places: string[], allTurkey = false, remoteToo = 
 }
 
 /** WHERE koşulları. `me`: oturumdaki kullanıcı; oy/başvuru birleşimleri (myVote, myApp) yalnızca ona aittir. */
-export function jobConditions(f: JobFilters, now: Date): SQL[] {
+export function jobConditions(f: JobFilters, now: Date, forStore = false): SQL[] {
   const c: (SQL | undefined)[] = [];
   const day = 86_400_000;
   const hidden = eq(vote.value, "not_for_me");
   if (f.tab !== "basvurulan") c.push(isNull(job.closedAt));
   if (f.tab === "yeni" || f.tab === "tumu") c.push(clusterRep());
   if (f.tab === "yeni") c.push(gte(job.firstSeenAt, new Date(now.getTime() - NEW_DAYS * day)), isNull(vote.id), isNull(application.id));
-  if (f.tab === "tumu") c.push(or(isNull(vote.id), sql`${vote.value} <> 'not_for_me'`));
+  // forStore: kayıtlı puan kümesi oya bağlı değildir (oy sonradan değişince puan eskimesin); oy süzgeci sorguda uygulanır.
+  if (f.tab === "tumu" && !forStore) c.push(or(isNull(vote.id), sql`${vote.value} <> 'not_for_me'`));
   if (f.tab === "basvurulan") c.push(inArray(application.status, ["applied", "interview", "rejected", "offer"]));
   if (f.tab === "gizlenen") c.push(hidden);
 
@@ -186,74 +185,53 @@ export const jobOrder = (tab: JobTab) =>
 type ScoreRow = Pick<typeof job.$inferSelect, "id" | "title" | "description" | "fields" | "seniority" | "remote" | "postedAt" | "firstSeenAt" | "source" | "verifiedAt"> & { coVerified?: Date | null };
 const toScoreJob = (j: ScoreRow): ScoreJob => ({ id: j.id, title: j.title, description: j.description, fields: j.fields, seniority: j.seniority, remote: j.remote, postedAt: j.postedAt, firstSeenAt: j.firstSeenAt, source: j.source, verified: !!(j.verifiedAt ?? j.coVerified) });
 
-/** Puanlanacak aday ilanlar: süzgeçli, sekme sırasıyla en yeni SCORE_CAP. /ilanlar ve /firmalar aynı kümeyi (ve ortak BM25'i) kullanır. */
-export function candidateRows(where: SQL | undefined, tab: JobTab, me: string) {
-  return db
-    .select({ id: job.id, companyId: job.companyId, title: job.title, fields: job.fields, seniority: job.seniority, remote: job.remote, description: sql<string | null>`left(${job.description}, 4000)`, postedAt: job.postedAt, firstSeenAt: job.firstSeenAt, source: job.source, verifiedAt: job.verifiedAt, coVerified: company.verifiedAt })
+export type JobRow = { job: typeof job.$inferSelect; myVote: string | null; myApp: string | null; score: Score | null; sources: number };
+
+/** Kayıtlı puan birleşimi (lib/score-store): satır yoksa jsr.job_id null (profil varsayılan kümesi dışındaki ilan). */
+export const storedScoreJoin = (me: string) => and(eq(userJobScore.userId, me), eq(userJobScore.jobId, job.id));
+
+/**
+ * `scored`: kullanıcının puanları güncel (ensureFresh). Sayfa, kayıtlı puana göre SQL'de sıralanıp LIMIT/OFFSET ile kesilir; yalnız o sayfanın ilanları okunur.
+ * shortcut: kullanıcının seçtiği süzgeç profil kümesinin dışına taşıyorsa kayıtsız ilanlar puan sırasının sonuna (tarih sırasıyla) düşer ve rozetleri yalnız sayfadaki ilanlar kümesinde (BM25) canlı hesaplanır.
+ */
+export async function searchJobs(f: JobFilters, me: string, now = new Date(), scored = false): Promise<{ rows: JobRow[]; total: number; pages: number }> {
+  const t0 = Date.now();
+  const where = and(...jobConditions(f, now));
+  const [{ n: total }] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(job)
+    .leftJoin(vote, and(eq(vote.targetType, "job"), eq(vote.targetId, job.id), eq(vote.userId, me)))
+    .leftJoin(application, and(eq(application.jobId, job.id), eq(application.userId, me)))
+    .where(where);
+  const t1 = Date.now();
+  const byScore = scored && f.sort === "puan" && (f.tab === "yeni" || f.tab === "tumu");
+  const order = byScore ? [sql`coalesce(${userJobScore.score}, -1) desc`, ...jobOrder(f.tab)] : jobOrder(f.tab);
+  const raw = await db
+    .select({ job, myVote: vote.value, myApp: application.status, coVerified: company.verifiedAt, stored: userJobScore.result, hasStored: sql<boolean>`${userJobScore.jobId} is not null` })
     .from(job)
     .leftJoin(company, eq(company.id, job.companyId))
     .leftJoin(vote, and(eq(vote.targetType, "job"), eq(vote.targetId, job.id), eq(vote.userId, me)))
     .leftJoin(application, and(eq(application.jobId, job.id), eq(application.userId, me)))
+    .leftJoin(userJobScore, storedScoreJoin(me))
     .where(where)
-    .orderBy(...jobOrder(tab))
-    .limit(SCORE_CAP);
-}
-
-/** Firma sayfaları için: kullanıcının profil varsayılanlarıyla /ilanlar "Tümü" sekmesindeki aynı aday ilanlar ve ortak BM25 ile hesaplanan puanları. Profil yoksa boş. */
-export async function scoredCandidates(me: string, now = new Date()) {
-  const [sp, defaults] = await Promise.all([getScoreProfile(me), getProfileDefaults(me)]);
-  if (!sp) return null;
-  const f = parseJobParams({ sekme: "tumu" }, defaults);
-  const cand = await candidateRows(and(...jobConditions(f, now)), f.tab, me);
-  const rs = scoreJobs(sp, cand.map(toScoreJob));
-  return { sp, cand, rs };
-}
-
-export type JobRow = { job: typeof job.$inferSelect; myVote: string | null; myApp: string | null; score: Score | null; sources: number };
-
-export async function searchJobs(f: JobFilters, me: string, now = new Date()): Promise<{ rows: JobRow[]; total: number; pages: number }> {
-  const where = and(...jobConditions(f, now));
-  const base = () =>
-    db
-      .select({ n: sql<number>`count(*)::int` })
-      .from(job)
-      .leftJoin(vote, and(eq(vote.targetType, "job"), eq(vote.targetId, job.id), eq(vote.userId, me)))
-      .leftJoin(application, and(eq(application.jobId, job.id), eq(application.userId, me)))
-      .where(where);
-  const [{ n: total }, sp] = await Promise.all([base().then((r) => r[0]), getScoreProfile(me)]);
-  const byScore = !!sp && f.sort === "puan" && (f.tab === "yeni" || f.tab === "tumu");
-  const full = () =>
-    db
-      .select({ job, myVote: vote.value, myApp: application.status, coVerified: company.verifiedAt })
-      .from(job)
-      .leftJoin(company, eq(company.id, job.companyId))
-      .leftJoin(vote, and(eq(vote.targetType, "job"), eq(vote.targetId, job.id), eq(vote.userId, me)))
-      .leftJoin(application, and(eq(application.jobId, job.id), eq(application.userId, me)));
-  let raw;
-  let shown = total;
-  let scored: Map<string, Score | null> | null = null;
-  if (byScore && sp) {
-    // Aday ilanlar (en yeni SCORE_CAP): yalnız puan için gereken sütunlar, açıklama 4k'ya kısaltılmış; puanla, sırala, sayfayı kes.
-    const cand = await candidateRows(where, f.tab, me);
-    shown = cand.length;
-    const rs = scoreJobs(sp, cand.map(toScoreJob));
-    scored = new Map(cand.map((c, i) => [c.id, rs[i]]));
-    const ids = cand
-      .map((c, i) => ({ id: c.id, s: rs[i]?.score ?? -1 })) // elenen ilan (null) sona
-      .sort((a, b) => b.s - a.s) // kararlı sıralama: eşit puanda en yeni önce kalır
-      .slice((f.page - 1) * PAGE_SIZE, f.page * PAGE_SIZE)
-      .map((x) => x.id);
-    const got = ids.length ? await full().where(inArray(job.id, ids)) : [];
-    const at = new Map(got.map((r) => [r.job.id, r]));
-    raw = ids.map((id) => at.get(id)!).filter(Boolean);
-  } else {
-    raw = await full().where(where).orderBy(...jobOrder(f.tab)).limit(PAGE_SIZE).offset((f.page - 1) * PAGE_SIZE);
-  }
+    .orderBy(...order)
+    .limit(PAGE_SIZE)
+    .offset((f.page - 1) * PAGE_SIZE);
+  const t2 = Date.now();
   const counts = await clusterCounts(raw.map((r) => r.job.clusterId));
-  // shortcut: puan dışı sıralamada metin (BM25) normalleştirmesi yalnız sayfadaki ilanlar kümesine göre yapılır; rozet sıralamaya göre küçük farklar gösterebilir.
-  const pageScores = sp && !scored ? scoreJobs(sp, raw.map((r) => toScoreJob({ ...r.job, coVerified: r.coVerified }))) : null;
-  const rows = raw.map((r, i) => ({ job: r.job, myVote: r.myVote, myApp: r.myApp, score: sp ? (scored ? (scored.get(r.job.id) ?? null) : pageScores![i]) : null, sources: counts.get(r.job.clusterId ?? "") ?? 1 }));
-  return { rows, total, pages: Math.max(1, Math.ceil(shown / PAGE_SIZE)) };
+  // Kayıtsız ilanlar (varsa) yalnız sayfa kümesinde canlı puanlanır.
+  const missing = scored ? raw.filter((r) => !r.hasStored) : [];
+  let live = new Map<string, Score | null>();
+  if (missing.length) {
+    const sp = await getScoreProfile(me);
+    if (sp) {
+      const rs = scoreJobs(sp, missing.map((r) => toScoreJob({ ...r.job, coVerified: r.coVerified })));
+      live = new Map(missing.map((r, i) => [r.job.id, rs[i]]));
+    }
+  }
+  const rows = raw.map((r) => ({ job: r.job, myVote: r.myVote, myApp: r.myApp, score: scored ? (r.hasStored ? ((r.stored as Score | null) ?? null) : (live.get(r.job.id) ?? null)) : null, sources: counts.get(r.job.clusterId ?? "") ?? 1 }));
+  console.info(`[ilanlar] count ${t1 - t0} ms, page ${t2 - t1} ms, rest ${Date.now() - t2} ms (${rows.length}/${total}, puan ${byScore ? "kayıtlı" : "tarih"}, kayıtsız ${missing.length})`);
+  return { rows, total, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
 }
 
 export async function jobSources(): Promise<string[]> {

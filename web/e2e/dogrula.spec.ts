@@ -102,7 +102,7 @@ test("firma doğrulama + ortak oylar: doğru + yanlış = Tartışmalı; yalnız
   await uye.getByRole("button", { name: "Bilgiler yanlış" }).click(); // aynı düğme oyu geri alır
   await expect(uye.getByTestId("dogrulama-durum")).toHaveText("Doğrulandı");
 
-  await sql`update job set seniority = 'junior', fields = '{backend}'::text[] where id = ${jobOpen}`; // firmalar profil süzgecini (junior + backend) uygular
+  await sql`update job set seniority = 'junior', fields = '{backend}'::text[], last_seen_at = now() where id = ${jobOpen}`; // firmalar profil süzgecini (junior + backend) uygular
   await admin.goto("/firmalar");
   await settled(admin);
   const card = admin.getByTestId("company-card").filter({ hasText: "Acme" });

@@ -142,3 +142,36 @@ test("firma araması: ad, ülke/şehir, ilan sayısı ve hedef sekmesi", async (
   await expect(page.getByTestId("company-card")).toHaveCount(8);
   await expect(page.getByTestId("company-card").filter({ hasText: "Boş Havuz" })).toContainText("0 açık ilan");
 });
+
+test("liste sayfa başına 20 ilan gösterir; ikinci sayfa kalanı getirir ve puana göre sıralıdır", async ({ page }) => {
+  await sql`insert into job (id, source, external_id, url, title, company_id, company_name, seniority, fields, description, first_seen_at, last_seen_at)
+    select 'many-' || g, 'kariyer', 'many-' || g, 'https://ilan.example/m', 'Backend Developer ' || g, 'c-acme', 'Acme Yazılım', 'junior', '{backend}', 'Requirements: Python, SQL', now() - g * interval '1 minute', now()
+    from generate_series(1, 25) g`;
+  await as(page, ADMIN.email, ADMIN.password);
+  await page.goto("/ilanlar?sekme=tumu");
+  await expect(cards(page)).toHaveCount(20);
+  await expect(page.getByRole("link", { name: "Sonraki" })).toBeVisible();
+  const first = await titles(page);
+  await page.getByRole("link", { name: "Sonraki" }).click();
+  await page.waitForURL(/sayfa=2/);
+  await settled(page);
+  const n2 = await cards(page).count();
+  expect(n2).toBeGreaterThan(0);
+  expect(n2).toBeLessThanOrEqual(20);
+  const second = await titles(page);
+  expect(second.some((t) => first.includes(t))).toBe(false);
+});
+
+test("firma listesi sayfa başına 20 firma gösterir ve ikinci sayfaya geçer", async ({ page }) => {
+  await sql`insert into company (id, name, normalized_name, source) select 'mc-' || g, 'Çok Firma ' || g, 'cok-firma-' || g, 'seed' from generate_series(1, 25) g`;
+  await sql`insert into job (id, source, external_id, url, title, company_id, company_name, seniority, fields, description, first_seen_at, last_seen_at)
+    select 'mj-' || g, 'kariyer', 'mj-' || g, 'https://ilan.example/m', 'Backend Developer', 'mc-' || g, 'Çok Firma ' || g, 'junior', '{backend}', 'Requirements: Python', now(), now() from generate_series(1, 25) g`;
+  await as(page, ADMIN.email, ADMIN.password);
+  await page.goto("/firmalar");
+  await expect(page.getByTestId("company-card")).toHaveCount(20);
+  await page.getByRole("link", { name: "Sonraki" }).click();
+  await page.waitForURL(/sayfa=2/);
+  await settled(page);
+  expect(await page.getByTestId("company-card").count()).toBeGreaterThan(0);
+  expect(await page.getByTestId("company-card").count()).toBeLessThanOrEqual(20);
+});
