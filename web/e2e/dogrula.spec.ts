@@ -1,4 +1,4 @@
-import { expect, settled, test } from "./fixtures";
+import { expect, settled, settleGoto, test } from "./fixtures";
 import type { Browser, Page } from "@playwright/test";
 import { ADMIN, PASSWORD, insertUser, login, resetDb, sql } from "./helpers";
 
@@ -20,7 +20,7 @@ test.beforeEach(async () => {
 
 async function as(browser: Browser, email: string, password = PASSWORD): Promise<Page> {
   const ctx = await browser.newContext({ baseURL: `http://localhost:${process.env.E2E_PORT ?? 3100}`, locale: "tr-TR", timezoneId: "Europe/Istanbul", viewport: { width: 1280, height: 800 } });
-  const page = await ctx.newPage();
+  const page = settleGoto(await ctx.newPage());
   await login(page, email, password);
   await page.waitForURL("**/ilanlar");
   return page;
