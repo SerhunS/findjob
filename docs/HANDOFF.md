@@ -49,7 +49,7 @@ Next.js 16 App Router, TypeScript strict, Tailwind 4 (tasarım token'ları `web/
 | `web/scripts/` | CLI'lar (collect, backfill'ler, seniority-ai, reset-link, screens) |
 | `web/e2e/` | Playwright testleri |
 | `web/assets/cv-template/`, `web/assets/fonts/` | CV şablonu (kişisel veriden arındırılmış) ve fontlar |
-| `.github/workflows/` | `collect.yml` (gece toplama, 00:00 UTC + elle), `seviye-detay.yml` (kariyer.net ayrıntı tamamlama + AI seviye, elle) |
+| `.github/workflows/` | `collect.yml` (gece toplama + ardından ilan analizi `analysis:backfill --ai`, 00:00 UTC + elle), `ilan-analizi.yml` (ilan analizi, elle), `seviye-detay.yml` (kariyer.net ayrıntı tamamlama + AI seviye, elle) |
 | `docs/` | `PLAN.md`, `LOG.md`, `SORUNLAR.md`, `g1-eslesme-degerlendirme.md`, `screens/` |
 
 ## 4. Yerelde çalıştırma ve test

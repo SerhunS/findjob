@@ -6,7 +6,7 @@ on:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: web
@@ -26,3 +26,13 @@ jobs:
           AI_BASE_URL: ${{ secrets.AI_BASE_URL }}
           AI_API_KEY: ${{ secrets.AI_API_KEY }}
           AI_MODEL: ${{ secrets.AI_MODEL }}
+      # Toplamadan sonra ilan analizi: yeni/bayat ilanlara kural analizi (hepsi) + günlük sınır içinde yapay zekâ.
+      # Toplama hata verse de çalışır; elle tam doldurma için ilan-analizi.yml.
+      - run: npm run analysis:backfill -- --ai --minutes=25
+        if: ${{ !cancelled() }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          AI_BASE_URL: ${{ secrets.AI_BASE_URL }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_MODEL: ${{ secrets.AI_MODEL }}
+          AI_ANALYSIS_DAILY: "300"
