@@ -119,6 +119,7 @@ export function CvImport({ aiAvailable, defaultOpen }: { aiAvailable: boolean; d
               {res.source === "ai" ? "Yapay zekâ ile ayıklandı." : res.aiLimited ? "Bugünkü yapay zekâ hakkın doldu, kurallarla ayıklandı." : res.aiFailed ? "Yapay zekâ yanıt vermedi; kurallarla ayıklandı." : "Kurallarla ayıklandı."} Hata olabilir: işaretle, düzenle, sonra ekle.
               {res.skipped > 0 && ` ${res.skipped} öğe zaten gerçeklerinde olduğu için gösterilmedi.`}
             </p>
+            {res.poorPdf && <p role="status" className="text-sm text-warn">Bu PDF tam düzgün okunamadı; sonuçları kontrol et ya da Word (.docx) dosyası yükle.</p>}
             {FACT_KIND_LIST.map((k) => {
               const rows = items.filter((i) => i.kind === k.kind);
               return rows.length ? (

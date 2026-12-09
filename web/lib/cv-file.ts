@@ -1,5 +1,6 @@
 // Yüklenen dosyadan düz metin: yalnızca bellekte, hiçbir yere yazılmaz. Tür, uzantıya değil ilk baytlara bakılarak belirlenir.
-import { MAX_TEXT } from "./cv-extract";
+import { countSections, MAX_TEXT } from "./cv-extract";
+import { looksBroken, pagesToText, type PdfItem } from "./pdf-layout";
 
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
@@ -14,8 +15,21 @@ export function sniff(buf: Uint8Array): "pdf" | "docx" | null {
 export async function fileToText(buf: Uint8Array, type: "pdf" | "docx"): Promise<string> {
   let text: string;
   if (type === "pdf") {
-    const { extractText } = await import("unpdf");
-    text = (await extractText(new Uint8Array(buf), { mergePages: true })).text;
+    // Konuma göre okuma sırası (içerik akışı sırası Canva gibi araçlarda bölümleri karıştırır); bkz. lib/pdf-layout.ts.
+    const { getDocumentProxy } = await import("unpdf");
+    const pdf = await getDocumentProxy(new Uint8Array(buf));
+    const pages: PdfItem[][] = [];
+    for (let n = 1; n <= pdf.numPages; n++) {
+      const tc = await (await pdf.getPage(n)).getTextContent();
+      pages.push(
+        tc.items.flatMap((it) => {
+          if (!("str" in it) || !it.str.trim()) return [];
+          const h = Math.abs(it.transform[3]) || it.height || 10;
+          return [{ str: it.str, x: it.transform[4], y: it.transform[5], w: it.width || it.str.length * h * 0.5, h }];
+        }),
+      );
+    }
+    text = pagesToText(pages);
   } else {
     const mammoth = await import("mammoth");
     // mammoth her paragrafı boş satırla ayırır; PDF gibi tek satır aralığına indir.
@@ -23,3 +37,6 @@ export async function fileToText(buf: Uint8Array, type: "pdf" | "docx"): Promise
   }
   return text.slice(0, MAX_TEXT + 1);
 }
+
+/** PDF'den okunan metin bozuk görünüyor mu (tek sözcüklü satırlar, hiç başlık yok)? Önizlemede uyarı için. */
+export const pdfReadPoorly = (text: string) => looksBroken(text, countSections(text));
