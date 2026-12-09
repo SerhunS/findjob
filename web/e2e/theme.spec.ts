@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { PASSWORD, insertUser, login, resetDb, sql } from "./helpers";
 
 const base = () => `http://localhost:${process.env.E2E_PORT ?? 3100}`;
@@ -69,11 +69,11 @@ test("birincil düğme yeşil token (#1DB954) iki temada", async ({ page }) => {
   expect(await btn.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(29, 185, 84)");
 });
 
-test("metin bağlantısı yeşil (koyuda #3DD68C, açıkta #15803D)", async ({ page }) => {
+test("metin bağlantısı yeşil (koyuda #3DD68C, açıkta #126B33)", async ({ page }) => {
   await page.goto("/giris");
   const link = page.getByRole("link", { name: "KVKK aydınlatma metni" });
   expect(await link.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(61, 214, 140)");
   await page.getByRole("button", { name: "Açık temaya geç" }).click();
   await page.waitForTimeout(400);
-  expect(await link.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(21, 128, 61)");
+  expect(await link.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(18, 107, 51)");
 });

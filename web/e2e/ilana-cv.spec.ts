@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import mammoth from "mammoth";
 import { extractText } from "unpdf";
@@ -28,7 +29,7 @@ test.beforeEach(async ({ page }) => {
     ["summary", { text: SUMMARY }],
     ["experience", { company: "Örnek Yazılım", title: "Junior Backend Developer", start: "2025-01", end: "", bullets: ["Python ile API yazdım"], tech: [] }],
     ["project", { name: "Blog", tech: ["HTML"], description: "Kişisel site", bullets: [] }],
-    ["project", { name: "Queue", tech: ["Python"], description: "Kuyruk servisi", bullets: [] }],
+    ["project", { name: "Queue", tech: ["Python"], description: "Kuyruk servisi", bullets: ["Mesajları işledim"] }],
     ["skill", { category: "Araçlar", items: ["Docker", "Python"] }],
     ["education", { school: "MCBU", degree: "Bilgisayar Mühendisliği" }],
   ] as const;
@@ -65,22 +66,30 @@ test("ilana uygun CV: sorular -> Var (kanıtlı), Var (kanıtsız), Yok -> vurgu
 
   const q = (n: string) => page.getByTestId("cv-soru").filter({ hasText: n });
   await expect(page.getByTestId("cv-soru")).toHaveCount(3); // Kafka, Kubernetes, Redis
-  // Kafka: Var + kanıt (Proje: Queue). Açıklayıcı küçük pencere görünür.
+  // Henüz cevaplanmadıysa "Nerede kullandın?" yok. Kafka: Var -> aynı kartta seçim açılır (açılır pencere yok), kanıt: Proje: Queue.
+  await expect(page.getByTestId("cv-kanit")).toHaveCount(0);
   await q("Kafka").getByRole("button", { name: "Var" }).click();
-  await expect(page.getByTestId("cv-kanit")).toContainText("İstersen bu beceriyi nerede kullandığını seç (proje ya da iş). Seçersen CV'de o maddenin altında görünür; seçmezsen yalnızca Beceriler bölümüne eklenir.");
-  await page.getByTestId("cv-kanit").getByRole("combobox").selectOption({ label: "Proje: Queue" });
-  await page.getByTestId("cv-kanit").getByRole("button", { name: "Tamam" }).click();
+  await expect(q("Kafka").getByTestId("cv-kanit")).toContainText("Nerede kullandın? (isteğe bağlı)");
+  await expect(page.locator("[data-radix-popper-content-wrapper]")).toHaveCount(0);
+  await q("Kafka").getByRole("combobox", { name: "Nerede kullandın? (isteğe bağlı)" }).selectOption({ label: "Proje: Queue" });
   await expect(q("Kafka")).toContainText("“Proje: Queue” altında görünecek");
-  // Kubernetes: Yok. Redis: Var, kanıtsız.
+  // Kubernetes: Yok (seçim açılmaz). Redis: klavyeyle Var -> Tab Tab ile seçime ulaşılır; kanıtsız.
   await q("Kubernetes").getByRole("button", { name: "Yok" }).click();
-  await q("Redis").getByRole("button", { name: "Var" }).click();
-  await page.getByTestId("cv-kanit").getByRole("button", { name: "Tamam" }).click();
+  await expect(q("Kubernetes").getByTestId("cv-kanit")).toHaveCount(0);
+  await q("Redis").getByRole("button", { name: "Var" }).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(q("Redis").getByRole("combobox")).toBeFocused();
   await expect(q("Redis")).toContainText("Yalnızca Beceriler bölümüne eklenecek");
-  await page.getByLabel(/Özetimi ilana göre yapay zekâ ile yeniden yaz/).check(); // varsayılan kapalı: onay yok
+  await page.getByLabel(/ilana göre yapay zekâ ile uyarla/).check(); // varsayılan kapalı: onay yok
   await page.getByRole("button", { name: UI.go }).click();
 
   // Puan satırı ve döküm: pozitif fark; satır puanlarının toplamı farka eşit.
   const skor = page.getByTestId("cv-skor");
+  await expect(page.getByText("Neler değişti")).toHaveCount(0); // metin listesi yok; değişiklikler önizlemede
+  await expect(page.getByTestId("cv-dokum")).toBeHidden(); // döküm kapalı <details> içinde
+  await page.getByTestId("cv-detay").getByText("Puan nereden geldi?").click();
   await expect(skor).toContainText("Genel CV: %");
   const m = /Genel CV: %(\d+) → Bu ilana özel CV: %(\d+) \(\+(\d+)\)/.exec(await skor.innerText());
   expect(m, "skor satırı").not.toBeNull();
@@ -90,6 +99,7 @@ test("ilana uygun CV: sorular -> Var (kanıtlı), Var (kanıtsız), Yok -> vurgu
   const lines = await page.getByTestId("cv-dokum").locator("li").allInnerTexts();
   expect(lines.some((l) => /2 beceri eklendi/.test(l))).toBe(true);
   expect(lines.some((l) => /özet ilandaki anahtar kelimeleri içeriyor/.test(l))).toBe(true);
+  expect(lines.some((l) => /maddeler ilana göre uyarlandı/.test(l))).toBe(true);
   expect(lines.reduce((s, l) => s + Number(/^([+−]\d+)/.exec(l)![1].replace("−", "-")), 0)).toBe(d);
 
   // Vurgular: eklenen beceriler yeşil, öne alınan proje ↑, yeniden yazılan özet vurgulu.
@@ -100,20 +110,38 @@ test("ilana uygun CV: sorular -> Var (kanıtlı), Var (kanıtsız), Yok -> vurgu
   await expect(prev.locator('[data-t="project"]').first()).toContainText("Queue"); // Queue, Blog'un önüne geçti
   await expect(prev.locator('[data-t="project"]').first().getByTestId("cv-yukari")).toBeVisible();
   await expect(prev.getByTestId("cv-ozet")).toContainText("Hands-on experience with");
-  await expect(page.getByTestId("cv-degisiklik")).toContainText("Kafka: “Queue” altına eklendi");
-  await expect(page.getByTestId("cv-degisiklik")).toContainText("Redis: Beceriler bölümüne eklendi");
-  // Bölüm sırası kullanıcının sırası (özet, deneyim, beceri, proje, eğitim); eski özeti göster.
+  // Yeniden yazılan madde (kayıttaki Python madde sonuna eklendi) yeşil; metinde uydurma beceri yok.
+  const yazilan = prev.getByTestId("cv-degisen");
+  await expect(yazilan).toHaveCount(1);
+  await expect(yazilan).toHaveText("Kuyruk servisi, using Python");
+  await expect(yazilan).toHaveCSS("background-color", "rgb(189, 240, 209)");
+  await expect(prev).not.toContainText("Kubernetes");
+  // Bölüm sırası kullanıcının sırası (özet, deneyim, beceri, proje, eğitim).
   expect(await prev.locator('[data-t="heading"]').allTextContents()).toEqual(["PROFESSIONAL SUMMARY", "PROFESSIONAL EXPERIENCE", "CORE SKILLS", "PROJECTS", "EDUCATION"]);
-  await page.getByLabel("Eski özeti göster").check();
-  await expect(prev.getByTestId("cv-ozet")).toHaveCount(0);
+  // Köşedeki düğme: eski (genel) CV <-> yeni CV.
+  const toggle = page.getByTestId("cv-eski-yeni");
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(toggle).toHaveText("Eski CV’yi göster");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(toggle).toHaveText("Yeni CV’yi göster");
   await expect(prev).toContainText(SUMMARY);
   await expect(prev).not.toContainText("Hands-on");
-  await page.getByLabel("Eski özeti göster").uncheck();
+  await expect(prev).not.toContainText("using Python");
+  await expect(prev.getByTestId("cv-ozet")).toHaveCount(0);
+  await expect(prev.getByTestId("cv-degisen")).toHaveCount(0);
+  await expect(prev.getByTestId("cv-ekle")).toHaveCount(0);
+  await expect(prev.getByTestId("cv-yukari")).toHaveCount(0);
+  expect(await prev.locator('[data-t="project"]').allTextContents()).toEqual(["BlogHTML", "QueuePython"]); // genel CV: uyarlanmamış, Kafka henüz yok (Var cevabından önceki hâl)
+  await toggle.click();
+  await expect(prev.getByTestId("cv-degisen")).toHaveCount(1);
+  await expect(prev.getByTestId("cv-ozet")).toBeVisible();
 
   // İndirme: PDF ve Word ilana özel içerikle.
   const pdf = await text(page, "PDF indir", "pdf");
   expect(pdf).toContain("Hands-on experience with");
   expect(pdf).toContain("Kafka");
+  expect(pdf).toContain("Kuyruk servisi, using Python");
   expect(pdf.indexOf("Queue")).toBeLessThan(pdf.indexOf("Blog"));
   const docx = await text(page, "Word indir", "docx");
   expect(docx).toContain("Kafka");
@@ -161,13 +189,27 @@ test("yapay zekâ hakkı biten kullanıcı: özet yeniden yazılmaz, sebebi söy
   await sql`update profile set ai_day = ${day}::date, ai_count = 5 where user_id = ${uid}`;
   await openDialog(page);
   await page.getByTestId("cv-soru").filter({ hasText: "Kafka" }).getByRole("button", { name: "Var" }).click();
-  await page.getByTestId("cv-kanit").getByRole("button", { name: "Tamam" }).click();
-  await page.getByLabel(/Özetimi ilana göre yapay zekâ ile yeniden yaz/).check();
+  await page.getByLabel(/ilana göre yapay zekâ ile uyarla/).check();
   await page.getByRole("button", { name: UI.go }).click();
   await expect(page.getByTestId("cv-not")).toContainText("hakkın doldu");
   await expect(page.getByTestId("cv-ozet")).toHaveCount(0);
-  await expect(page.getByLabel("Eski özeti göster")).toHaveCount(0);
+  await expect(page.getByTestId("cv-degisen")).toHaveCount(0); // metinler yeniden yazılmadı
+  await expect(page.getByTestId("cv-eski-yeni")).toBeVisible();
   await expect(page.getByTestId("cv-skor")).toContainText(/\(\+\d+\)/);
+});
+
+test("dar ekran: 'Nerede kullandın?' seçimi kartın içinde kalır, pencere taşmaz", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await openDialog(page);
+  const card = page.getByTestId("cv-soru").filter({ hasText: "Kafka" });
+  await card.getByRole("button", { name: "Var" }).click();
+  const sel = card.getByRole("combobox");
+  await expect(sel).toBeVisible();
+  const [c, s, w] = await Promise.all([card.boundingBox(), sel.boundingBox(), page.getByTestId("cv-pencere").boundingBox()]);
+  expect(s!.x).toBeGreaterThanOrEqual(c!.x);
+  expect(s!.x + s!.width).toBeLessThanOrEqual(c!.x + c!.width + 1);
+  expect(w!.x + w!.width).toBeLessThanOrEqual(375);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 test("pencere: Esc ve arka plana tıklama kapatır; odak pencere içinde kalır; kapatma düğmesi", async ({ page }) => {
@@ -199,4 +241,65 @@ test("Profil > Genel CV: her üyede gerçeklerden önizleme ve PDF/Word indirme;
   await expect(page.getByText("Genel CV'n henüz boş.")).toBeVisible();
   expect((await page.request.get("/api/cv?f=pdf")).status()).toBe(404);
   expect((await page.request.get("/api/cv?f=zip")).status()).toBe(400);
+});
+
+test("CV önizlemesinde bölüm seç + taşı: düğme, Alt+ok, sürükle; sıra bu ilana kaydolur, yeniden uyarlamada korunur, sıfırlanır; genel CV ve gerçekler değişmez", async ({ page }) => {
+  const before = await snapshot();
+  await openDialog(page);
+  await page.getByRole("button", { name: UI.go }).click();
+  const prev = page.getByTestId("cv-onizleme");
+  const heads = () => prev.locator('[data-t="heading"]').allTextContents();
+  const sec = (k: string) => prev.locator(`[data-testid="cv-bolum"][data-section="${k}"]`);
+  await expect(prev.getByTestId("cv-bolum")).toHaveCount(5);
+  await expect(prev.getByTestId("cv-bolum-yukari")).toHaveCount(0); // seçilmeden düğme yok
+
+  // Seç + düğmeyle taşı: Projeler Deneyim'in üstüne.
+  await sec("project").click();
+  await expect(sec("project")).toHaveAttribute("data-selected", "true");
+  await expect(sec("project")).toHaveCSS("outline-style", "solid");
+  await prev.getByRole("button", { name: "Yukarı taşı" }).click();
+  await prev.getByRole("button", { name: "Yukarı taşı" }).click();
+  expect(await heads()).toEqual(["PROFESSIONAL SUMMARY", "PROJECTS", "PROFESSIONAL EXPERIENCE", "CORE SKILLS", "EDUCATION"]);
+  await expect(prev.getByRole("button", { name: "Yukarı taşı" })).toBeEnabled();
+  // Klavye: seçili bölümde Alt+↓ (odak taşınan bölümde kalır).
+  await sec("project").focus();
+  await page.keyboard.press("Alt+ArrowDown");
+  expect(await heads()).toEqual(["PROFESSIONAL SUMMARY", "PROFESSIONAL EXPERIENCE", "PROJECTS", "CORE SKILLS", "EDUCATION"]);
+  await expect(sec("project")).toBeFocused();
+  await page.keyboard.press("Alt+ArrowUp");
+  expect(await heads()).toEqual(["PROFESSIONAL SUMMARY", "PROJECTS", "PROFESSIONAL EXPERIENCE", "CORE SKILLS", "EDUCATION"]);
+  // Sürükle-bırak: Eğitim'i Özet'in üstüne.
+  await sec("education").dragTo(sec("summary"));
+  expect((await heads())[0]).toBe("EDUCATION");
+  await expect(sec("education")).toHaveAttribute("data-selected", "true"); // sürüklenen bölüm seçili kalır
+  await prev.getByRole("button", { name: "Aşağı taşı" }).click();
+  expect(await heads()).toEqual(["PROFESSIONAL SUMMARY", "EDUCATION", "PROJECTS", "PROFESSIONAL EXPERIENCE", "CORE SKILLS"]);
+
+  // Eski CV salt okunur ve genel sırada.
+  await page.getByTestId("cv-eski-yeni").click();
+  await expect(prev.getByTestId("cv-bolum")).toHaveCount(0);
+  await expect(prev.getByRole("button", { name: "Yukarı taşı" })).toHaveCount(0);
+  expect(await heads()).toEqual(["PROFESSIONAL SUMMARY", "PROFESSIONAL EXPERIENCE", "CORE SKILLS", "PROJECTS", "EDUCATION"]);
+  await page.getByTestId("cv-eski-yeni").click();
+  await expect(page.getByTestId("cv-skor")).toContainText("Genel CV: %"); // puan satırı yerinde, sıralama onu değiştirmez
+
+  // Yeniden aç + yeniden hazırla: sıra korunur; indirilen PDF/Word aynı sırada.
+  await page.reload();
+  await openDialog(page);
+  await page.getByRole("button", { name: UI.go }).click();
+  await expect(prev.getByTestId("cv-bolum")).toHaveCount(5);
+  expect(await heads()).toEqual(["PROFESSIONAL SUMMARY", "EDUCATION", "PROJECTS", "PROFESSIONAL EXPERIENCE", "CORE SKILLS"]);
+  for (const [name, kind] of [["PDF indir", "pdf"], ["Word indir", "docx"]] as const) {
+    const t = await text(page, name, kind);
+    expect(t.indexOf("EDUCATION")).toBeLessThan(t.indexOf("PROJECTS"));
+    expect(t.indexOf("PROJECTS")).toBeLessThan(t.indexOf("PROFESSIONAL EXPERIENCE"));
+  }
+  // Genel CV sırası ve gerçekler değişmedi.
+  expect(await snapshot()).toEqual(before);
+
+  // Varsayılan sıraya dön.
+  await page.getByTestId("cv-bolum-sifirla").click();
+  await expect(page.getByTestId("cv-bolum-sifirla")).toHaveCount(0);
+  expect(await heads()).toEqual(["PROFESSIONAL SUMMARY", "PROFESSIONAL EXPERIENCE", "CORE SKILLS", "PROJECTS", "EDUCATION"]);
+  expect(await snapshot()).toEqual(before);
 });

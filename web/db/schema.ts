@@ -134,6 +134,8 @@ export const profile = pgTable(
       .primaryKey()
       .references(() => user.id, { onDelete: "cascade" }),
     seniority: text("seniority").array().notNull(),
+    // Meslek (lib/taxonomy PROFESSIONS); "all_engineering" alanı bu mesleğin tüm alanlarına açılır.
+    profession: text("profession").notNull().default("computer_software"),
     fields: text("fields").array().notNull(),
     locations: text("locations").array().notNull().default(sql`'{}'`),
     remoteOk: boolean("remote_ok").notNull().default(true),
@@ -411,6 +413,24 @@ export const jobCv = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.jobId] })],
 );
 
+// İlan analizi (lib/job-analysis, lib/ai/skills/job-analysis): ilan başına tek satır, önbellek de budur.
+// content_hash = md5(başlık + açıklamanın ilk 8000 karakteri): değişirse yeniden analiz. created_at = son yazılma (yeniden analizde yenilenir); ai_at = yapay zekâya son sorulma (günlük sınır sayacı).
+export const jobAnalysis = pgTable(
+  "job_analysis",
+  {
+    jobId: text("job_id")
+      .primaryKey()
+      .references(() => job.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    source: text("source").notNull(), // 'ai' | 'rules'
+    contentHash: text("content_hash").notNull(),
+    data: jsonb("data").notNull(), // StoredAnalysis: gereksinimler, sorumluluklar, meslek... + rules (puanlama girdileri)
+    aiAt: tz("ai_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [check("job_analysis_source_check", sql`${t.source} in ('ai', 'rules')`), index("job_analysis_source_idx").on(t.source)],
+);
+
 // "İlgileniyorum": kullanıcıya özel yıldız. Oylardan ayrı: oylar ortak havuz anlamı taşır.
 export const interest = pgTable(
   "interest",
@@ -422,6 +442,32 @@ export const interest = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.targetType, t.targetId] }), check("interest_target_type_check", inList(t.targetType, ["job", "company"]))],
 );
+
+// Önceden hesaplanmış uygunluk puanı (kullanıcı × ilan), lib/score-store. result = MatchResult; kesin elenen ilanda null (puan de null).
+export const userJobScore = pgTable(
+  "user_job_score",
+  {
+    userId: userFk(),
+    jobId: text("job_id")
+      .notNull()
+      .references(() => job.id, { onDelete: "cascade" }),
+    score: real("score"),
+    result: jsonb("result"),
+    computedAt: tz("computed_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.jobId] }), index("user_job_score_user_score_idx").on(t.userId, t.score.desc().nullsLast())],
+);
+
+// Kullanıcı başına puan durumu: girdi özeti (profil + gerçekler + ağırlıklar + puan sürümü) ve ilan kümesi damgası değişince satırlar eskir.
+export const userScoreState = pgTable("user_score_state", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  inputHash: text("input_hash").notNull(),
+  jobStamp: text("job_stamp").notNull(),
+  computedAt: tz("computed_at").notNull().defaultNow(),
+  jobCount: integer("job_count").notNull().default(0),
+});
 
 export type User = typeof user.$inferSelect;
 export type Invite = typeof invites.$inferSelect;

@@ -134,6 +134,27 @@
       "when": 1796536442930,
       "tag": "0018_g3_ilan_cv",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796825111792,
+      "tag": "0019_job_analysis",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796825913909,
+      "tag": "0020_user_job_score",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796826405968,
+      "tag": "0021_meslek",
+      "breakpoints": true
     }
   ]
 }

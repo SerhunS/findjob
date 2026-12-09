@@ -68,9 +68,9 @@ export const EDU_LEVELS = ["Lise", "Ön lisans", "Lisans", "Yüksek lisans", "Do
 const EDU: [number, RegExp][] = [
   [4, /\b(phd|ph\.?d|doktora|doctorate|doctoral)\b/],
   [3, /\b(yuksek lisans|master'?s?|masters degree|msc|m\.sc|mba)\b/],
-  [1, /\b(on ?lisans\w*|associate'?s? degree|associate degree|myo|meslek yuksekokul\w*)\b/],
+  [1, /\b(on ?lisans\w*|associate'?s? degree|associate degree|myo|meslek yuksek ?okul\w*|meslek yuksekokul\w*|yuksekokul\w*)\b/],
   [2, /\b(lisans\w*|bachelor'?s?|bsc|b\.sc|undergraduate|university degree|universite mezun\w*|4 yillik|dort yillik|bolumlerinden mezun\w*|lisans mezun\w*)\b/],
-  [0, /\b(lise mezun\w*|high school|lise)\b/],
+  [0, /\b(lise mezun\w*|high school|lise\w*|meslek lise\w*)\b/],
 ];
 
 /** Metindeki en yüksek eğitim düzeyi (0 lise .. 4 doktora); yoksa null. "yüksek lisans" içindeki "lisans" ayrıca sayılmaz. */
@@ -93,7 +93,7 @@ export function requiredEducation(segments: Segment[]): number | null {
   for (const seg of segments) {
     if (seg.kind === "preferred") continue;
     const n = norm(seg.text);
-    if (!/(mezun|degree|diploma|bolum|lisans|graduate|education|egitim|phd|doktora|master)/.test(n)) continue;
+    if (!/(mezun|degree|diploma|bolum|lisans|graduate|education|egitim|phd|doktora|master|myo|yuksekokul|yuksek okul|lise)/.test(n)) continue;
     const lv = eduLevels(seg.text);
     if (!lv.length || /\b(ogrenci\w*|student\w*|currently|devam eden)\b/.test(n)) continue;
     best = Math.max(best ?? 0, Math.min(...lv));

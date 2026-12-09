@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import type { Page } from "@playwright/test";
 import { buildPdf, CV_LINES } from "./cv-fixtures";
 import { PASSWORD, insertUser, login, resetDb, sql } from "./helpers";
 import { seedDemo } from "./seed";

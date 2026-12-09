@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import type { Page } from "@playwright/test";
 import { ADMIN, adminId, login, resetDb, sql } from "./helpers";
 import { seedDemo } from "./seed";
 
@@ -11,30 +12,33 @@ test.beforeEach(async () => {
 });
 
 const cards = (p: Page) => p.getByTestId("job-card");
-const scoreNum = (t: string) => Number(t.replace(",", ".").split("/")[0]);
+const scoreNum = (t: string) => Number(t.replace(/\D/g, "")); // "%87" -> 87
 
 async function jobScores(page: Page) {
   return (await cards(page).getByTestId("job-score").allInnerTexts()).map(scoreNum);
 }
 
 test("ilanlar varsayılan olarak puana göre, 'En yeni' seçilince tarihe göre sıralanır; puan ve nedenler görünür", async ({ page }) => {
+  // Kayıtlı puan kümesi = profil varsayılanları: tüm seviyeler ve yazılım alanları (seviyesi belirsiz ve alanı boş ilanlar kümede değildir).
+  await sql`update profile set seniority = '{intern,new_grad,junior,mid,senior}'::text[], fields = '{all_engineering}'::text[]`;
   await login(page, ADMIN.email, ADMIN.password);
   await page.waitForURL("**/ilanlar");
-  await page.goto("/ilanlar?sekme=tumu&f=1&belirsiz=1");
-  await expect(cards(page)).toHaveCount(19);
+  await page.goto("/ilanlar?sekme=tumu");
   const byScore = await jobScores(page);
-  expect(byScore).toHaveLength(19);
+  expect(byScore.length).toBeGreaterThan(10);
+  await expect(cards(page)).toHaveCount(byScore.length);
   expect(byScore).toEqual([...byScore].sort((a, b) => b - a));
 
   const first = cards(page).first();
   await expect(first).toContainText("Backend Developer");
-  // v2: 100 üzerinden puan /10 gösterilir (beceri, rol, deneyim, metin, koşullar, tazelik); kesin değer BM25 kümesine göre oynar.
-  expect(scoreNum(await first.getByTestId("job-score").innerText())).toBeGreaterThanOrEqual(8.5);
+  // v3: 100 üzerinden puan yüzde (%NN) gösterilir (beceri ve istekler, rol, deneyim, metin, koşullar, tazelik); kesin değer BM25 kümesine göre oynar.
+  await expect(first.getByTestId("job-score")).toHaveText(/^%\d{1,3}$/);
+  expect(scoreNum(await first.getByTestId("job-score").innerText())).toBeGreaterThanOrEqual(85);
   await expect(first.getByTestId("job-reasons")).toHaveText("Backend ✓ · Junior ✓ · 2 beceri eşleşti: Docker, Python · Dil ✓");
   // Eski ama uygun ilan (job-17) puan sıralamasında yeni ama zayıf ilanların önünde.
   const titles = await cards(page).locator("h3").allInnerTexts();
-  expect(titles.indexOf("Backend Developer (eski ilan)")).toBeLessThan(titles.indexOf("Elektrik-Elektronik Mühendisliği Stajyeri"));
-  expect(await page.getByTestId("job-score").first().evaluate((e) => e.className)).toContain("border-ok"); // >= 8 yeşil
+  expect(titles.indexOf("Backend Developer (eski ilan)")).toBeLessThan(titles.length - 3); // en zayıf ilanların önünde
+  expect(await page.getByTestId("job-score").first().evaluate((e) => e.className)).toContain("border-ok"); // >= %80 yeşil
   await page.screenshot({ path: "../docs/screens/g8/ilanlar.png", fullPage: true });
 
   await page.getByTestId("siralama").getByRole("link", { name: "En yeni" }).click();
@@ -59,6 +63,8 @@ test("sıralama denetimi yalnız Yeni/Tümü sekmelerinde görünür", async ({ 
 });
 
 test("firmalar puana göre sıralanır, puan ve en uygun ilan görünür; ilansız firmada puan yok", async ({ page }) => {
+  // Firmalar profil süzgecini uygular (junior + backend olan yönetici yalnız Acme'yi görürdü); burada tüm seviye ve yazılım alanları.
+  await sql`update profile set seniority = '{intern,new_grad,junior,mid,senior}'::text[], fields = '{all_engineering}'::text[]`;
   await login(page, ADMIN.email, ADMIN.password);
   await page.waitForURL("**/ilanlar");
   await page.goto("/firmalar");
@@ -67,9 +73,16 @@ test("firmalar puana göre sıralanır, puan ve en uygun ilan görünür; ilans�
   expect(scores.length).toBeGreaterThan(3);
   expect(scores).toEqual([...scores].sort((a, b) => b - a));
   await expect(cos.first()).toContainText("Acme Yazılım");
-  expect(scoreNum(await cos.first().getByTestId("firma-puan").innerText())).toBeGreaterThanOrEqual(8.5);
+  expect(scoreNum(await cos.first().getByTestId("firma-puan").innerText())).toBeGreaterThanOrEqual(85);
+  await expect(cos.first().getByTestId("firma-puan")).toHaveText(/^%\d{2,3}$/);
+  // Puan dökümü: en uygun ilanın istek satırları (✓/✗/?) ve sektör (analiz varsa).
+  const dokum = cos.first().getByTestId("firma-dokum");
+  await dokum.getByText("Puan dökümü").click();
+  await expect(dokum.getByTestId("req-line").first()).toBeVisible();
+  expect(await dokum.getByTestId("req-line").count()).toBeLessThanOrEqual(5);
+  await expect(dokum).toContainText("En uygun ilan: Backend Developer");
   await expect(cos.first().getByText("En uygun:")).toBeVisible();
-  await expect(cos.first().locator("ul li").first().getByRole("link")).toHaveText("Backend Developer");
+  await expect(cos.first().getByRole("list", { name: /açık ilanları/ }).locator("li").first().getByRole("link")).toHaveText("Backend Developer");
   await page.screenshot({ path: "../docs/screens/g8/firmalar.png", fullPage: true });
 
   await page.goto("/firmalar?sekme=tumu");
@@ -77,7 +90,7 @@ test("firmalar puana göre sıralanır, puan ve en uygun ilan görünür; ilans�
   await expect(cos.last()).toContainText("Boş Havuz");
 
   await page.goto("/firmalar/c-acme");
-  await expect(page.getByTestId("firma-puan-satiri")).toContainText(/Uygunluk (8,[5-9]|9(,\d)?|10)\/10/);
+  await expect(page.getByTestId("firma-puan-satiri")).toContainText(/Uygunluk %(8[5-9]|9\d|100)/);
 });
 
 test("Hedef firma etiketi: firmada 'Hedef firma' / 'Hedeflerimde', ilanda 'İlgileniyorum'; İlgilendiklerim'de 'Hedef firmalar'", async ({ page }) => {

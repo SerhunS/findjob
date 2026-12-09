@@ -1,21 +1,20 @@
 import { and, desc, eq, gte, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../db";
-import { application, company, job, profile, vote } from "../db/schema";
+import { application, company, job, profile, userJobScore, vote } from "../db/schema";
+import { loadAnalyses } from "./job-analysis-db";
 import { scoreJobs, type ScoreJob, type Score } from "./score";
 import { getScoreProfile } from "./score-data";
 import { labelCode, placeByCode } from "./places";
-import { ALL_ENGINEERING, FIELD_OR_ALL_IDS, JOB_SENIORITY_IDS } from "./taxonomy";
+import { DEFAULT_PROFESSION, expandFields, FIELD_OR_ALL_IDS, JOB_SENIORITY_IDS, professionOf } from "./taxonomy";
 
 // "gizlenen" anahtarı eski bağlantılar için kalır; arayüzde "İlgilenmediklerim".
 export const JOB_TABS = ["yeni", "tumu", "basvurulan", "gizlenen"] as const;
 export type JobTab = (typeof JOB_TABS)[number];
-export const PAGE_SIZE = 30;
+export const PAGE_SIZE = 20;
 export const NEW_DAYS = 3;
 export const DAY_OPTIONS = [1, 3, 7, 14, 30] as const;
 export const SORTS = ["puan", "yeni"] as const;
 export type JobSort = (typeof SORTS)[number];
-// shortcut: puan sıralaması en yeni SCORE_CAP ilan üzerinde JS'te yapılır; on binlerce ilanda SQL'e ya da önceden hesaplanmış puana geçilmeli.
-export const SCORE_CAP = 1500;
 
 export type JobFilters = {
   tab: JobTab;
@@ -23,6 +22,7 @@ export type JobFilters = {
   seniority: string[];
   unknown: boolean; // belirsiz=1: seviyesi belirsiz ilanlar da gelir (K11: varsayılan gizli)
   fields: string[];
+  profession: string | null; // profilin mesleği (lib/taxonomy PROFESSIONS; profil yoksa null = meslek süzgeci yok); "all_engineering" bu mesleğin alanlarına açılır, meslek dışı ilanlar listelenmez
   remote: "" | "1" | "0"; // "" hepsi, "1" yalnızca uzaktan, "0" uzaktan hariç
   places: string[]; // süzgeç kodları: il "TR-35", şehir "DE-berlin", ülke "DE" (lib/places)
   allTurkey: boolean; // yerlere ek olarak "Türkiye geneli" ilanları
@@ -33,7 +33,7 @@ export type JobFilters = {
   sort: JobSort; // puan = uygunluk puanı (yeni/tümü sekmelerinde ve profil varsa), yeni = tarih
   page: number;
 };
-export type ProfileDefaults = { seniority: string[]; fields: string[]; remoteOk: boolean; locations: string[] } | null;
+export type ProfileDefaults = { seniority: string[]; profession?: string; fields: string[]; remoteOk: boolean; locations: string[] } | null;
 type Params = Record<string, string | string[] | undefined>;
 
 const list = (v: string | string[] | undefined) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
@@ -63,6 +63,7 @@ export function parseJobParams(sp: Params, defaults: ProfileDefaults): JobFilter
     seniority: useDefaults ? defaults.seniority : only(list(sp.seviye), JOB_SENIORITY_IDS),
     unknown: one(sp.belirsiz) === "1",
     fields: useDefaults ? defaults.fields : only(list(sp.alan), FIELD_OR_ALL_IDS),
+    profession: defaults ? (defaults.profession ?? DEFAULT_PROFESSION) : null,
     remote: one(sp.uzaktan) === "1" ? "1" : one(sp.uzaktan) === "0" ? "0" : useDefaults && !defaults.remoteOk ? "0" : "",
     places: useDefaults ? mine : [...new Set(list(sp.yer).filter((c) => placeByCode(c)))].slice(0, 10),
     allTurkey: useDefaults ? mine.some(inTurkey) : one(sp.tg) === "1",
@@ -118,7 +119,7 @@ export async function clusterCounts(ids: (string | null)[]): Promise<Map<string,
 
 /**
  * Konum süzgeci, yalnız kodlarla. Seçilenler birleşimdir (VEYA): il/şehir kodu, ülke kodu, ayrıca seçildiyse "Türkiye geneli" ve "Uzaktan".
- * Hiçbiri seçili değilse süzgeç yoktur (undefined). İzmir seçmek Türkiye geneli ya da uzaktan ilanları getirmez.
+ * Uzaktan: ülkeye bağlı 'unknown' ilanlar hariç. Hiçbiri seçili değilse süzgeç yoktur (undefined). İzmir seçmek Türkiye geneli ya da uzaktan ilanları getirmez.
  */
 export function placeCondition(places: string[], allTurkey = false, remoteToo = false): SQL | undefined {
   const overlap = (col: SQL, xs: string[]) => sql`${col} && array[${sql.join(xs.map((x) => sql`${x}`), sql`, `)}]::text[]`;
@@ -128,19 +129,32 @@ export function placeCondition(places: string[], allTurkey = false, remoteToo = 
   if (cities.length) w.push(overlap(sql`${job.places}`, cities));
   if (countries.length) w.push(overlap(sql`${job.countryCodes}`, countries));
   if (allTurkey) w.push(eq(job.allTurkey, true));
-  if (remoteToo) w.push(eq(job.workMode, "remote"));
+  // S-2: uzaktan ilan, Türkiye'den uygunluğu "unknown" iken tek yabancı ülkeye bağlıysa (country_codes dolu) gelmez; "yes", "no" (ayrı hideNoTr süzer) ve ülkesiz olanlar gelir.
+  if (remoteToo) w.push(and(eq(job.workMode, "remote"), sql`not (coalesce(${job.trEligible}, 'unknown') = 'unknown' and coalesce(cardinality(${job.countryCodes}), 0) > 0)`)!);
   return w.length ? or(...w) : undefined;
 }
 
+/**
+ * İlan analizi (job_analysis) yazılım/BT rolü değil diyorsa (isSoftware=false: yapay zekâ ya da kural; yapay zekâ analizinde meslek etiketi yazılım dışı mühendislik adı taşıyorsa da false yazılır, lib/ai/skills/job-analysis) ilan meslek dışıdır.
+ * Analizi olmayan ilanda yalnız alan kesişimi (lib/fields.ts başlık kuralları) karar verir.
+ */
+export const professionGuard = () => sql`not exists (select 1 from job_analysis ja where ja.job_id = ${job.id} and ja.data->>'isSoftware' = 'false')`;
+
+const fieldsOverlap = (ids: readonly string[]) => sql`${job.fields} && array[${sql.join(ids.map((x) => sql`${x}`), sql`, `)}]::text[]`;
+
+/** İlan, mesleğin içinde mi: alanı mesleğin alanlarından biriyle kesişir ve başka mesleğe sınıflanmamış (Firmalar sayıları, firma detayı). */
+export const inProfession = (profession: string): SQL => and(fieldsOverlap(professionOf(profession).fields), professionGuard())!;
+
 /** WHERE koşulları. `me`: oturumdaki kullanıcı; oy/başvuru birleşimleri (myVote, myApp) yalnızca ona aittir. */
-export function jobConditions(f: JobFilters, now: Date): SQL[] {
+export function jobConditions(f: JobFilters, now: Date, forStore = false): SQL[] {
   const c: (SQL | undefined)[] = [];
   const day = 86_400_000;
   const hidden = eq(vote.value, "not_for_me");
   if (f.tab !== "basvurulan") c.push(isNull(job.closedAt));
   if (f.tab === "yeni" || f.tab === "tumu") c.push(clusterRep());
   if (f.tab === "yeni") c.push(gte(job.firstSeenAt, new Date(now.getTime() - NEW_DAYS * day)), isNull(vote.id), isNull(application.id));
-  if (f.tab === "tumu") c.push(or(isNull(vote.id), sql`${vote.value} <> 'not_for_me'`));
+  // forStore: kayıtlı puan kümesi oya bağlı değildir (oy sonradan değişince puan eskimesin); oy süzgeci sorguda uygulanır.
+  if (f.tab === "tumu" && !forStore) c.push(or(isNull(vote.id), sql`${vote.value} <> 'not_for_me'`));
   if (f.tab === "basvurulan") c.push(inArray(application.status, ["applied", "interview", "rejected", "offer"]));
   if (f.tab === "gizlenen") c.push(hidden);
 
@@ -152,10 +166,13 @@ export function jobConditions(f: JobFilters, now: Date): SQL[] {
   const unknownOk = f.unknown || f.seniority.includes("unknown") || (f.tab !== "yeni" && f.tab !== "tumu");
   if (f.seniority.length) c.push(inArray(job.seniority, unknownOk ? [...f.seniority, "unknown"] : f.seniority));
   else if (!unknownOk) c.push(ne(job.seniority, "unknown"));
-  // "Tüm mühendislik" alan kısıtı koymaz (toplayıcı yalnız teknik + mühendislik ilanı saklar); seviye filtresi yeter.
-  if (f.fields.length && !f.fields.includes(ALL_ENGINEERING)) {
-    c.push(sql`${job.fields} && array[${sql.join(f.fields.map((x) => sql`${x}`), sql`, `)}]::text[]`);
-  }
+  // Meslek süzgeci: ilanın alanı seçili alanlarla ("Tüm alanlar" = mesleğin tüm alanları, expandFields) kesişmeli; alan seçilmediyse mesleğin alanlarıyla. Alanı boş mühendislik ilanları (gıda, makine, bakım...) gelmez.
+  // Gezinme sekmelerinde (yeni/tümü) ayrıca başka mesleğe sınıflanmış ilanlar elenir (professionGuard); başvurulan/gizlenen kullanıcının kendi kaydıdır.
+  const browse = f.tab === "yeni" || f.tab === "tumu";
+  // Profili olmayan kullanıcı (profession null) tüm ilanları görür.
+  const ids = f.fields.length ? expandFields(f) : browse && f.profession ? [...professionOf(f.profession).fields] : [];
+  if (ids.length) c.push(fieldsOverlap(ids));
+  if (browse && f.profession) c.push(professionGuard());
   if (f.remote === "1") c.push(eq(job.remote, true));
   if (f.remote === "0") c.push(sql`${job.remote} is not true`);
   const loc = placeCondition(f.places, f.allTurkey, f.remoteToo);
@@ -168,7 +185,7 @@ export function jobConditions(f: JobFilters, now: Date): SQL[] {
 }
 
 export async function getProfileDefaults(userId: string): Promise<ProfileDefaults> {
-  const [p] = await db.select({ seniority: profile.seniority, fields: profile.fields, remoteOk: profile.remoteOk, locations: profile.locations }).from(profile).where(eq(profile.userId, userId));
+  const [p] = await db.select({ seniority: profile.seniority, profession: profile.profession, fields: profile.fields, remoteOk: profile.remoteOk, locations: profile.locations }).from(profile).where(eq(profile.userId, userId));
   return p ?? null;
 }
 
@@ -186,57 +203,52 @@ const toScoreJob = (j: ScoreRow): ScoreJob => ({ id: j.id, title: j.title, descr
 
 export type JobRow = { job: typeof job.$inferSelect; myVote: string | null; myApp: string | null; score: Score | null; sources: number };
 
-export async function searchJobs(f: JobFilters, me: string, now = new Date()): Promise<{ rows: JobRow[]; total: number; pages: number }> {
+/** Kayıtlı puan birleşimi (lib/score-store): satır yoksa jsr.job_id null (profil varsayılan kümesi dışındaki ilan). */
+export const storedScoreJoin = (me: string) => and(eq(userJobScore.userId, me), eq(userJobScore.jobId, job.id));
+
+/**
+ * `scored`: kullanıcının puanları güncel (ensureFresh). Sayfa, kayıtlı puana göre SQL'de sıralanıp LIMIT/OFFSET ile kesilir; yalnız o sayfanın ilanları okunur.
+ * shortcut: kullanıcının seçtiği süzgeç profil kümesinin dışına taşıyorsa kayıtsız ilanlar puan sırasının sonuna (tarih sırasıyla) düşer ve rozetleri yalnız sayfadaki ilanlar kümesinde (BM25) canlı hesaplanır.
+ */
+export async function searchJobs(f: JobFilters, me: string, now = new Date(), scored = false): Promise<{ rows: JobRow[]; total: number; pages: number }> {
+  const t0 = Date.now();
   const where = and(...jobConditions(f, now));
-  const base = () =>
-    db
-      .select({ n: sql<number>`count(*)::int` })
-      .from(job)
-      .leftJoin(vote, and(eq(vote.targetType, "job"), eq(vote.targetId, job.id), eq(vote.userId, me)))
-      .leftJoin(application, and(eq(application.jobId, job.id), eq(application.userId, me)))
-      .where(where);
-  const [{ n: total }, sp] = await Promise.all([base().then((r) => r[0]), getScoreProfile(me)]);
-  const byScore = !!sp && f.sort === "puan" && (f.tab === "yeni" || f.tab === "tumu");
-  const full = () =>
-    db
-      .select({ job, myVote: vote.value, myApp: application.status, coVerified: company.verifiedAt })
-      .from(job)
-      .leftJoin(company, eq(company.id, job.companyId))
-      .leftJoin(vote, and(eq(vote.targetType, "job"), eq(vote.targetId, job.id), eq(vote.userId, me)))
-      .leftJoin(application, and(eq(application.jobId, job.id), eq(application.userId, me)));
-  let raw;
-  let shown = total;
-  let scored: Map<string, Score | null> | null = null;
-  if (byScore && sp) {
-    // Aday ilanlar (en yeni SCORE_CAP): yalnız puan için gereken sütunlar, açıklama 4k'ya kısaltılmış; puanla, sırala, sayfayı kes.
-    const cand = await db
-      .select({ id: job.id, title: job.title, fields: job.fields, seniority: job.seniority, remote: job.remote, description: sql<string | null>`left(${job.description}, 4000)`, postedAt: job.postedAt, firstSeenAt: job.firstSeenAt, source: job.source, verifiedAt: job.verifiedAt, coVerified: company.verifiedAt })
-      .from(job)
-      .leftJoin(company, eq(company.id, job.companyId))
-      .leftJoin(vote, and(eq(vote.targetType, "job"), eq(vote.targetId, job.id), eq(vote.userId, me)))
-      .leftJoin(application, and(eq(application.jobId, job.id), eq(application.userId, me)))
-      .where(where)
-      .orderBy(...jobOrder(f.tab))
-      .limit(SCORE_CAP);
-    shown = cand.length;
-    const rs = scoreJobs(sp, cand.map(toScoreJob));
-    scored = new Map(cand.map((c, i) => [c.id, rs[i]]));
-    const ids = cand
-      .map((c, i) => ({ id: c.id, s: rs[i]?.score ?? -1 })) // elenen ilan (null) sona
-      .sort((a, b) => b.s - a.s) // kararlı sıralama: eşit puanda en yeni önce kalır
-      .slice((f.page - 1) * PAGE_SIZE, f.page * PAGE_SIZE)
-      .map((x) => x.id);
-    const got = ids.length ? await full().where(inArray(job.id, ids)) : [];
-    const at = new Map(got.map((r) => [r.job.id, r]));
-    raw = ids.map((id) => at.get(id)!).filter(Boolean);
-  } else {
-    raw = await full().where(where).orderBy(...jobOrder(f.tab)).limit(PAGE_SIZE).offset((f.page - 1) * PAGE_SIZE);
-  }
+  const [{ n: total }] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(job)
+    .leftJoin(vote, and(eq(vote.targetType, "job"), eq(vote.targetId, job.id), eq(vote.userId, me)))
+    .leftJoin(application, and(eq(application.jobId, job.id), eq(application.userId, me)))
+    .where(where);
+  const t1 = Date.now();
+  const byScore = scored && f.sort === "puan" && (f.tab === "yeni" || f.tab === "tumu");
+  const order = byScore ? [sql`coalesce(${userJobScore.score}, -1) desc`, ...jobOrder(f.tab)] : jobOrder(f.tab);
+  const raw = await db
+    .select({ job, myVote: vote.value, myApp: application.status, coVerified: company.verifiedAt, stored: userJobScore.result, hasStored: sql<boolean>`${userJobScore.jobId} is not null` })
+    .from(job)
+    .leftJoin(company, eq(company.id, job.companyId))
+    .leftJoin(vote, and(eq(vote.targetType, "job"), eq(vote.targetId, job.id), eq(vote.userId, me)))
+    .leftJoin(application, and(eq(application.jobId, job.id), eq(application.userId, me)))
+    .leftJoin(userJobScore, storedScoreJoin(me))
+    .where(where)
+    .orderBy(...order)
+    .limit(PAGE_SIZE)
+    .offset((f.page - 1) * PAGE_SIZE);
+  const t2 = Date.now();
   const counts = await clusterCounts(raw.map((r) => r.job.clusterId));
-  // shortcut: puan dışı sıralamada metin (BM25) normalleştirmesi yalnız sayfadaki ilanlar kümesine göre yapılır; rozet sıralamaya göre küçük farklar gösterebilir.
-  const pageScores = sp && !scored ? scoreJobs(sp, raw.map((r) => toScoreJob({ ...r.job, coVerified: r.coVerified }))) : null;
-  const rows = raw.map((r, i) => ({ job: r.job, myVote: r.myVote, myApp: r.myApp, score: sp ? (scored ? (scored.get(r.job.id) ?? null) : pageScores![i]) : null, sources: counts.get(r.job.clusterId ?? "") ?? 1 }));
-  return { rows, total, pages: Math.max(1, Math.ceil(shown / PAGE_SIZE)) };
+  // Kayıtsız ilanlar (varsa) yalnız sayfa kümesinde canlı puanlanır.
+  const missing = scored ? raw.filter((r) => !r.hasStored) : [];
+  let live = new Map<string, Score | null>();
+  if (missing.length) {
+    const sp = await getScoreProfile(me);
+    if (sp) {
+      const analyses = await loadAnalyses(db, missing.map((r) => r.job.id));
+      const rs = scoreJobs(sp, missing.map((r) => toScoreJob({ ...r.job, coVerified: r.coVerified })), now, analyses);
+      live = new Map(missing.map((r, i) => [r.job.id, rs[i]]));
+    }
+  }
+  const rows = raw.map((r) => ({ job: r.job, myVote: r.myVote, myApp: r.myApp, score: scored ? (r.hasStored ? ((r.stored as Score | null) ?? null) : (live.get(r.job.id) ?? null)) : null, sources: counts.get(r.job.clusterId ?? "") ?? 1 }));
+  console.info(`[ilanlar] count ${t1 - t0} ms, page ${t2 - t1} ms, rest ${Date.now() - t2} ms (${rows.length}/${total}, puan ${byScore ? "kayıtlı" : "tarih"}, kayıtsız ${missing.length})`);
+  return { rows, total, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
 }
 
 export async function jobSources(): Promise<string[]> {

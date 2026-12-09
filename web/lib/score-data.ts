@@ -2,7 +2,9 @@
 import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db } from "../db";
 import { company, fact, job, profile, scoreWeights } from "../db/schema";
-import { applyTextScores, buildProfileCtx, excludedReason, prepareJob, scoreJob, type Components, type JobCtx, type MatchResult, type ProfileCtx } from "./score";
+import { DESC_CAP } from "./job-analysis";
+import { loadAnalysis } from "./job-analysis-db";
+import { applyTextScores, buildProfileCtx, excludedReason, prepareJob, scoreJob, textOnlyCtx, type Components, type JobCtx, type MatchResult, type ProfileCtx } from "./score";
 import { COMPONENT_KEYS, DEFAULT_WEIGHTS, parseWeights, type Weights } from "./score-weights";
 
 /** Genel satır ('global') üstüne kullanıcıya özel satır (scope = kullanıcı kimliği) binmiş ağırlıklar. Tablo/satır yoksa varsayılan. */
@@ -22,7 +24,7 @@ export async function getScoreProfile(userId: string): Promise<ProfileCtx | null
 }
 
 export const MATCH_TARGET = 75; // yüzde: rapordaki hedef çizgisi
-// shortcut: BM25 normalleştirmesi için karşılaştırma kümesi en yeni açık REPORT_SET ilan; liste sayfasındaki küme süzgece göre değiştiğinden metin puanı küçük farklar gösterebilir.
+// shortcut: BM25 normalleştirmesi için karşılaştırma kümesi en yeni açık REPORT_SET ilan; liste sayfasındaki küme süzgece göre değiştiğinden yalnız metin puanı (BM25) küçük farklar gösterebilir. Diğer bileşenler ve istekler kayıtlı puanla aynı yoldan hesaplanır.
 const REPORT_SET = 400;
 
 export type MatchReport = {
@@ -37,20 +39,21 @@ export type MatchReport = {
 
 /** Rapor/CV puanı için ortak bağlam: profil, hedef ilan ve BM25 karşılaştırma kümesi (hedef kümenin ilk öğesi). Profil ya da ilan yoksa null. */
 export async function loadReportCtx(userId: string, jobId: string, now = new Date()) {
-  const [p, [row]] = await Promise.all([
+  const [p, [row], stored] = await Promise.all([
     getScoreProfile(userId),
     db.select({ job, coVerified: company.verifiedAt }).from(job).leftJoin(company, eq(company.id, job.companyId)).where(eq(job.id, jobId)),
+    loadAnalysis(db, jobId),
   ]);
   if (!p || !row) return null;
   const toJob = (j: typeof job.$inferSelect, coVerified: Date | null) => ({ id: j.id, title: j.title, description: j.description, fields: j.fields, seniority: j.seniority, remote: j.remote, postedAt: j.postedAt, firstSeenAt: j.firstSeenAt, closedAt: j.closedAt, source: j.source, verified: !!(j.verifiedAt ?? coVerified) });
-  const target = prepareJob(toJob(row.job, row.coVerified), now);
+  const target = prepareJob(toJob(row.job, row.coVerified), now, stored ?? undefined); // saklı analiz güncelse ondan, değilse kural analizi
   const others = await db
-    .select({ id: job.id, title: job.title, fields: job.fields, seniority: job.seniority, remote: job.remote, description: sql<string | null>`left(${job.description}, 4000)` })
+    .select({ id: job.id, title: job.title, fields: job.fields, seniority: job.seniority, remote: job.remote, description: sql<string | null>`left(${job.description}, ${DESC_CAP})` })
     .from(job)
     .where(and(isNull(job.closedAt), ne(job.id, jobId)))
     .orderBy(desc(sql`coalesce(${job.postedAt}, ${job.firstSeenAt})`))
     .limit(REPORT_SET);
-  const set: JobCtx[] = [target, ...others.map((o) => prepareJob(o, now))];
+  const set: JobCtx[] = [target, ...others.map((o) => textOnlyCtx(o, now))];
   applyTextScores(p, set);
   return { p, target, set, job: row.job };
 }

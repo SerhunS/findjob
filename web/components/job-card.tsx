@@ -11,12 +11,12 @@ import type { Job } from "@/db/schema";
 import { displayCompanyName } from "@/lib/company-name";
 import { sourceLabel } from "@/lib/source-label";
 import { shortLocation } from "@/lib/location-text";
-import { fmtScore, type Score } from "@/lib/score";
+import { fmtPct, type Score } from "@/lib/score";
 import { ageTR, dateTR, isNewJob } from "@/lib/utils";
-import { ALL_ENGINEERING_LABEL, FIELDS, SENIORITY, UNKNOWN_SENIORITY_LABEL } from "@/lib/taxonomy";
+import { allFieldsLabel, FIELDS, SENIORITY, UNKNOWN_SENIORITY_LABEL } from "@/lib/taxonomy";
 
 export const seniorityLabel = (id: string) => SENIORITY.find((s) => s.id === id)?.label ?? UNKNOWN_SENIORITY_LABEL;
-export const fieldLabel = (id: string) => (id === "all_engineering" ? ALL_ENGINEERING_LABEL : (FIELDS.find((f) => f.id === id)?.label ?? id));
+export const fieldLabel = (id: string, profession?: string | null) => (id === "all_engineering" ? allFieldsLabel(profession) : (FIELDS.find((f) => f.id === id)?.label ?? id));
 export const APP_STATUS_LABEL: Record<string, string> = { prepared: "Hazırlanıyor", applied: "Başvuruldu", interview: "Yanıt geldi: mülakat", rejected: "Yanıt geldi: ret", offer: "Yanıt geldi: teklif" };
 
 /** Kompakt ilan kartı. `actions`: oturumdaki kullanıcı için yıldız, doğrula, belge oluştur ve "…" menüsü. */
@@ -45,8 +45,8 @@ export function JobCard({ job, myVote, myApp, interested = false, actions = true
         </p>
         <p className="flex flex-wrap gap-1.5">
           {score && (
-            <Badge variant={score.score >= 8 ? "ok" : "default"} className="tabular-nums" data-testid="job-score" title="Profiline uygunluk puanı">
-              {fmtScore(score.score)}/10
+            <Badge variant={score.total0to100 >= 80 ? "ok" : "default"} className="tabular-nums" data-testid="job-score" title="Profiline uygunluk puanı">
+              {fmtPct(score.total0to100)}
             </Badge>
           )}
           {isNewJob(job.firstSeenAt) && <Badge>Yeni</Badge>}

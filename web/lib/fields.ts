@@ -23,13 +23,29 @@ const GENERIC = /\b(software|developer|programmer|yazilim|bilgisayar muhendis\w*
 // "Data Entry" gibi veri alanı sayılmayacak unvanlar.
 const NOT_TECH = /\b(data entry|veri giris\w*)\b/;
 
+// Saha/teknik servis unvanları ("Mobil Teknisyen", "Kamyon-Mekanik"): "mobil" uygulama değil gezici anlamında; açık bir uygulama sözcüğü yoksa Mobil alanı atanmaz.
+const FIELD_TECH = /\b(teknisyen\w*|technician\w*|mekanik\w*|mechanic\w*|usta\w*|servis (eleman\w*|personel\w*))\b/;
+const APP_WORD = /\b(ios|android|flutter|react native|swift|kotlin|uygulama\w*|app|apps|developer|gelistirici|programci)\b/;
+
 const clean = (s: string) => norm(s).replace(/[-_/()|,:;]/g, " ");
+
+// Yazılım dışı mühendislik/teknik dalları (norm sonrası). "makine öğrenmesi" makine mühendisliği değildir.
+const NON_SOFTWARE_BRANCH = /\b(gida|makine(?! ogren)|mekanik|elektrik\w*|elektronik|insaat|endustri\w*|kimya\w*|maden|tekstil|cevre|harita|bakim|uretim|vardiya|kalite|food|mechanical|electrical|electronics?|civil|industrial|chemical|mining|textile|environmental|geomatics?|maintenance|manufacturing)\b/;
+// Açık yazılım/BT sözcüğü varsa yukarıdakiler yazılım rolünü dışlamaz ("Gömülü Yazılım Mühendisi", "Endüstri 4.0 Yazılım Geliştirici", "Yazılım Kalite Mühendisi").
+const SOFTWARE_ANCHOR = /\b(yazilim\w*|software|firmware|developer|gelistirici|programci|programmer|devops|sre|backend|back end|frontend|front end|fullstack|full stack|siber|cyber|bilgi (islem|guvenligi)|veri|data|yapay zeka|qa|sdet|it)\b/;
+
+/** Yazılım dışı bir mühendislik/teknik unvan mı ("Elektrik Elektronik Mühendisi", "Gıda Mühendisi", "Elektronik Tasarım Mühendisi (PCB)")? Açık yazılım/BT sözcüğü taşıyanlar değildir. Meslek etiketlerinde de kullanılır. */
+export function isNonSoftwareEngineering(text: string): boolean {
+  const t = clean(text);
+  return NON_SOFTWARE_BRANCH.test(t) && !SOFTWARE_ANCHOR.test(t);
+}
 
 // shortcut: kural tabanlı; "Member of Technical Staff" gibi alansız unvanlar tespit edilmez, kalite oylarla düzelir (F5).
 export function detectFields(title: string, description = ""): Field[] {
   const t = clean(title);
-  if (NOT_TECH.test(t)) return [];
-  const fromTitle = RULES.filter(([, re]) => re.test(t)).map(([f]) => f);
+  if (NOT_TECH.test(t) || isNonSoftwareEngineering(title)) return [];
+  const notApp = FIELD_TECH.test(t) && !APP_WORD.test(t);
+  const fromTitle = RULES.filter(([f, re]) => !(f === "mobile" && notApp) && re.test(t)).map(([f]) => f);
   if (fromTitle.length) return fromTitle.slice(0, 3);
   if (!GENERIC.test(t)) return [];
   // Genel unvan: açıklamadaki sık geçen terimlere bak; yoksa backend + fullstack varsay.
@@ -62,7 +78,7 @@ export function classifyTitle(title: string, description = ""): TitleClass {
 
 export const isTechJob = (title: string, description = ""): boolean => classifyTitle(title, description) === "tech";
 
-/** Mühendislik unvanı (alanı belirsiz olabilir: "Makine Mühendisi"); satış/pazarlama/İK vb. sözcük taşıyan "Sales Engineer" sayılmaz. "Tüm mühendislik alanları" kullanıcıları için her seviyede tutulur. */
+/** Mühendislik unvanı (alanı belirsiz olabilir: "Makine Mühendisi"); satış/pazarlama/İK vb. sözcük taşıyan "Sales Engineer" sayılmaz. Toplayıcı bunları saklamaya devam eder; yazılım profillerine gösterilmez (alanı boş, lib/job-query). */
 export const isEngineeringJob = (title: string): boolean => {
   const t = clean(title);
   return ENGINEERISH.test(t) && (!NON_TECH_ROLE.test(t) || CLEAR_TECH.test(t));

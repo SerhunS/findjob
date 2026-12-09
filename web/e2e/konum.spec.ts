@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { insertUser, login, resetDb, sql } from "./helpers";
 
 const EMAIL = "konum@test.local";
@@ -20,7 +20,7 @@ test("mani yazınca öneri gelir; klavye ile seçilir, etiket eklenir, kaydedili
   await expect(box).toHaveAttribute("aria-expanded", "true");
   const first = page.getByRole("option", { name: "Manisa, Turkey" });
   await expect(first).toBeVisible();
-  await expect(page.getByRole("option").first()).toHaveText("Manisa, Turkey");
+  await expect(page.getByRole("listbox").getByRole("option").first()).toHaveText("Manisa, Turkey");
   await box.press("ArrowDown");
   await expect(box).toHaveAttribute("aria-activedescendant", (await first.getAttribute("id"))!);
   await box.press("Enter");

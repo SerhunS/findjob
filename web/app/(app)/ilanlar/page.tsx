@@ -11,8 +11,9 @@ import { Input } from "@/components/ui/input";
 import { interestedIds } from "@/lib/interest";
 import { DAY_OPTIONS, getProfileDefaults, jobHref, jobSources, parseJobParams, searchJobs, type JobFilters } from "@/lib/job-query";
 import { codeLabel } from "@/lib/places";
+import { ensureFresh } from "@/lib/score-store";
 import { requireSession } from "@/lib/session";
-import { ALL_ENGINEERING, ALL_ENGINEERING_LABEL, FIELDS, SENIORITY, UNKNOWN_SENIORITY_LABEL } from "@/lib/taxonomy";
+import { allFieldsLabel, ALL_ENGINEERING, FIELDS, SENIORITY, UNKNOWN_SENIORITY_LABEL } from "@/lib/taxonomy";
 
 export const metadata: Metadata = { title: "İlanlar" };
 
@@ -37,7 +38,7 @@ function chips(f: JobFilters) {
   if (f.q) out.push({ label: `“${f.q}”`, href: jobHref(f, { q: "", page: 1 }) });
   if (f.unknown) out.push({ label: UNKNOWN_SENIORITY_LABEL, href: jobHref(f, { unknown: false, page: 1 }) });
   for (const s of f.seniority) out.push({ label: seniorityLabel(s), href: jobHref(f, { seniority: f.seniority.filter((x) => x !== s), page: 1 }) });
-  for (const x of f.fields) out.push({ label: x === ALL_ENGINEERING ? ALL_ENGINEERING_LABEL : fieldLabel(x), href: jobHref(f, { fields: f.fields.filter((y) => y !== x), page: 1 }) });
+  for (const x of f.fields) out.push({ label: fieldLabel(x, f.profession), href: jobHref(f, { fields: f.fields.filter((y) => y !== x), page: 1 }) });
   if (f.remote) out.push({ label: f.remote === "1" ? "Yalnızca uzaktan" : "Uzaktan hariç", href: jobHref(f, { remote: "", page: 1 }) });
   for (const c of f.places) out.push({ label: codeLabel(c) ?? c, href: jobHref(f, { places: f.places.filter((x) => x !== c), page: 1 }) });
   if (f.allTurkey) out.push({ label: "Türkiye geneli", href: jobHref(f, { allTurkey: false, page: 1 }) });
@@ -52,13 +53,14 @@ export default async function IlanlarPage({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const defaults = await getProfileDefaults(user.id);
   const f = parseJobParams(sp, defaults);
-  const [{ rows, total, pages }, sources] = await Promise.all([searchJobs(f, user.id), jobSources()]);
+  const scored = await ensureFresh(user.id);
+  const [{ rows, total, pages }, sources] = await Promise.all([searchJobs(f, user.id, new Date(), scored), jobSources()]);
   const starred = await interestedIds(user.id, "job", rows.map((r) => r.job.id));
   const active = chips(f);
   const checks = (name: string, items: { id: string; label: string }[], on: string[]) =>
     items.map((i) => (
       <label key={i.id} className="inline-flex min-h-11 items-center gap-2 text-sm">
-        <input type="checkbox" name={name} value={i.id} defaultChecked={on.includes(i.id)} className="size-4 accent-[var(--primary)]" />
+        <input type="checkbox" name={name} value={i.id} defaultChecked={on.includes(i.id)} className="size-4 accent-[var(--check)]" />
         {i.label}
       </label>
     ));
@@ -90,27 +92,27 @@ export default async function IlanlarPage({ searchParams }: { searchParams: Prom
                 <legend className="caption-mono mb-1 text-fg-muted">Seviye</legend>
                 {checks("seviye", SENIORITY.map((s) => ({ id: s.id, label: s.label })), f.seniority)}
                 <label className="inline-flex min-h-11 items-center gap-2 text-sm">
-                  <input type="checkbox" name="belirsiz" value="1" defaultChecked={f.unknown} className="size-4 accent-[var(--primary)]" />
+                  <input type="checkbox" name="belirsiz" value="1" defaultChecked={f.unknown} className="size-4 accent-[var(--check)]" />
                   Seviyesi belirsiz ilanları da göster
                 </label>
               </fieldset>
               <fieldset className="flex flex-wrap gap-x-4">
                 <legend className="caption-mono mb-1 text-fg-muted">Alan</legend>
-                {checks("alan", [...FIELDS.map((x) => ({ id: x.id, label: x.label })), { id: ALL_ENGINEERING, label: ALL_ENGINEERING_LABEL }], f.fields)}
+                {checks("alan", [...FIELDS.map((x) => ({ id: x.id, label: x.label })), { id: ALL_ENGINEERING, label: allFieldsLabel(f.profession) }], f.fields)}
               </fieldset>
               <div className="grid gap-2">
                 <PlaceFilter id="yer" name="yer" label="Ülke / şehir" defaultCodes={f.places} placeholder="Ör. İzmir" />
                 <div className="flex flex-wrap gap-x-4">
                   <label className="inline-flex min-h-11 items-center gap-2 text-sm">
-                    <input type="checkbox" name="tg" value="1" defaultChecked={f.allTurkey} className="size-4 accent-[var(--primary)]" />
+                    <input type="checkbox" name="tg" value="1" defaultChecked={f.allTurkey} className="size-4 accent-[var(--check)]" />
                     Türkiye geneli ilanlar da gelsin
                   </label>
                   <label className="inline-flex min-h-11 items-center gap-2 text-sm">
-                    <input type="checkbox" name="uz" value="1" defaultChecked={f.remoteToo} className="size-4 accent-[var(--primary)]" />
+                    <input type="checkbox" name="uz" value="1" defaultChecked={f.remoteToo} className="size-4 accent-[var(--check)]" />
                     Uzaktan ilanlar da gelsin
                   </label>
                   <label className="inline-flex min-h-11 items-center gap-2 text-sm">
-                    <input type="checkbox" name="tr" value="1" defaultChecked={f.hideNoTr} className="size-4 accent-[var(--primary)]" />
+                    <input type="checkbox" name="tr" value="1" defaultChecked={f.hideNoTr} className="size-4 accent-[var(--check)]" />
                     Türkiye&apos;den başvurulamayan uzaktan ilanları gizle
                   </label>
                 </div>

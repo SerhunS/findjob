@@ -10,23 +10,24 @@ import { takeAiQuota } from "@/lib/ai-quota";
 import { aiAvailable, extractWithAi } from "@/lib/cv-ai";
 import { normalizeSectionOrder } from "@/lib/cv-order";
 import { extractCvRules, factKey, MAX_TEXT, type Draft } from "@/lib/cv-extract";
-import { fileToText, MAX_FILE_BYTES, sniff } from "@/lib/cv-file";
+import { fileToText, MAX_FILE_BYTES, pdfReadPoorly, sniff } from "@/lib/cv-file";
 import { FACT_SPECS, SINGLE_KINDS, isFactKind, parseFact, type FactKind } from "@/lib/facts";
 import { getProfile, isOnboarded, markCvFactsChanged } from "@/lib/profile";
 import { cleanTags } from "@/lib/profile-select";
 import { requireSession } from "@/lib/session";
 import { ONBOARDING_DONE } from "@/lib/steps";
-import { validateSearchProfile } from "@/lib/taxonomy";
+import { DEFAULT_PROFESSION, validateSearchProfile } from "@/lib/taxonomy";
 
 export type ActionState = { error?: string; ok?: boolean } | null;
 const MAX_FACTS = 100;
 
-/** Hedef: KVKK onayı + seviye + alan. Satır ancak ikisiyle oluşur (DB denetimleri gevşetilmez). */
+/** Hedef: KVKK onayı + seviye + meslek + alan. Satır ancak ikisiyle oluşur (DB denetimleri gevşetilmez). */
 export async function saveTarget(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const { user: u } = await requireSession();
   const seniority = fd.getAll("seniority").map(String);
   const fields = fd.getAll("fields").map(String);
-  const errors = validateSearchProfile({ seniority, fields });
+  const profession = String(fd.get("profession") ?? DEFAULT_PROFESSION);
+  const errors = validateSearchProfile({ seniority, fields, profession });
   if (errors.length) return { error: errors[0] };
 
   const existing = await getProfile(u.id);
@@ -35,8 +36,8 @@ export async function saveTarget(_prev: ActionState, fd: FormData): Promise<Acti
   const now = new Date();
   await db
     .insert(profile)
-    .values({ userId: u.id, seniority, fields, kvkkAcceptedAt: now, onboardingStep: 1 })
-    .onConflictDoUpdate({ target: profile.userId, set: { seniority, fields, updatedAt: now } });
+    .values({ userId: u.id, seniority, profession, fields, kvkkAcceptedAt: now, onboardingStep: 1 })
+    .onConflictDoUpdate({ target: profile.userId, set: { seniority, profession, fields, updatedAt: now } });
   // shortcut: alanı çıkarılan rolün CV'si silinmez; CV ekranı (F1-5) yetim rolleri gösterecek.
   if (!isOnboarded(existing)) redirect("/baslangic/tercihler");
   revalidatePath("/profil/arama");
@@ -118,12 +119,13 @@ export async function deleteFact(fd: FormData) {
   revalidatePath("/", "layout");
 }
 
-export type ExtractResult = { error: string } | { drafts: Draft[]; source: "rules" | "ai"; aiFailed: boolean; aiLimited: boolean; skipped: number };
+export type ExtractResult = { error: string } | { drafts: Draft[]; source: "rules" | "ai"; aiFailed: boolean; aiLimited: boolean; skipped: number; poorPdf?: boolean };
 
 /** Özgeçmişten (PDF/docx/metin) gerçek TASLAKLARI ayıklar. Yüklenen dosya Belgeler'e kaydedilir; gerçekler önizlemeden önce kaydedilmez. */
 export async function extractCv(fd: FormData): Promise<ExtractResult> {
   const { user: u } = await requireSession();
   let text = String(fd.get("text") ?? "");
+  let poorPdf = false;
   const file = fd.get("file");
   if (file instanceof File && file.size > 0) {
     if (file.size > MAX_FILE_BYTES) return { error: "Dosya en fazla 5 MB olabilir." };
@@ -135,6 +137,7 @@ export async function extractCv(fd: FormData): Promise<ExtractResult> {
     } catch {
       return { error: "Dosya okunamadı. Metni kopyalayıp yapıştırmayı dene." };
     }
+    poorPdf = type === "pdf" && pdfReadPoorly(text);
     if (!text.trim()) return { error: "Metin bulunamadı; taranmış (resim) PDF olabilir, metni yapıştır." };
     // Yüklenen CV Profil > Belgeler'de saklanır. shortcut: aynı adlı önceki yükleme değiştirilir; kullanıcı başına üst sınır yok.
     const filename = (file.name || `cv.${type}`).replace(/[\r\n"\\]/g, "_").slice(0, 120);
@@ -174,7 +177,7 @@ export async function extractCv(fd: FormData): Promise<ExtractResult> {
   // Tek kayıtlı türde (iletişim) mevcut bilgi ayıklanan taslakla ezilmez.
   const drafts = all.filter((d) => !have.has(factKey(d.kind, d.data)) && !(d.kind === "contact" && haveSingle.has("contact")));
   if (!drafts.length) return { error: all.length ? "Bulunan her şey zaten gerçeklerinde var." : "Bu metinden bir şey ayıklanamadı. Başlıkları (Deneyim, Eğitim, Yetenekler…) içeren tam metni yapıştırmayı dene." };
-  return { drafts, source: ai ? "ai" : "rules", aiFailed: useAi && !ai, aiLimited, skipped: all.length - drafts.length };
+  return { drafts, source: ai ? "ai" : "rules", aiFailed: useAi && !ai, aiLimited, skipped: all.length - drafts.length, poorPdf };
 }
 
 export type AddResult = { error: string } | { added: number; skipped: number };

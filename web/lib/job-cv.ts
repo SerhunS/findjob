@@ -1,15 +1,20 @@
 // İlana özel CV (G3), sunucu tarafı. Genel CV = gerçekler + kullanıcının sırası; ilana özel CV onun kopyasından türer:
-// onaylı beceriler gerçeklere eklenir, bölüm içi kayıtlar ilgiye göre sıralanır, yalnız özet yapay zekâyla yeniden yazılır. Genel CV'nin sırasına/özetine dokunulmaz.
+// onaylı beceriler gerçeklere eklenir, kayıtlar ve kayıt içi maddeler/teknolojiler ilgiye göre sıralanır; yapay zekâ açıksa maddeler, özet ve başlık satırı gerçeklerin sınırında
+// yeniden yazılır (cv-tailor skill'i). Uyarlama yalnız job_cv'de yaşar; genel CV'ye ve gerçeklere (onaylı "Var" beceriler hariç) dokunulmaz.
 import { and, asc, eq, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { db } from "../db";
 import { document, fact, job, jobCv, profile, user } from "../db/schema";
 import { aiAvailable } from "./ai";
+import { tailorCv, type TailorInput } from "./ai/skills/cv-tailor";
 import { takeAiQuota } from "./ai-quota";
+import { normalizeSectionOrder, type SectionKey } from "./cv-order";
 import { buildCvDoc, chooseCvField, type CvDoc, type FactRow } from "./cv-doc";
 import { scoreCvDoc, cvProfile } from "./cv-score";
-import { breakdown, movedText, movedUp, rewriteSummary, tailorOrder, validateSummary, type CvMarks, type IdFact } from "./cv-tailor";
+import { applyTailor, breakdown, movedText, movedUp, rewrittenBullets, tailorOrder, type CvMarks, type IdFact } from "./cv-tailor";
 import { cvBase, cvDocumentRows } from "./documents";
+import { rulesAnalysis } from "./job-analysis";
+import { loadAnalysis } from "./job-analysis-db";
 import { markCvFactsChanged } from "./profile";
 import { scoreJob } from "./score";
 import { loadReportCtx } from "./score-data";
@@ -39,14 +44,14 @@ export async function generalCv(userId: string): Promise<{ cv: CvDoc; name: stri
 export type Answer = { skill: string; evidence: string | null };
 export type JobCvResult = {
   cv: CvDoc;
+  /** Genel CV (uyarlanmamış kopya): önizlemede "Eski CV'yi göster". */
+  general: CvDoc;
   /** Genel CV ve ilana özel CV'nin puanı (yüzde). */
   before: number;
   after: number;
   breakdown: { points: number; text: string }[];
-  changes: string[];
   marks: CvMarks;
-  /** Özet yeniden yazıldıysa eski özet (açılır göster); yazılmadıysa null ve neden `note`ta. */
-  oldSummary: string | null;
+  /** Metinler yeniden yazılmadıysa (yalnız sıralama) nedeni; yoksa null. */
   note: string | null;
 };
 
@@ -88,40 +93,47 @@ export async function buildJobCv(userId: string, jobId: string, answers: Answer[
   const withSkills = mk(facts2);
   const ordered = mk(facts2, tailorOrder(facts2, js));
 
-  // Özet: yalnız yapay zekâ açık, kullanıcı istedi ve günlük hak varsa; her başarısızlıkta eski özet kalır.
+  // Uyarlama (cv-tailor): yapay zekâ yalnız açık, kullanıcı istedi ve günlük hak varsa çalışır (birkaç model çağrısı olsa da 1 işlem); aksi halde kural tabanlı sıralama. Her başarısızlıkta özgün metin kalır.
   const original = (facts2.find((f) => f.kind === "summary")?.data as { text?: string } | undefined)?.text?.trim() ?? "";
-  let summary: string | null = null;
+  const quota = wantAi && aiAvailable() ? takeAiQuota({ day: prof?.aiDay ?? null, count: prof?.aiCount ?? null }, new Date()) : null;
+  const have = new Set(cvProfile(p, ordered).skills);
+  const analysis = (await loadAnalysis(db, jobId))?.data ?? rulesAnalysis({ title: row.title, description: row.description, source: row.source });
+  const input: TailorInput = {
+    jobTitle: row.title,
+    required: target.required,
+    preferred: target.preferred,
+    wants: analysis.requirements.map((r) => r.text),
+    responsibilities: analysis.responsibilities.map((r) => r.text),
+    keywords: [...target.required, ...target.preferred].filter((i) => have.has(i)).map(skillName),
+    headline: general.headline,
+    summary: original,
+    facts: facts2.filter((f) => f.kind !== "contact" && f.kind !== "link"),
+  };
+  const run = await tailorCv(input, quota ? {} : { available: false, fixtures: false });
+  const out = run.output ?? { facts: [] };
   let note: string | null = null;
-  const quota = original && wantAi && aiAvailable() ? takeAiQuota({ day: prof?.aiDay ?? null, count: prof?.aiCount ?? null }, new Date()) : null;
-  if (!original) note = "Gerçeklerinde özet olmadığı için özet yeniden yazılmadı.";
-  else if (!wantAi) note = "Özet yeniden yazılmadı (yapay zekâ ile yazım seçilmedi).";
-  else if (!aiAvailable()) note = "Yapay zekâ şu an kapalı; özet yeniden yazılmadı.";
-  else if (!quota) note = "Bugünkü yapay zekâ hakkın doldu; özet yeniden yazılmadı.";
-  else {
-    const have = new Set(cvProfile(p, ordered).skills);
-    const keywords = [...target.required, ...target.preferred].filter((i) => have.has(i)).map(skillName);
-    const written = await rewriteSummary({ original, jobTitle: row.title, keywords, facts: JSON.stringify(facts2.filter((f) => f.kind !== "contact" && f.kind !== "link").map((f) => f.data)) });
-    summary = written ? validateSummary(written, { facts: facts2, original }) : null;
-    if (summary === original) summary = null;
-    if (!summary) note = written ? "Yazılan özet gerçeklerinle doğrulanamadı (yeni bilgi içeriyordu); eski özet korundu." : "Yapay zekâ yanıt vermedi; özet yeniden yazılmadı.";
-  }
-  const tailored: CvDoc = summary ? { ...ordered, summary } : ordered;
+  if (!wantAi) note = "Yapay zekâ ile uyarlama seçilmedi; metinler değişmedi, yalnızca ilgili kayıtlar öne alındı.";
+  else if (!aiAvailable()) note = "Yapay zekâ şu an kapalı; metinler değişmedi, yalnızca ilgili kayıtlar öne alındı.";
+  else if (!quota) note = "Bugünkü yapay zekâ hakkın doldu; metinler değişmedi, yalnızca ilgili kayıtlar öne alındı.";
+  else if (run.source === "fallback") note = "Yapay zekâ yanıt vermedi ya da yazdıkları gerçeklerinle doğrulanamadı; metinler değişmedi, yalnızca ilgili kayıtlar öne alındı.";
+
+  // Aşamalar: yalnız sıra -> + özet -> + yeniden yazılan maddeler ve başlık satırı.
+  const orderOnly = applyTailor(facts2, out, false);
+  const orderedDoc = mk(orderOnly, tailorOrder(orderOnly, js));
+  const withSummary: CvDoc = out.summary ? { ...orderedDoc, summary: out.summary } : orderedDoc;
+  const full = applyTailor(facts2, out, true);
+  const tailored: CvDoc = { ...mk(full, tailorOrder(full, js)), ...(out.summary ? { summary: out.summary } : {}), ...(out.headline ? { headline: out.headline } : {}) };
+  const rewritten = rewrittenBullets(facts2, out);
 
   const pct = (cv: CvDoc) => Math.round(scoreCvDoc(p, cv, target, set)?.total0to100 ?? 0);
-  const stages = { before: pct(general), skills: pct(withSkills), order: pct(ordered), summary: pct(tailored) };
-  const up = movedUp(withSkills, ordered);
-  const lines = breakdown(stages, { skills: confirmed.length, moved: movedText(up), summary: !!summary });
+  const stages = { before: pct(general), skills: pct(withSkills), order: pct(orderedDoc), summary: pct(withSummary), bullets: pct(tailored) };
+  const up = movedUp(withSkills, tailored);
+  const lines = breakdown(stages, { skills: confirmed.length, moved: movedText(up), summary: !!out.summary, bullets: !!rewritten.length || !!out.headline });
 
-  const where = (a: Answer) => {
-    const f = evidenceOf(a);
-    const d = rec(f?.data);
-    return f ? `${a.skill}: “${(f.kind === "project" ? d.name : d.company) as string}” altına eklendi` : `${a.skill}: Beceriler bölümüne eklendi`;
-  };
-  const changes = [
-    ...confirmed.map(where),
-    ...(up.length ? [`Öne alındı: ${up.map((m) => m.key).join(", ")}`] : []),
-    summary ? "Özet ilana göre yeniden yazıldı." : "Özet değişmedi.",
-  ];
+  // Kullanıcı bu ilanda bölümleri kendi sıralamışsa yeniden uyarlamada o sıra korunur ("Varsayılan sıraya dön" sıfırlar).
+  const prev = await getJobCv(userId, jobId);
+  if (prev?.customOrder) Object.assign(tailored, { order: normalizeSectionOrder(prev.order), customOrder: true });
+  const shown: CvDoc = tailored;
 
   await db.transaction(async (tx) => {
     for (const [id, data] of patched) await tx.update(fact).set({ data: data as never, updatedAt: new Date() }).where(and(eq(fact.id, id), eq(fact.userId, userId)));
@@ -139,13 +151,12 @@ export async function buildJobCv(userId: string, jobId: string, answers: Answer[
 
   return {
     result: {
-      cv: tailored,
+      cv: shown,
+      general,
       before: stages.before,
-      after: stages.summary,
+      after: stages.bullets,
       breakdown: lines,
-      changes,
-      marks: { add: confirmed.map((a) => a.skill), up: up.map((m) => m.key), summary: summary ?? undefined },
-      oldSummary: summary ? original : null,
+      marks: { add: confirmed.map((a) => a.skill), up: up.map((m) => m.key), summary: out.summary, text: [...rewritten, ...(out.headline ? [out.headline] : [])] },
       note,
     },
   };
@@ -155,6 +166,21 @@ export async function buildJobCv(userId: string, jobId: string, answers: Answer[
 export async function getJobCv(userId: string, jobId: string): Promise<CvDoc | null> {
   const [r] = await db.select({ content: jobCv.content }).from(jobCv).where(and(eq(jobCv.userId, userId), eq(jobCv.jobId, jobId)));
   return (r?.content as CvDoc | undefined) ?? null;
+}
+
+/** İlana özel CV'nin bölüm sırasını yazar (yalnız job_cv; gerçekler ve genel CV sırası değişmez). `order` null = varsayılan (genel CV) sırasına dön. Kayıtlı belgeler eskidiği için "kaydedildi" işareti kalkar. */
+export async function setJobCvOrder(userId: string, jobId: string, order: readonly string[] | null): Promise<{ error: string } | { cv: CvDoc }> {
+  const content = await getJobCv(userId, jobId);
+  if (!content) return { error: "Önce ilana özel CV'yi hazırla." };
+  let next: CvDoc;
+  if (order) next = { ...content, order: normalizeSectionOrder(order) as SectionKey[], customOrder: true };
+  else {
+    const [prof] = await db.select({ o: profile.cvSectionOrder }).from(profile).where(eq(profile.userId, userId));
+    next = { ...content, order: normalizeSectionOrder(prof?.o) };
+    delete next.customOrder;
+  }
+  await db.update(jobCv).set({ content: next, savedAt: null, updatedAt: new Date() }).where(and(eq(jobCv.userId, userId), eq(jobCv.jobId, jobId)));
+  return { cv: next };
 }
 
 /** "Belgelerime kaydet": ilana özel CV'nin PDF + Word'ü bu ilanın belgelerine yazılır (mail dokunulmaz) ve başvuru belgeleri artık ondan üretilir. */

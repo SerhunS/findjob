@@ -237,3 +237,27 @@ Tester Jan 2020 – Dec 2021
   assert.deepEqual([ex[0].company, ex[0].location], ["Acme Robotics", "Izmir, Turkey"]);
   assert.equal(ex[1].location, "");
 });
+
+test("projeler: boş satırsız PDF'te 'Ad | Tarih' ve 'Ad|' satırları yeni proje başlatır; Communities ayrı bölüm", () => {
+  const text = [
+    "PROJECTS",
+    "Alpha Contest | May 2026",
+    "We built a drone system for the contest.",
+    "Python, Linux",
+    "Beta Avoidance Software for UAVs|",
+    "September 2025 - June 2026",
+    "A reactive route planner was developed.",
+    "Gamma App | November 2025",
+    "Built a desktop app.",
+    "SKILLS",
+    "Languages: Turkish (Native), English (Advanced)",
+    "COMMUNITIES",
+    "AI Community | November 2025 - August 2026",
+    "Vice President",
+  ].join("\n");
+  const d = extractCvRules(text);
+  const names = d.filter((x) => x.kind === "project").map((x) => (x.data as { name: string }).name);
+  assert.deepEqual(names, ["Alpha Contest", "Beta Avoidance Software for UAVs", "Gamma App"]);
+  const items = d.filter((x) => x.kind === "skill").flatMap((x) => (x.data as { items: string[] }).items);
+  assert.ok(!items.some((i) => /Vice President|Community/.test(i)));
+});

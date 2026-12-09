@@ -5,6 +5,7 @@ import { db } from "@/db";
 import evalSummary from "./fixtures/eval-summary.json";
 import { MAX_USERS } from "./constants";
 import { istanbulDay } from "./ai-quota";
+import { analysisCounts } from "./job-analysis-db";
 import { STALE_DAYS, perSourceRuns, kindOf, type AccuracyRow, type EvalSummary, type HealthData, isCorrect } from "./health";
 
 const rows = async <T>(q: ReturnType<typeof sql>) => (await db.execute(q)) as unknown as T[];
@@ -41,6 +42,7 @@ async function queryRaw(): Promise<Raw> {
         (select count(*) from company) company, (select count(*) from "user") users, (select count(*) from document) doc, (select count(*) from collect_run) runs`),
     rows<{ started_at: Date; finished_at: Date }>(sql`select started_at, finished_at from collect_run where trigger = 'cron' order by started_at desc limit 1`),
   ]);
+  const analysis = await analysisCounts(db);
   const runs = perSourceRuns(runRows.map((r) => ({ startedAt: new Date(r.started_at), sources: r.summary?.sources ?? [] })));
   const latest = runRows[0];
   const cron = cronRows[0];
@@ -53,6 +55,7 @@ async function queryRaw(): Promise<Raw> {
       companiesTotal: n(comp.total),
       companiesNoDisplayName: n(comp.no_name),
       runs,
+      analysis,
     },
     users: { count: n(u.users), limit: MAX_USERS, noFacts: n(u.no_facts), noSkills: n(u.no_skills), noCv: n(u.no_cv), docs7d: n(u.docs7), aiToday: n(u.ai_today), studentsTotal: n(uq.total), studentsVerified: n(uq.verified) },
     infra: {

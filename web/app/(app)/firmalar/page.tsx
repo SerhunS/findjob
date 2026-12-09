@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Building2 } from "lucide-react";
-import { and, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { PlaceFilter } from "@/components/place-filter";
@@ -9,24 +8,20 @@ import { SubTabs } from "@/components/sub-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { db } from "@/db";
-import { company, job, vote } from "@/db/schema";
 import { CompanyAddForm } from "@/components/company-add-form";
 import { InterestButton } from "@/components/interest-button";
-import { companyLabel } from "@/lib/company-name";
 import { interestedIds } from "@/lib/interest";
-import { likePattern, PAGE_SIZE, placeCondition } from "@/lib/job-query";
 import { placeByCode } from "@/lib/places";
-import { fmtScore, scoreFirm } from "@/lib/score";
-import { getScoreProfile } from "@/lib/score-data";
+import { ReqItem } from "@/components/req-list";
+import { fmtPct } from "@/lib/score";
+import { searchFirms } from "@/lib/firm-query";
 import { requireSession } from "@/lib/session";
-import { voteStatus, VOTE_STATUS_LABEL, type VoteStatus } from "@/lib/verify-parse";
+import { VOTE_STATUS_LABEL, type VoteStatus } from "@/lib/verify-parse";
 
 export const metadata: Metadata = { title: "Firmalar" };
 
 const BADGE: Record<VoteStatus, "ok" | "warn" | "muted"> = { verified: "ok", disputed: "warn", unverified: "muted" };
 const SHOWN_JOBS = 3;
-const JOB_CAP = 3000;
 
 const TABS = [
   { key: "ilanli", label: "İlanı olanlar" },
@@ -42,55 +37,9 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
   const q = (sp.q ?? "").trim().slice(0, 100);
   const page = Math.max(1, Math.min(1000, Math.floor(Number(sp.sayfa)) || 1));
 
-  // Konum: aynı kodlarla (lib/places); firmanın bu yerde açık ilanı varsa listelenir.
   const places = [...new Set([sp.yer ?? []].flat().filter((c) => placeByCode(c)))].slice(0, 10);
-  const inPlace = placeCondition(places);
-
-  const openJobs = sql<number>`count(${job.id})::int`;
-  const where = and(
-    q ? or(ilike(company.name, likePattern(q)), ilike(company.displayName, likePattern(q)), ilike(company.domain, likePattern(q))) : undefined,
-    inPlace && sql`exists (select 1 from ${job} where ${job.companyId} = ${company.id} and ${job.closedAt} is null and ${inPlace})`,
-  );
-  // shortcut: puan sıralaması için eşleşen tüm firmalar + açık ilanlar (en yeni JOB_CAP) JS'te puanlanır, sayfa JS'te kesilir; binlerce firmada önceden hesaplanmış puana geçilmeli.
-  const [all, jobRows, voteRows, prof] = await Promise.all([
-    db
-      .select({ id: company.id, name: company.name, displayName: company.displayName, city: company.city, country: company.country, n: openJobs.as("n"), ev: sql<string | null>`(select string_agg(e.value, ' ') from company_evidence e where e.company_id = ${company.id})`.as("ev") })
-      .from(company)
-      .leftJoin(job, and(eq(job.companyId, company.id), isNull(job.closedAt)))
-      .where(where)
-      .groupBy(company.id)
-      .having(active === "ilanli" ? sql`count(${job.id}) > 0` : undefined),
-    db
-      .select({ id: job.id, companyId: job.companyId, title: job.title, fields: job.fields, seniority: job.seniority, remote: job.remote, description: sql<string | null>`left(${job.description}, 4000)`, postedAt: job.postedAt, firstSeenAt: job.firstSeenAt, source: job.source, verified: sql<boolean>`${job.verifiedAt} is not null` })
-      .from(job)
-      .where(and(isNotNull(job.companyId), isNull(job.closedAt)))
-      .orderBy(desc(sql`coalesce(${job.postedAt}, ${job.firstSeenAt})`))
-      .limit(JOB_CAP),
-    db
-      .select({ id: vote.targetId, value: vote.value, n: sql<number>`count(*)::int` })
-      .from(vote)
-      .where(and(eq(vote.targetType, "company"), inArray(vote.value, ["ok", "wrong"])))
-      .groupBy(vote.targetId, vote.value),
-    getScoreProfile(user.id),
-  ]);
-  const counts = new Map<string, { ok: number; wrong: number }>();
-  for (const r of voteRows) counts.set(r.id, { ok: 0, wrong: 0, ...counts.get(r.id), [r.value]: r.n });
-  const status = (id: string) => voteStatus(counts.get(id)?.ok ?? 0, counts.get(id)?.wrong ?? 0);
-  const jobsBy = Map.groupBy(jobRows, (j) => j.companyId!);
-  const ranked = all
-    .map((c) => {
-      const js = jobsBy.get(c.id) ?? [];
-      const fs = prof ? scoreFirm(prof, js, { verified: status(c.id) === "verified", name: c.name, evidence: c.ev }) : null;
-      // Gösterilecek ilanlar: en uygun önce (kararlı: eşitlikte en yeni önce).
-      const at = new Map((fs?.order ?? []).map((id, i) => [id, i]));
-      const shownJobs = fs?.order ? [...js].sort((a, b) => at.get(a.id)! - at.get(b.id)!) : js;
-      return { ...c, label: companyLabel(c), fs, shownJobs };
-    })
-    .sort((a, b) => (b.fs?.score ?? -1) - (a.fs?.score ?? -1) || b.n - a.n || a.label.localeCompare(b.label, "tr"));
-  const total = ranked.length;
-  const rows = ranked.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const { rows, total, pages } = await searchFirms({ active: active as "ilanli" | "tumu", q, places, page }, user.id);
   const starred = await interestedIds(user.id, "company", rows.map((r) => r.id));
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const href = (p: number) => {
     const u = new URLSearchParams();
     if (active !== "ilanli") u.set("sekme", active);
@@ -132,14 +81,28 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
                       <Link href={`/firmalar/${encodeURIComponent(c.id)}`} className="text-accent-text underline-offset-4 hover:underline">{c.label}</Link>
                     </h3>
                     {c.fs && c.fs.reasons.length > 0 && <p className="text-xs text-fg-muted">{c.fs.reasons.join(" · ")}</p>}
+                    {c.dokum && (c.dokum.lines.length > 0 || c.dokum.sector) && (
+                      <details className="text-xs" data-testid="firma-dokum">
+                        <summary className="cursor-pointer text-fg-muted">Puan dökümü</summary>
+                        <div className="mt-1 grid gap-1">
+                          {c.dokum.sector && <p><strong>Sektör:</strong> {c.dokum.sector}</p>}
+                          {c.dokum.lines.length > 0 && (
+                            <>
+                              <p className="text-fg-muted">En uygun ilan: {c.dokum.jobTitle}</p>
+                              <ul className="grid gap-0.5">{c.dokum.lines.map((l) => <ReqItem key={`${l.kind}|${l.text}`} line={l} />)}</ul>
+                            </>
+                          )}
+                        </div>
+                      </details>
+                    )}
                   </div>
                   <p className="flex flex-wrap gap-1.5">
                     {c.fs && (
-                      <Badge variant={c.fs.score >= 8 ? "ok" : "default"} className="tabular-nums" data-testid="firma-puan" title="Profiline uygunluk puanı">
-                        {fmtScore(c.fs.score)}/10
+                      <Badge variant={c.fs.score >= 80 ? "ok" : "default"} className="tabular-nums" data-testid="firma-puan" title="Profiline uygunluk puanı">
+                        {fmtPct(c.fs.score)}
                       </Badge>
                     )}
-                    <Badge variant={BADGE[status(c.id)]} data-testid="firma-dogrulama">{VOTE_STATUS_LABEL[status(c.id)]}</Badge>
+                    <Badge variant={BADGE[c.status]} data-testid="firma-dogrulama">{VOTE_STATUS_LABEL[c.status]}</Badge>
                     <Badge variant={c.n > 0 ? "default" : "muted"}>{c.n} açık ilan</Badge>
                   </p>
                 </div>

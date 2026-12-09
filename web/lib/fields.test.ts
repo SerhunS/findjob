@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { detectFields, isTechJob } from "./fields";
+import { classifyTitle, detectFields, isEngineeringJob, isNonSoftwareEngineering, isTechJob } from "./fields";
 
 const has = (title: string, f: string, d = "") => assert.ok(detectFields(title, d).includes(f as never), `${title} -> ${detectFields(title, d)}`);
 
@@ -59,8 +59,6 @@ test("isTechJob", () => {
   assert.equal(isTechJob("Data Analyst"), true);
 });
 
-import { classifyTitle } from "./fields";
-
 test("teknik olmayan unvanlar elenir, teknikler kalır (≥20 unvan)", () => {
   const out = [
     "Industry Executive, Intel Community (AI Transformation)",
@@ -105,4 +103,39 @@ test("classifyTitle: mühendis unvanlı teknik olmayan sözcük belirsizdir", ()
   assert.equal(classifyTitle("Customer Success Engineer, Data Cloud"), "ambiguous");
   assert.equal(classifyTitle("Account Executive, Data Cloud"), "non_tech");
   assert.equal(classifyTitle("Backend Developer"), "tech");
+});
+
+test("S-4: mobil teknisyen / servis / mekanik unvanları Mobil (uygulama) alanı almaz; gerçek mobil unvanlar alır", () => {
+  for (const t of ["Otokoç Kamyon-Mekanik Mobil Teknisyeni", "Mobil Servis Teknisyeni", "Mobile Technician", "Servis Teknisyeni (Mobil Ekip)", "Mobil Usta"]) assert.deepEqual(detectFields(t), [], t);
+  has("Mobil Uygulama Geliştirici", "mobile");
+  has("Android Developer", "mobile");
+  has("Mobile Technician - iOS App Testing", "mobile");
+});
+
+test("meslek: yazılım dışı mühendislikler alan almaz (elektrik/elektronik/bakım/gıda...), gömülü yazılım/firmware/network kalır", () => {
+  for (const t of [
+    "Elektrik Elektronik Mühendisi",
+    "Elektrik Elektronik Mühendisi (Gömülü Sistemler)",
+    "Elektrik Bakım Mühendisi",
+    "Elektronik Tasarım Mühendisi (PCB)",
+    "Electronics Engineer - FPGA",
+    "Electrical Engineer, Embedded Systems",
+    "Gıda Mühendisi",
+    "Makine Mühendisi",
+    "Bakım Mühendisi (Network Altyapı)",
+    "Üretim Mühendisi - Mikro Kontrolcü",
+  ])
+    assert.deepEqual(detectFields(t), [], t);
+  has("Gömülü Yazılım Mühendisi", "embedded");
+  has("Embedded Software Engineer", "embedded");
+  has("Firmware Engineer", "embedded");
+  has("Network Engineer", "network");
+  has("Endüstri 4.0 Yazılım Geliştirici", "backend");
+  assert.ok(detectFields("Yazılım Kalite Mühendisi").length > 0);
+  assert.equal(isNonSoftwareEngineering("Gömülü Yazılım Mühendisi"), false);
+  assert.equal(isNonSoftwareEngineering("Elektrik Elektronik Mühendisi"), true);
+  assert.equal(isNonSoftwareEngineering("Makine Öğrenmesi Mühendisi"), false);
+  // Toplama bu ilanları yine saklar (mühendislik unvanı), yalnız yazılım alanı almazlar.
+  assert.equal(isEngineeringJob("Elektrik Elektronik Mühendisi"), true);
+  assert.equal(classifyTitle("Elektrik Elektronik Mühendisi"), "non_tech");
 });

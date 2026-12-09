@@ -57,3 +57,13 @@ test("deneyim teknolojileri: varsa son madde olarak 'Technologies: ...' çizilir
   assert.deepEqual(bullets(["Kafka", "Redis"]), ["A", "Technologies: Kafka, Redis"]);
   assert.deepEqual(bullets([]), ["A"]);
 });
+
+test("cvParts: bölümler cv.order sırasında; boş bölümler atlanır; cvBlocks aynı sırayı düz listeler", async () => {
+  const { cvParts, cvBlocks } = await import("./cv-doc");
+  const { SYNTH_FACTS, SYNTH_NAME } = await import("./fixtures/cv-synthetic");
+  const cv = { ...buildCvDoc({ name: SYNTH_NAME, facts: SYNTH_FACTS, field: "all_engineering" }), order: ["language", "project"] as never };
+  const keys = cvParts(cv).sections.map((x) => x.key);
+  assert.ok(keys.indexOf("language") < keys.indexOf("project") && keys.indexOf("project") < keys.indexOf("summary"));
+  assert.deepEqual(cvBlocks(cv).filter((b) => b.t === "heading").length, keys.length);
+  assert.equal(cvParts({ ...cv, projects: [] }).sections.some((x) => x.key === "project"), false);
+});

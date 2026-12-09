@@ -1,13 +1,12 @@
 // İlana özel CV (G3): saf kısım. Seçim = bölüm içi kayıt sırası (en ilgili önce), özet yeniden yazımı ve doğrulaması, puan farkı dökümü.
 // Hiçbir şey uydurulmaz: yeni beceri yalnız kullanıcının "Var" dediğinden gelir; özet yalnız gerçeklerdeki bilgiyle yazılabilir.
-import { aiChat } from "./ai";
 import type { CvDoc } from "./cv-doc";
 import { findSkills } from "./skills";
 
 export type IdFact = { id: string; kind: string; data: unknown };
 export type JobSkills = { required: number[]; preferred: number[] };
-/** Önizleme vurguları: add = eklenen beceri adları (yeşil vurgu), up = öne alınan kayıt adları (↑), summary = yeniden yazılmış özet (yeşil vurgu). */
-export type CvMarks = { add: string[]; up: string[]; summary?: string };
+/** Önizleme vurguları: add = eklenen beceri adları (yeşil vurgu), up = öne alınan kayıt adları (↑), summary = yeniden yazılmış özet, text = yeniden yazılan diğer metinler (madde, başlık satırı; hepsi yeşil vurgu). */
+export type CvMarks = { add: string[]; up: string[]; summary?: string; text?: string[] };
 
 const REQUIRED_WEIGHT = 2; // puanlayıcıdaki requiredBoost ile aynı ruh: gerekli beceri tercih edilenin iki katı
 const rec = (d: unknown) => (d && typeof d === "object" ? (d as Record<string, unknown>) : {});
@@ -67,24 +66,59 @@ export function movedText(m: { label: string }[]): string {
 }
 
 // ---- Puan farkı ----
-/** Aşama aşama (yuvarlanmış 0–100) puanlar: genel CV, + onaylı beceriler, + sıralama, + özet. */
-export type Stages = { before: number; skills: number; order: number; summary: number };
+/** Aşama aşama (yuvarlanmış 0–100) puanlar: genel CV, + onaylı beceriler, + sıralama, + özet, + yeniden yazılan maddeler/başlık. */
+export type Stages = { before: number; skills: number; order: number; summary: number; bullets: number };
 export type Line = { points: number; text: string };
 
 export const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 
 /** Puanın nereden geldiği. Her satırın puanı iki aşama farkıdır; uygulanmayan aşama 0 fark verir ve satırı olmaz, toplam = son − ilk. */
-export function breakdown(st: Stages, n: { skills: number; moved: string; summary: boolean }): Line[] {
+export function breakdown(st: Stages, n: { skills: number; moved: string; summary: boolean; bullets: boolean }): Line[] {
   return [
     n.skills ? { points: st.skills - st.before, text: `'Bende var' dediğin ${n.skills} beceri eklendi` } : null,
     n.moved ? { points: st.order - st.skills, text: `ilgili ${n.moved} öne alındı` } : null,
     n.summary ? { points: st.summary - st.order, text: "özet ilandaki anahtar kelimeleri içeriyor" } : null,
+    n.bullets ? { points: st.bullets - st.summary, text: "maddeler ilana göre uyarlandı" } : null,
   ].filter((x): x is Line => !!x);
 }
 
-// ---- Özet ----
+// ---- Metin dayalılığı (özet, başlık satırı, maddeler) ----
 const allStrings = (v: unknown): string[] => (typeof v === "string" ? [v] : Array.isArray(v) ? v.flatMap(allStrings) : v && typeof v === "object" ? Object.values(v).flatMap(allStrings) : []);
 export const SUMMARY_MAX = 600;
+export const BULLET_MAX = 300;
+export const HEADLINE_MAX = 90;
+const tokens = (s: string) => s.match(/[\p{L}\p{N}+#.]+/gu) ?? [];
+const trimDots = (w: string) => w.toLowerCase().replace(/\.+$/, "");
+
+/** Bir kaydın (ya da tüm gerçeklerin) bütün metinleri: yeniden yazılan metnin dayanabileceği tek kaynak. */
+export const knownText = (...parts: unknown[]): string => parts.flatMap(allStrings).join("\n");
+
+/** Kesin kurallar: metindeki her sayı, beceri (lib/skills) ve cümle ortasındaki büyük harfli özel ad `known` metninde de geçmeli. */
+export function checkGrounded(text: string, known: string): boolean {
+  const words = new Set(tokens(known).map(trimDots));
+  const has = (w: string) => words.has(trimDots(w));
+  if ((text.match(/\d+(?:[.,]\d+)?/g) ?? []).some((n) => !has(n))) return false;
+  const knownSkills = new Set([...findSkills(known), ...findSkills(known, { loose: true })]);
+  if (findSkills(text).some((i) => !knownSkills.has(i))) return false;
+  for (const m of text.matchAll(/(?<![\p{L}\p{N}])\p{Lu}[\p{L}\p{N}+#.-]+/gu)) {
+    const start = m.index === 0 || /[.!?]\s+$/.test(text.slice(0, m.index));
+    if (!start && !has(m[0])) return false;
+  }
+  return true;
+}
+
+// Bağlaç/edat gibi içerik taşımayan sözcükler: "using", "with"... yeniden yazımda serbest.
+const GLUE = new Set("with using that this from into across over under while also their they them which where when what then than through within about after before each both such more most only used uses based have been being were your ours".split(" "));
+const stem = (w: string) => (w.length >= 6 ? w.slice(0, 5) : w);
+const contentWords = (s: string) => (s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => w.length >= 4 && !GLUE.has(w));
+
+/** İçerik sözcüklerinin en az %70'i kaynakta olmalı (kök karşılaştırması: "optimized"/"optimizing"). Hiç içerik sözcüğü yoksa geçer. */
+// shortcut: kök = ilk 5 harf (≥6 harfli sözcükte); gerçek bir kök çıkarıcı yok. Sayı/beceri/özel ad denetimi (checkGrounded) zaten kesin.
+export function ratioOk(text: string, known: string, min = 0.7): boolean {
+  const have = new Set(contentWords(known).map(stem));
+  const w = contentWords(text);
+  return !w.length || w.filter((x) => have.has(stem(x))).length / w.length >= min;
+}
 
 /**
  * Yeniden yazılmış özeti doğrular; geçerse temizlenmiş metin, yoksa null (çağıran eski özeti korur).
@@ -93,25 +127,76 @@ export const SUMMARY_MAX = 600;
 export function validateSummary(text: string, o: { facts: { data: unknown }[]; original: string }): string | null {
   const t = text.replace(/\s+/g, " ").trim();
   if (!t || t.length > SUMMARY_MAX) return null;
-  const known = [o.original, ...o.facts.flatMap((f) => allStrings(f.data))].join("\n");
-  const words = new Set((known.match(/[\p{L}\p{N}+#.]+/gu) ?? []).map((w) => w.toLowerCase().replace(/\.+$/, "")));
-  const has = (w: string) => words.has(w.toLowerCase().replace(/\.+$/, ""));
-  if ((t.match(/\d+(?:[.,]\d+)?/g) ?? []).some((n) => !has(n))) return null;
-  const knownSkills = new Set([...findSkills(known), ...findSkills(known, { loose: true })]);
-  if (findSkills(t).some((i) => !knownSkills.has(i))) return null;
-  for (const m of t.matchAll(/(?<![\p{L}\p{N}])\p{Lu}[\p{L}\p{N}+#.-]+/gu)) {
-    const start = m.index === 0 || /[.!?]\s+$/.test(t.slice(0, m.index));
-    if (!start && !has(m[0])) return null;
-  }
-  return t;
+  return checkGrounded(t, knownText(o.original, o.facts.map((f) => f.data))) ? t : null;
 }
 
-const PROMPT = `You rewrite a candidate's professional summary for one job. Use ONLY the facts provided. Never add skills, tools, companies, schools, numbers, years or achievements that are not in the facts or the original summary. You may reorder, shorten and emphasise the given KEYWORDS the candidate really has. Keep the language of the original summary, at most 3 sentences and 500 characters. Reply as JSON: {"summary":"..."}`;
+/** Üst çubuktaki başlık satırı: tek satır, kısa, gerçeklerdeki bilgiyle sınırlı; sözcüklerin çoğu kaynakta geçmeli. */
+export function validateHeadline(text: string, o: { facts: { data: unknown }[]; original: string }): string | null {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (!t || t.length > HEADLINE_MAX) return null;
+  const known = knownText(o.original, o.facts.map((f) => f.data));
+  return checkGrounded(t, known) && ratioOk(t, known) ? t : null;
+}
 
-/** Yapay zekâ (OpenAI uyumlu) ile özeti yeniden yazar; hata/boş yanıtta null. AI_FIXTURES=1 (yalnız testte): ağ yerine sabit, doğrulamadan geçen bir yazım. */
-export async function rewriteSummary(o: { original: string; jobTitle: string; keywords: string[]; facts: string }, fetchImpl?: typeof fetch): Promise<string | null> {
-  if (process.env.AI_FIXTURES === "1") return o.keywords.length ? `${/[.!?]$/.test(o.original) ? o.original : `${o.original}.`} Hands-on experience with ${o.keywords.slice(0, 3).join(", ")}.` : null;
-  const r = await aiChat({ system: PROMPT, user: JSON.stringify({ original: o.original, job: o.jobTitle, KEYWORDS: o.keywords, facts: o.facts.slice(0, 6000) }), json: true, temperature: 0.2, fetchImpl });
-  const s = r && typeof r === "object" ? (r as { summary?: unknown }).summary : null;
-  return typeof s === "string" ? s : null;
+/**
+ * Yeniden yazılmış tek madde: kendi kaynak kaydının metinlerine dayanmalı (başka kayıttaki beceri/sayı/ad geçmez),
+ * ≥%70 içerik sözcüğü kaynakta, uzunluk sınırlı. `orig`le aynıysa geçer.
+ */
+export function validateBullet(text: string, o: { orig: string; source: string }): string | null {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (t === o.orig) return t;
+  if (!t || t.length > Math.min(BULLET_MAX, Math.max(o.orig.length * 2, o.orig.length + 80))) return null;
+  return checkGrounded(t, o.source) && ratioOk(t, o.source) ? t : null;
+}
+
+// ---- Madde/teknoloji/beceri sıralaması ve uygulama ----
+/** Bir deneyim/projenin CV'de görünen maddeleri (projede açıklama ilk madde; cv-doc buildCvDoc ile aynı). */
+export function sourceBullets(f: IdFact): string[] {
+  const d = rec(f.data);
+  const b = strs(d.bullets).map((x) => x.trim()).filter(Boolean);
+  return f.kind === "project" ? [...strs(d.description).map((x) => x.trim()).filter(Boolean), ...b] : b;
+}
+
+/** Kısa bir metnin (madde, teknoloji adı, beceri) ilana ilgisi; `loose` = tek başına terim listesi. */
+export function textRelevance(text: string, js: JobSkills, loose = false): number {
+  const have = new Set(findSkills(text, loose ? { loose: true } : undefined));
+  return js.required.filter((i) => have.has(i)).length * REQUIRED_WEIGHT + js.preferred.filter((i) => have.has(i)).length;
+}
+
+/** Kararlı sıralama: ilgisi yüksek öne, eşitlikte kullanıcının sırası. */
+export const byRelevance = <T,>(items: T[], score: (x: T) => number): T[] => items.map((x, n) => ({ x, n, r: score(x) })).sort((a, b) => b.r - a.r || a.n - b.n).map((e) => e.x);
+
+/** Beceri tarafı çıktısı: kayıt başına yeni madde listesi (her biri özgün maddenin `from` dizinine bağlı), teknoloji ve beceri öğesi sırası. */
+export type FactEdit = { id: string; bullets?: { from: number; text: string }[]; tech?: string[]; items?: string[] };
+export type TailorOutput = { facts: FactEdit[]; summary?: string; headline?: string };
+
+/**
+ * Çıktıyı gerçeklerin kopyasına uygular (veritabanındaki gerçeklere dokunulmaz). `text=false`: maddelerin yalnız sırası uygulanır, metni özgün kalır.
+ * Projede açıklama maddelere katıldığı için boşaltılır (CV'de zaten ilk madde).
+ */
+export function applyTailor(facts: IdFact[], out: TailorOutput, text: boolean): IdFact[] {
+  const by = new Map(out.facts.map((e) => [e.id, e]));
+  return facts.map((f) => {
+    const e = by.get(f.id);
+    if (!e) return f;
+    const d = { ...rec(f.data) };
+    if (e.bullets) {
+      const src = sourceBullets(f);
+      d.bullets = e.bullets.map((b) => (text ? b.text : src[b.from]));
+      if (f.kind === "project") d.description = "";
+    }
+    if (e.tech) d.tech = e.tech;
+    if (e.items) d.items = e.items;
+    return { ...f, data: d };
+  });
+}
+
+/** Yeniden yazılan (özgününden farklı) maddeler: önizlemede yeşil. */
+export function rewrittenBullets(facts: IdFact[], out: TailorOutput): string[] {
+  const by = new Map(facts.map((f) => [f.id, f]));
+  return out.facts.flatMap((e) => {
+    const f = by.get(e.id);
+    const src = f ? sourceBullets(f) : [];
+    return (e.bullets ?? []).filter((b) => b.text !== src[b.from]).map((b) => b.text);
+  });
 }

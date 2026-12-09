@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildCvDoc } from "./cv-doc";
-import { breakdown, movedText, movedUp, relevance, signed, tailorOrder, validateSummary, type IdFact } from "./cv-tailor";
+import { breakdown, movedText, movedUp, relevance, signed, tailorOrder, validateBullet, validateHeadline, validateSummary, type IdFact } from "./cv-tailor";
 import { cvAsFacts, scoreCvDoc } from "./cv-score";
 import { applyTextScores, buildProfileCtx, prepareJob, scoreJob, type JobCtx } from "./score";
 import { findSkills } from "./skills";
@@ -67,16 +67,31 @@ test("validateSummary: uydurma beceri, şirket, okul, sayı ve fazla uzunluk red
   assert.equal(validateSummary("   ", KNOWN), null);
 });
 
+test("validateBullet/validateHeadline: kaynağa dayalı yeniden yazım geçer, uydurma ve kaynak dışı sözcük yığını reddedilir", () => {
+  const source = "Built services with Docker and Kafka for Yeni AS. Handled 40 requests";
+  const orig = "Built services with Docker and Kafka";
+  assert.equal(validateBullet("Built Docker and Kafka services for Yeni AS", { orig, source }), "Built Docker and Kafka services for Yeni AS");
+  assert.equal(validateBullet(orig, { orig, source }), orig); // aynısı geçer
+  assert.equal(validateBullet("Built services with Docker, Kafka and Redis", { orig, source }), null); // Redis yok
+  assert.equal(validateBullet("Built services with Docker and Kafka handling 400 requests", { orig, source }), null); // 400 yok
+  assert.equal(validateBullet("Built services with Docker and Kafka for Mavi AS", { orig, source }), null); // özel ad yok
+  assert.equal(validateBullet("Directed marketing teams across several continents", { orig, source }), null); // sözcüklerin %70'i yok
+  assert.equal(validateHeadline("Backend Developer | Docker", { facts: FACTS, original: "Backend Developer" }), "Backend Developer | Docker");
+  assert.equal(validateHeadline("Backend Developer | Kubernetes", { facts: FACTS, original: "Backend Developer" }), null);
+  assert.equal(validateHeadline("x".repeat(100), { facts: FACTS, original: "" }), null);
+});
+
 test("breakdown: satır puanları aşama farklarıdır ve toplamı son − ilk; uygulanmayan aşama satır üretmez", () => {
-  const st = { before: 54, skills: 63, order: 63, summary: 71 };
-  const l = breakdown(st, { skills: 3, moved: "2 proje", summary: true });
-  assert.deepEqual(l.map((x) => x.points), [9, 0, 8]);
-  assert.equal(l.reduce((a, x) => a + x.points, 0), st.summary - st.before);
+  const st = { before: 54, skills: 63, order: 63, summary: 71, bullets: 74 };
+  const l = breakdown(st, { skills: 3, moved: "2 proje", summary: true, bullets: true });
+  assert.deepEqual(l.map((x) => x.points), [9, 0, 8, 3]);
+  assert.equal(l.reduce((a, x) => a + x.points, 0), st.bullets - st.before);
   assert.match(l[0].text, /3 beceri eklendi/);
   assert.match(l[1].text, /2 proje öne alındı/);
   assert.match(l[2].text, /özet/);
-  assert.deepEqual(breakdown({ before: 50, skills: 50, order: 50, summary: 50 }, { skills: 0, moved: "", summary: false }), []);
-  assert.deepEqual(breakdown({ before: 50, skills: 50, order: 50, summary: 47 }, { skills: 0, moved: "", summary: true }).map((x) => x.points), [-3]);
+  assert.equal(l[3].text, "maddeler ilana göre uyarlandı");
+  assert.deepEqual(breakdown({ before: 50, skills: 50, order: 50, summary: 50, bullets: 50 }, { skills: 0, moved: "", summary: false, bullets: false }), []);
+  assert.deepEqual(breakdown({ before: 50, skills: 50, order: 50, summary: 47, bullets: 47 }, { skills: 0, moved: "", summary: true, bullets: false }).map((x) => x.points), [-3]);
   assert.equal(signed(17), "+17");
   assert.equal(signed(-3), "−3");
   assert.equal(signed(0), "+0");

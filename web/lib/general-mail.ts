@@ -2,7 +2,7 @@
 import { aiChat } from "./ai";
 import { claimOf, countWords, MAIL_MAX_WORDS, rankFacts, validateMailBody, type MailInput } from "./apply-mail";
 import type { Lang } from "./cv-doc";
-import { ALL_ENGINEERING, FIELDS } from "./taxonomy";
+import { ALL_ENGINEERING, FIELDS, professionOf } from "./taxonomy";
 
 /** HR/genel adres önceliği: ik@, hr@, kariyer@, careers@… yoksa ilk adres. Gelen liste zaten kanıt sırasında. */
 const HR_RE = /^(ik|hr|insan|kariyer|career|careers|jobs|job|recruit|recruitment|talent|işe|ise)[a-z._-]*@/i;
@@ -25,8 +25,8 @@ const safeHost = (u: string) => {
 };
 
 /** Profil alanları -> "Backend, Frontend, Mobil" (en çok 3). */
-export function fieldsText(fields: string[], lang: Lang): string {
-  if (!fields.length || fields.includes(ALL_ENGINEERING)) return lang === "en" ? "engineering" : "mühendislik";
+export function fieldsText(fields: string[], lang: Lang, profession?: string | null): string {
+  if (!fields.length || fields.includes(ALL_ENGINEERING)) return professionOf(profession).mail[lang];
   return fields.slice(0, 3).map((f) => FIELDS.find((x) => x.id === f)?.label ?? f).join(", ");
 }
 
@@ -50,8 +50,8 @@ const T = {
 export const generalSubject = (lang: Lang, company: string) => (lang === "en" ? `General application: ${company}` : `Genel başvuru: ${company}`);
 
 /** Doğrulayıcı için kaynak: şablon cümlesi ve alan adları "bilinen" sayılsın diye ilan metni yerine geçer. */
-export function generalInput(o: { lang: Lang; name: string; company: string; fields: string[]; facts: MailInput["facts"]; links: string[] }): MailInput {
-  const f = fieldsText(o.fields, o.lang);
+export function generalInput(o: { lang: Lang; name: string; company: string; fields: string[]; profession?: string | null; facts: MailInput["facts"]; links: string[] }): MailInput {
+  const f = fieldsText(o.fields, o.lang, o.profession);
   return { lang: o.lang, name: o.name, jobTitle: f, company: o.company, where: "", ad: `${T[o.lang].intro(o.company, f)} ${f}`, facts: o.facts, links: o.links };
 }
 
