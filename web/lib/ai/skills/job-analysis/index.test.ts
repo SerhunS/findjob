@@ -108,6 +108,14 @@ test("validate: yazılım değilse alan boşalır; isSoftware alansız true olam
   assert.deepEqual([b.isSoftware, b.fields], [false, []]);
 });
 
+test("validate: yapay zekâ gömülü/network dese de meslek etiketi yazılım dışı mühendislikse isSoftware=false (listelerden elenir); gömülü yazılım kalır", () => {
+  const base = { requirements: [{ kind: "skill", text: "HACCP", quote: "HACCP ve ISO 22000", must: true }], responsibilities: [], seniority: "mid", isSoftware: true, fields: ["embedded", "network"] };
+  const ee = validateAnalysis({ ...base, occupation: "Elektrik Elektronik Mühendisi" } as unknown as JobAnalysis, input(gida))!;
+  assert.deepEqual([ee.isSoftware, ee.fields], [false, []]);
+  const sw = validateAnalysis({ ...base, occupation: "Gömülü Yazılım Mühendisi" } as unknown as JobAnalysis, { ...input(gida), title: "Gömülü Yazılım Mühendisi" })!;
+  assert.deepEqual([sw.isSoftware, sw.fields], [true, ["embedded", "network"]]);
+});
+
 test("validate: önemsiz olmayan ilanda geçerli şart kalmazsa reddedilir; kısa ilanda kabul", () => {
   const fake = { requirements: [{ kind: "skill", text: "Kubernetes", quote: "Kubernetes deneyimi", must: true }], responsibilities: [], occupation: "X", isSoftware: false, fields: [], seniority: "unknown" } as unknown as JobAnalysis;
   assert.equal(validateAnalysis(fake, input(gida)), null);

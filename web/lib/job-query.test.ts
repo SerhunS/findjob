@@ -5,7 +5,7 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import { FIELD_IDS } from "./taxonomy";
 import { placeCondition, jobConditions, jobHref, jobOrder, likePattern, parseJobParams } from "./job-query";
 
-const profile = { seniority: ["intern"], fields: ["all_engineering"], remoteOk: false, locations: [] as string[] };
+const profile = { seniority: ["intern"], profession: "computer_software", fields: ["all_engineering"], remoteOk: false, locations: [] as string[] };
 const now = new Date("2026-12-05T12:00:00Z");
 const render = (f: ReturnType<typeof parseJobParams>) => new PgDialect().sqlToQuery(and(...jobConditions(f, now))!);
 
@@ -154,4 +154,30 @@ test("uzaktan da gelsin: ülkeye bağlı tr_eligible=unknown uzaktan ilanlar gel
   assert.match(q.sql, /not \(coalesce\("job"\."tr_eligible", 'unknown'\) = 'unknown' and coalesce\(cardinality\("job"\."country_codes"\), 0\) > 0\)/);
   assert.ok(q.params.includes("remote"));
   assert.doesNotMatch(new PgDialect().sqlToQuery(placeCondition(["TR-35"], false, false)!).sql, /tr_eligible/);
+});
+
+test("meslek: yeni/tümü sekmelerinde alan seçilmese de mesleğin alanlarıyla kesişim ve analiz süzgeci (isSoftware=false elenir) uygulanır; profili olmayana uygulanmaz", () => {
+  const withProfile = (sekme: string, extra: Record<string, string> = {}) => render(parseJobParams({ f: "1", sekme, ...extra }, { ...profile, fields: [] }));
+  for (const sekme of ["yeni", "tumu"]) {
+    const q = withProfile(sekme);
+    assert.ok(q.sql.includes("&&"), sekme);
+    for (const id of FIELD_IDS) assert.ok(q.params.includes(id), `${sekme} ${id}`);
+    assert.ok(q.sql.includes("job_analysis") && q.sql.includes("isSoftware"), sekme);
+    const none = render(parseJobParams({ f: "1", sekme }, null)); // profil yok: tüm ilanlar
+    assert.ok(!none.sql.includes("job_analysis") && !none.sql.includes("&&"), sekme);
+  }
+  // Başvurulan/gizlenen: kullanıcının kendi kaydı, meslek süzgeci yok
+  for (const sekme of ["basvurulan", "gizlenen"]) {
+    const q = withProfile(sekme);
+    assert.ok(!q.sql.includes("job_analysis") && !q.sql.includes("&&"), sekme);
+  }
+  // Somut alan seçimi: yalnız o alan (meslek alanları parametre olarak eklenmez) ama analiz süzgeci yine var
+  const q = withProfile("tumu", { alan: "backend" });
+  assert.ok(q.sql.includes("job_analysis") && !q.params.includes("qa"));
+  // Profil varsayılanı: all_engineering profilin mesleğine açılır
+  const d = render(parseJobParams({ sekme: "tumu" }, profile));
+  assert.ok(FIELD_IDS.every((id) => d.params.includes(id)) && !d.params.includes("all_engineering"));
+  assert.equal(parseJobParams({}, profile).profession, "computer_software");
+  assert.equal(parseJobParams({}, { ...profile, profession: undefined }).profession, "computer_software");
+  assert.equal(parseJobParams({}, null).profession, null);
 });

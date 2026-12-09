@@ -7,7 +7,7 @@ import type { SkillChat } from "./ai/skill";
 import { analyseJob } from "./ai/skills/job-analysis";
 import { ANALYSIS_VERSION, DESC_CAP, HASH_SQL, TRIVIAL_CHARS, rulesAnalysis, type AnalysisInput, type AnalysisSource, type RuleInputs, type StoredAnalysis } from "./job-analysis";
 import { budgetLeft, utcDayStart } from "./seniority-ai";
-import { FIELD_IDS } from "./taxonomy";
+import { expandedFieldsSql } from "./profession-sql";
 
 type Db = PostgresJsDatabase<any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const rows = async <T>(d: Db, q: ReturnType<typeof sql>) => (await d.execute(q)) as unknown as T[];
@@ -87,8 +87,8 @@ export async function analyseRules(d: Db, o: RunOpts = {}): Promise<RulesResult>
   return { written };
 }
 
-/** Profil filtresi (lib/job-query jobConditions): ilan seviyesi profil seviyelerinden biri ve ilan alanı profil alanlarıyla kesişiyor ("all_engineering" = 12 yazılım/BT alanı). */
-const MATCHES = sql`exists (select 1 from profile p where j.seniority = any(p.seniority) and j.fields && (case when 'all_engineering' = any(p.fields) then array[${sql.join(FIELD_IDS.map((f) => sql`${f}`), sql`, `)}]::text[] else p.fields end))`;
+/** Profil filtresi (lib/job-query jobConditions): ilan seviyesi profil seviyelerinden biri ve ilan alanı profil alanlarıyla kesişiyor ("Tüm alanlar" = mesleğin alanları, lib/profession-sql). */
+const MATCHES = sql`exists (select 1 from profile p where j.seniority = any(p.seniority) and j.fields && ${expandedFieldsSql("p")})`;
 
 export type AiResult = { asked: number; upgraded: number; failed: number; skipped?: string };
 export type AiOpts = RunOpts & { chat?: SkillChat };

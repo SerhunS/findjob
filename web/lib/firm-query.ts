@@ -3,10 +3,11 @@ import { and, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "../db";
 import { company, companyEvidence, job, userJobScore, vote } from "../db/schema";
 import { companyLabel } from "./company-name";
-import { likePattern, PAGE_SIZE, placeCondition } from "./job-query";
+import { getProfileDefaults, inProfession, likePattern, PAGE_SIZE, placeCondition } from "./job-query";
 import { firmFromScored, scoreFirmWithoutJobs, type FirmScore, type MatchResult } from "./score";
 import { getScoreProfile } from "./score-data";
 import { ensureFresh } from "./score-store";
+import { DEFAULT_PROFESSION } from "./taxonomy";
 import { voteStatus } from "./verify-parse";
 
 export type FirmRow = { id: string; name: string; displayName: string | null; n: number; label: string; fs: FirmScore | null; shownJobs: { id: string; title: string }[]; status: ReturnType<typeof voteStatus> };
@@ -20,9 +21,10 @@ export async function searchFirms(o: { active: "ilanli" | "tumu"; q: string; pla
   );
   // Puan: kayıtlı puanlar (lib/score-store; /ilanlar "Tümü" sekmesiyle aynı profil kümesi). Firma puanı = en iyi ilanın puanı (+0,5 doğrulandıysa, en çok 10), SQL'de hesaplanıp sıralanır ve sayfalanır.
   const t0 = Date.now();
-  const scored = await ensureFresh(me);
+  const [scored, defaults] = await Promise.all([ensureFresh(me), getProfileDefaults(me)]);
   const t1 = Date.now();
-  const openJobs = db.select({ companyId: job.companyId, n: sql<number>`count(*)::int`.as("n") }).from(job).where(isNull(job.closedAt)).groupBy(job.companyId).as("oj");
+  // Açık ilan sayısı yalnız profilin mesleği içindeki ilanları sayar (meslek dışı ilanlar firmada da görünmez).
+  const openJobs = db.select({ companyId: job.companyId, n: sql<number>`count(*)::int`.as("n") }).from(job).where(and(isNull(job.closedAt), defaults ? inProfession(defaults.profession ?? DEFAULT_PROFESSION) : undefined)).groupBy(job.companyId).as("oj");
   const stored = db
     .select({ companyId: job.companyId, best: sql<number | null>`max(${userJobScore.score})`.as("best"), cnt: sql<number>`count(*)::int`.as("cnt") })
     .from(userJobScore)

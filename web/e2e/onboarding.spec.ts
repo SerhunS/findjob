@@ -55,6 +55,7 @@ test("tam akış: KVKK, seviye, alan, tercihler, gerçekler, bitir", async ({ pa
   const [p] = await sql`select * from profile where user_id = ${uid}`;
   expect(p.seniority).toEqual(["junior", "mid"]);
   expect(p.fields).toEqual(["backend", "qa"]);
+  expect(p.profession).toBe("computer_software");
   expect(p.kvkk_accepted_at).not.toBeNull();
   expect(p.onboarding_step).toBe(1);
 
@@ -79,10 +80,11 @@ test("tam akış: KVKK, seviye, alan, tercihler, gerçekler, bitir", async ({ pa
   await page.waitForURL("**/profil/arama");
 });
 
-test("Tüm yazılım ve bilgisayar alanları: her seviyede seçilir, seçilince diğerlerini siler; 6. alan engellenir", async ({ page }) => {
+test("Tüm alanlar (meslek): her seviyede seçilir, seçilince diğerlerini siler; 6. alan engellenir", async ({ page }) => {
   await enter(page);
   await toAlan(page, "Junior (0–2 yıl)");
-  const all = chip(page, "Tüm yazılım ve bilgisayar alanları");
+  await expect(page.getByLabel("Meslek", { exact: true })).toHaveValue("computer_software"); // meslek seçimi alanların üstünde
+  const all = chip(page, "Tüm alanlar (Bilgisayar ve Yazılım Mühendisliği)");
   await expect(all).toBeEnabled();
   for (const f of ["Backend", "Frontend", "Fullstack", "Mobil", "DevOps / Cloud"]) await chip(page, f).click();
   await expect(page.getByTestId("alan-sayac")).toHaveText("5/5");

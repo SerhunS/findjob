@@ -19,17 +19,17 @@ test("belirsiz seviye: yeni/tümü listesinde varsayılan gizli, 'belirsiz' kutu
   await login(page, ADMIN.email, ADMIN.password);
   await page.waitForURL("**/ilanlar");
   await page.goto("/ilanlar?sekme=tumu&f=1");
-  await expect(cards(page)).toHaveCount(18); // 20 - 1 kapalı - 1 belirsiz
+  await expect(cards(page)).toHaveCount(16); // 20 - 1 kapalı - 1 belirsiz - 2 meslek dışı (alanı boş mühendislik ilanları)
   await expect(page.getByRole("heading", { name: "Fullstack Developer" })).toHaveCount(0);
 
   await page.getByLabel("Seviyesi belirsiz ilanları da göster").check();
   await page.getByRole("button", { name: "Filtrele" }).click();
   await expect(page).toHaveURL(/belirsiz=1/);
-  await expect(cards(page)).toHaveCount(19);
+  await expect(cards(page)).toHaveCount(17);
   await expect(page.getByRole("heading", { name: "Fullstack Developer" })).toBeVisible();
 
   await page.getByRole("link", { name: "Belirsiz filtresini kaldır" }).click();
-  await expect(cards(page)).toHaveCount(18);
+  await expect(cards(page)).toHaveCount(16);
 
   // başvurulan sekmesi kullanıcının kendi kaydıdır: belirsiz seviyeli ilan da görünür
   const [{ id }] = await sql`select id from "user" where email = ${ADMIN.email}`;

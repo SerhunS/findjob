@@ -8,11 +8,11 @@ import { findSkills, skillName } from "./skills";
 import { EDU_LEVELS, langId, langLabel, userEducationLevel } from "./score-parse";
 import { COMPONENT_KEYS, DEFAULT_WEIGHTS, type Weights } from "./score-weights";
 import { norm } from "./seniority";
-import { ALL_ENGINEERING, FIELD_IDS, FIELDS, SENIORITY_IDS } from "./taxonomy";
+import { expandFields, FIELDS, SENIORITY_IDS } from "./taxonomy";
 import { terms } from "./tokens";
 
 export type FactRow = { kind: string; data: unknown };
-export type ScoreProfileInput = { seniority: string[]; fields: string[]; remoteOk: boolean; languages: string[] };
+export type ScoreProfileInput = { seniority: string[]; profession?: string; fields: string[]; remoteOk: boolean; languages: string[] };
 export type ProfileCtx = {
   seniority: string[];
   fields: string[];
@@ -198,7 +198,7 @@ export function buildProfileCtx(p: ScoreProfileInput, facts: FactRow[], weights:
   const pastFields = new Set(titles.flatMap((t) => detectFields(t)));
   return {
     seniority: p.seniority,
-    fields: p.fields,
+    fields: expandFields(p), // "Tüm alanlar" mesleğin somut alanlarına açılır
     remoteOk: p.remoteOk,
     skills,
     pastFields,
@@ -274,18 +274,13 @@ function roleFrac(p: ProfileCtx, j: JobCtx): { n: number; reason?: string } {
   const overlap = j.titleTerms.size ? Math.max(0, ...p.pastTitles.map((t) => [...j.titleTerms].filter((x) => t.has(x)).length / j.titleTerms.size)) : 0;
   let base = 0;
   let reason: string | undefined;
-  if (p.fields.includes(ALL_ENGINEERING)) {
-    // all_engineering = "Tüm yazılım ve bilgisayar alanları": ilanın alanı 12 yazılım/BT alanından biriyse tam; gıda/makine/bakım gibi mühendislik unvanları (alanı boş) 0.
-    const hit = j.fields.filter((f) => (FIELD_IDS as readonly string[]).includes(f));
-    if (hit.length) [base, reason] = [1, `${label(hit)} ✓`];
-  } else {
-    const hit = j.fields.filter((f) => p.fields.includes(f));
-    const near = j.fields.filter((f) => p.fields.some((pf) => RELATED[pf]?.includes(f)));
-    const past = j.fields.filter((f) => p.pastFields.has(f));
-    if (hit.length) [base, reason] = [1, `${label(hit)} ✓`];
-    else if (past.length) [base, reason] = [0.8, `${label(past)} (geçmiş deneyim)`];
-    else if (near.length) [base, reason] = [0.5, `${label(near)} (ilgili alan)`];
-  }
+  // p.fields somut alanlardır ("Tüm alanlar" buildProfileCtx'te mesleğin alanlarına açıldı): ilanın alanı kesişiyorsa tam; alanı boş (gıda/makine/bakım) ilan 0.
+  const hit = j.fields.filter((f) => p.fields.includes(f));
+  const near = j.fields.filter((f) => p.fields.some((pf) => RELATED[pf]?.includes(f)));
+  const past = j.fields.filter((f) => p.pastFields.has(f));
+  if (hit.length) [base, reason] = [1, `${label(hit)} ✓`];
+  else if (past.length) [base, reason] = [0.8, `${label(past)} (geçmiş deneyim)`];
+  else if (near.length) [base, reason] = [0.5, `${label(near)} (ilgili alan)`];
   const n = Math.min(1, Math.max(base, 0.8 * overlap) + 0.2 * overlap);
   if (!reason && overlap >= 0.5) reason = "Geçmiş unvanlara benzer";
   return { n, reason };

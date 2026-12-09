@@ -21,10 +21,10 @@ async function asAdmin(page: Page) {
 
 // Seviyesi belirsiz tohum ilanları (K11 varsayılan gizler) konum süzgecinden bağımsız görünsün diye belirsiz=1.
 test("İzmir filtresi yalnızca yerleri İzmir olan ilanları getirir (uzaktan ve Türkiye geneli gelmez)", async ({ page }) => {
-  await sql`insert into job (id, source, external_id, url, title, places, country_codes, all_turkey) values ('job-tg', 'kariyer.net', 'tg', 'https://ilan.example/tg', 'Türkiye Geneli Saha Mühendisi', '{}', '{TR}', true)`;
+  await sql`insert into job (id, source, external_id, url, title, places, country_codes, all_turkey, fields) values ('job-tg', 'kariyer.net', 'tg', 'https://ilan.example/tg', 'Türkiye Geneli Saha Mühendisi', '{}', '{TR}', true, '{backend}')`;
   await asAdmin(page);
   await page.goto("/ilanlar?belirsiz=1&sekme=tumu&f=1&yer=TR-35");
-  expect(await titles(page)).toEqual(["Data Analyst", "Makine Mühendisliği Stajı"]);
+  expect(await titles(page)).toEqual(["Data Analyst"]); // Makine Mühendisliği Stajı meslek dışı
   await expect(page.getByRole("link", { name: "İzmir, Turkey filtresini kaldır" })).toBeVisible();
   // ülke kodu ("Türkiye (tümü)") Türkiye geneli ilanı da kapsar
   await page.goto("/ilanlar?belirsiz=1&sekme=tumu&f=1&yer=TR");
@@ -33,13 +33,13 @@ test("İzmir filtresi yalnızca yerleri İzmir olan ilanları getirir (uzaktan v
 });
 
 test("Türkiye geneli ve Uzaktan yalnızca ayrıca işaretlenince eklenir (formdan)", async ({ page }) => {
-  await sql`insert into job (id, source, external_id, url, title, places, country_codes, all_turkey) values ('job-tg', 'kariyer.net', 'tg', 'https://ilan.example/tg', 'Türkiye Geneli Saha Mühendisi', '{}', '{TR}', true)`;
+  await sql`insert into job (id, source, external_id, url, title, places, country_codes, all_turkey, fields) values ('job-tg', 'kariyer.net', 'tg', 'https://ilan.example/tg', 'Türkiye Geneli Saha Mühendisi', '{}', '{TR}', true, '{backend}')`;
   await asAdmin(page);
   await page.goto("/ilanlar?belirsiz=1&sekme=tumu&f=1&yer=TR-35");
-  await expect(cards(page)).toHaveCount(2);
+  await expect(cards(page)).toHaveCount(1);
   await page.getByLabel("Türkiye geneli ilanlar da gelsin").check();
   await page.getByRole("button", { name: "Filtrele" }).click();
-  expect(await titles(page)).toEqual(["Data Analyst", "Makine Mühendisliği Stajı", "Türkiye Geneli Saha Mühendisi"]);
+  expect(await titles(page)).toEqual(["Data Analyst", "Türkiye Geneli Saha Mühendisi"]);
   await page.getByLabel("Uzaktan ilanlar da gelsin").check();
   await page.getByRole("button", { name: "Filtrele" }).click();
   const t = await titles(page);
@@ -47,7 +47,7 @@ test("Türkiye geneli ve Uzaktan yalnızca ayrıca işaretlenince eklenir (formd
   expect(t).toContain("Türkiye Geneli Saha Mühendisi");
   expect(t).not.toContain("Backend Developer"); // İstanbul
   await page.getByRole("link", { name: "Uzaktan ilanlar filtresini kaldır" }).click();
-  await expect(cards(page)).toHaveCount(3);
+  await expect(cards(page)).toHaveCount(2);
 });
 
 test("yer seçici: Turkey yazınca Türkiye (tümü) önerilir, seçilince kodla süzülür", async ({ page }) => {

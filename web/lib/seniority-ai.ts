@@ -3,6 +3,7 @@
 import { sql } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { aiAvailable, aiChat } from "./ai";
+import { expandedFieldsSql } from "./profession-sql";
 import type { SkillChat } from "./ai/skill";
 import { BATCH, chunk, classifyJobs, type AiJob, type AiResult } from "./ai/skills/seniority";
 
@@ -56,7 +57,7 @@ export async function runSeniorityAI(d: Db, o: RunOpts = {}): Promise<RunResult>
       and (seniority_source is null or seniority_source not in ('user', 'field', 'years', 'title'))
       and (seniority_ai_at is null or seniority_ai_at < ${stale.toISOString()}::timestamptz)
       and (coalesce(description, '') <> '' or source = 'kariyer.net')
-    order by (fields && coalesce((select array_agg(distinct f) from profile, unnest(profile.fields) f), '{}')) desc, first_seen_at desc
+    order by (fields && coalesce((select array_agg(distinct f) from profile p, unnest(${expandedFieldsSql("p")}) f), '{}')) desc, first_seen_at desc
     limit ${left}`)) as unknown as AiJob[];
   let asked = 0;
   let written = 0;

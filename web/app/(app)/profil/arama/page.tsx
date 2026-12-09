@@ -14,8 +14,8 @@ export default async function AramaPage() {
   return (
     <div className="grid max-w-2xl gap-6">
       <section aria-labelledby="h-hedef" className="grid gap-4 border border-line bg-surface p-5">
-        <h2 id="h-hedef" className="text-lg font-semibold">Seviye ve alan</h2>
-        <TargetForm initial={{ seniority: p.seniority, fields: p.fields }} />
+        <h2 id="h-hedef" className="text-lg font-semibold">Seviye, meslek ve alan</h2>
+        <TargetForm initial={{ seniority: p.seniority, profession: p.profession, fields: p.fields }} />
       </section>
       <section aria-labelledby="h-tercih" className="grid gap-4 border border-line bg-surface p-5">
         <h2 id="h-tercih" className="text-lg font-semibold">Tercihler</h2>

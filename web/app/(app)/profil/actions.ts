@@ -16,17 +16,18 @@ import { getProfile, isOnboarded, markCvFactsChanged } from "@/lib/profile";
 import { cleanTags } from "@/lib/profile-select";
 import { requireSession } from "@/lib/session";
 import { ONBOARDING_DONE } from "@/lib/steps";
-import { validateSearchProfile } from "@/lib/taxonomy";
+import { DEFAULT_PROFESSION, validateSearchProfile } from "@/lib/taxonomy";
 
 export type ActionState = { error?: string; ok?: boolean } | null;
 const MAX_FACTS = 100;
 
-/** Hedef: KVKK onayı + seviye + alan. Satır ancak ikisiyle oluşur (DB denetimleri gevşetilmez). */
+/** Hedef: KVKK onayı + seviye + meslek + alan. Satır ancak ikisiyle oluşur (DB denetimleri gevşetilmez). */
 export async function saveTarget(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const { user: u } = await requireSession();
   const seniority = fd.getAll("seniority").map(String);
   const fields = fd.getAll("fields").map(String);
-  const errors = validateSearchProfile({ seniority, fields });
+  const profession = String(fd.get("profession") ?? DEFAULT_PROFESSION);
+  const errors = validateSearchProfile({ seniority, fields, profession });
   if (errors.length) return { error: errors[0] };
 
   const existing = await getProfile(u.id);
@@ -35,8 +36,8 @@ export async function saveTarget(_prev: ActionState, fd: FormData): Promise<Acti
   const now = new Date();
   await db
     .insert(profile)
-    .values({ userId: u.id, seniority, fields, kvkkAcceptedAt: now, onboardingStep: 1 })
-    .onConflictDoUpdate({ target: profile.userId, set: { seniority, fields, updatedAt: now } });
+    .values({ userId: u.id, seniority, profession, fields, kvkkAcceptedAt: now, onboardingStep: 1 })
+    .onConflictDoUpdate({ target: profile.userId, set: { seniority, profession, fields, updatedAt: now } });
   // shortcut: alanı çıkarılan rolün CV'si silinmez; CV ekranı (F1-5) yetim rolleri gösterecek.
   if (!isOnboarded(existing)) redirect("/baslangic/tercihler");
   revalidatePath("/profil/arama");
