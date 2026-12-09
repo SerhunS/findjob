@@ -16,6 +16,9 @@ function Txt({ s, add }: { s: string; add?: string[] }) {
   const parts = s.split(new RegExp(`(?<![\\p{L}\\p{N}])(${add.map(esc).join("|")})(?![\\p{L}\\p{N}])`, "iu"));
   return <>{parts.map((x, i) => (i % 2 ? <mark key={i} data-testid="cv-ekle" className={MARK}>{x}</mark> : x))}</>;
 }
+/** Yeniden yazılmış metin (madde, başlık satırı): tamamı yeşil vurgulu. */
+const Changed = ({ s, marks, children }: { s: string; marks?: CvMarks; children?: React.ReactNode }) =>
+  marks?.text?.includes(s) ? <mark data-testid="cv-degisen" className={MARK}>{s}</mark> : <>{children ?? s}</>;
 const Up = () => <span data-testid="cv-yukari" title="İlana göre öne alındı" aria-label="Öne alındı" className="mr-1 font-bold text-paper-mark">↑</span>;
 
 function Para({ b, marks }: { b: Block; marks?: CvMarks }) {
@@ -25,7 +28,7 @@ function Para({ b, marks }: { b: Block; marks?: CvMarks }) {
     case "name":
       return <p data-t={b.t} className="break-words text-center font-bold" style={{ fontSize: "18pt", marginBottom: "1pt" }}>{b.a}</p>;
     case "headline":
-      return <p data-t={b.t} className="text-center font-bold" style={{ fontSize: "10.5pt", marginBottom: "1pt" }}>{b.a}</p>;
+      return <p data-t={b.t} className="text-center font-bold" style={{ fontSize: "10.5pt", marginBottom: "1pt" }}><Changed s={b.a} marks={marks} /></p>;
     case "contact":
       return <p data-t={b.t} className="break-words text-center" style={{ fontSize: "8pt" }}>{b.a}</p>;
     case "heading":
@@ -39,13 +42,14 @@ function Para({ b, marks }: { b: Block; marks?: CvMarks }) {
     case "project":
       return <p data-t={b.t} className={row} style={{ marginTop: pt(b.before ?? 20) }}><b>{up(b.a)}{b.a}</b><i><Txt s={b.b ?? ""} add={marks?.add} /></i></p>;
     case "bullet":
-      return <p data-t={b.t} className="relative break-words" style={{ paddingLeft: "15pt", marginBottom: "2pt" }}><span aria-hidden="true" className="absolute" style={{ left: "5pt" }}>•</span>{up(b.a)}<Txt s={b.a} add={marks?.add} /></p>;
+      return <p data-t={b.t} className="relative break-words" style={{ paddingLeft: "15pt", marginBottom: "2pt" }}><span aria-hidden="true" className="absolute" style={{ left: "5pt" }}>•</span>{up(b.a)}<Changed s={b.a} marks={marks}><Txt s={b.a} add={marks?.add} /></Changed></p>;
     case "skill":
       return <p data-t={b.t} className="break-words" style={{ marginBottom: "2.5pt" }}><b>{up(b.a.replace(/:$/, ""))}{b.a}</b><Txt s={b.b ?? ""} add={marks?.add} /></p>;
   }
 }
 
-export function CvPreview({ cv, title = "Genel CV önizlemesi", marks }: { cv: CvDoc; title?: string; marks?: CvMarks }) {
+/** `corner`: önizleme başlığının sağ üst köşesine konan düğme (ör. eski/yeni CV geçişi); kâğıdın üstüne binmez. */
+export function CvPreview({ cv, title = "Genel CV önizlemesi", marks, corner }: { cv: CvDoc; title?: string; marks?: CvMarks; corner?: React.ReactNode }) {
   const [open, setOpen] = React.useState(false);
   const outer = React.useRef<HTMLDivElement>(null);
   const paper = React.useRef<HTMLDivElement>(null);
@@ -65,9 +69,12 @@ export function CvPreview({ cv, title = "Genel CV önizlemesi", marks }: { cv: C
   }, []);
   return (
     <section aria-label="CV önizlemesi" data-testid="cv-onizleme" className="grid gap-2">
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <h2 className="caption-mono text-fg-muted">{title}</h2>
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="text-sm underline underline-offset-4 md:hidden">{open ? "Küçült" : "Büyüt"}</button>
+        <div className="flex items-center gap-3">
+          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="text-sm underline underline-offset-4 md:hidden">{open ? "Küçült" : "Büyüt"}</button>
+          {corner}
+        </div>
       </div>
       {/* Dar ekranda küçük resim: yalnız sayfanın üstü görünür, dokununca açılır. */}
       <div ref={outer} className={`border border-line-strong bg-surface-2 p-2 ${open ? "" : "max-h-60 overflow-hidden md:max-h-none"}`} onClick={() => !open && setOpen(true)}>

@@ -38,5 +38,5 @@ Eski yollar (`lib/cv-ai.ts`, `lib/seniority-ai.ts`) ince yeniden dışa aktarım
 | cv-extract (CV metni → gerçekler) | bitti |
 | seniority (ilan kıdemi) | bitti |
 | job-analysis (ilan → alıntılı gereksinimler; `job_analysis` tablosu, gece kural + YZ) | bitti |
-| cv-tailor (özet yeniden yazma, `lib/cv-tailor.ts`) | planlı |
+| cv-tailor (ilana uyarlama: madde/özet/başlık yeniden yazma + madde, teknoloji, beceri sırası; `lib/job-cv.ts` kullanır) | bitti |
 | ai-titles (`collect/ai-titles.ts`) | planlı |
