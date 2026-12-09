@@ -40,15 +40,26 @@ test("ilan sayfası: sağda Eşleşme raporu; yüzde, hedef, var/eksik beceriler
   await expect(panel.getByRole("img", { name: new RegExp(`Eşleşme yüzde ${pct}, hedef yüzde 75`) })).toBeVisible();
   await expect(panel).toContainText(/Hedef(in|e) \(%75\)/);
 
-  // Var/eksik: Docker + Python var; Kafka + Kubernetes eksik; Redis (tercih) eksik.
-  const have = panel.getByTestId("beceri-var");
-  await expect(have.first()).toContainText("Docker");
-  await expect(have.first()).toContainText("Python");
-  const lack = panel.getByTestId("beceri-eksik");
-  await expect(lack.first()).toContainText("Kafka");
-  await expect(lack.first()).toContainText("Kubernetes");
-  await expect(lack.nth(1)).toContainText("Redis");
-  await expect(lack.first().getByText("eksik", { exact: false }).first()).toBeAttached(); // ekran okuyucu metni
+  // İstek onay listesi: Zorunlu / Tercih edilen; her satır ✓ / ✗ / ? + etiket + neden. Docker + Python + Lisans ✓; Kafka + Kubernetes + 3 yıl ✗; Redis (tercih) ✗.
+  await expect(panel.getByRole("heading", { name: "Zorunlu", level: 4 })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Tercih edilen", level: 4 })).toBeVisible();
+  const line = (name: string) => panel.getByTestId("req-line").filter({ hasText: name }).first();
+  for (const ok of ["Docker", "Python", "Lisans"]) {
+    await expect(line(ok)).toHaveAttribute("data-status", "ok");
+    await expect(line(ok)).toContainText("✓");
+  }
+  for (const bad of ["Kafka", "Kubernetes", "Redis"]) {
+    await expect(line(bad)).toHaveAttribute("data-status", "missing");
+    await expect(line(bad)).toContainText("✗");
+    await expect(line(bad)).toContainText("Profilinde");
+  }
+  await expect(line("Redis")).toContainText("yok"); // neden cümlesi
+  await line("Kafka").locator("summary").click(); // alıntı açılır
+  await expect(line("Kafka")).toContainText("İlanda:");
+  await expect(line("Kafka")).toContainText("Kafka ve Kubernetes deneyimi");
+  await expect(panel.getByTestId("match-confidence")).toBeVisible(); // kural analizi: güven düşük
+  // Bileşen dökümü açılır kutusuz görünür: "Beceri ve istekler N/35".
+  await expect(panel.getByTestId("match-parts")).toContainText(/Beceri ve istekler\s*\d+(,\d)?\/35/);
 
   await expect(panel.getByTestId("match-experience")).toContainText("ilan en az 3 yıl istiyor");
   const conds = panel.getByTestId("match-conditions");
@@ -68,8 +79,7 @@ test("rapor ağırlıkları score_weights tablosundan okur (yalnız rol -> %100 
   await page.waitForURL("**/ilanlar");
   await page.goto("/ilanlar/job-01");
   await expect(page.getByTestId("match-percent")).toHaveText("%100");
-  await page.getByText("Puan dökümü").click();
-  await expect(page.getByTestId("match-report")).toContainText("Rol");
+  await expect(page.getByTestId("match-parts")).toContainText("Rol");
 });
 
 test("kesin elenen ilan: seviye uzaklığı > 2 ise rapor 'puanlanmadı' der", async ({ page }) => {

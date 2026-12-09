@@ -1,6 +1,7 @@
 import { and, desc, eq, gte, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../db";
 import { application, company, job, profile, userJobScore, vote } from "../db/schema";
+import { loadAnalyses } from "./job-analysis-db";
 import { scoreJobs, type ScoreJob, type Score } from "./score";
 import { getScoreProfile } from "./score-data";
 import { labelCode, placeByCode } from "./places";
@@ -240,7 +241,8 @@ export async function searchJobs(f: JobFilters, me: string, now = new Date(), sc
   if (missing.length) {
     const sp = await getScoreProfile(me);
     if (sp) {
-      const rs = scoreJobs(sp, missing.map((r) => toScoreJob({ ...r.job, coVerified: r.coVerified })));
+      const analyses = await loadAnalyses(db, missing.map((r) => r.job.id));
+      const rs = scoreJobs(sp, missing.map((r) => toScoreJob({ ...r.job, coVerified: r.coVerified })), now, analyses);
       live = new Map(missing.map((r, i) => [r.job.id, rs[i]]));
     }
   }

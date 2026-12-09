@@ -1,11 +1,13 @@
-// Uygunluk puanı v2 (kullanıcı × ilan): 100 üzerinden, kural tabanlı, açıklanabilir, yapay zekâ yok. Arayüz /10 gösterir.
-// Dağılım (Weights): beceri 35 + rol 15 + deneyim 15 + metin (BM25) 15 + koşullar 10 + tazelik/güven 10.
+// Uygunluk puanı v3 (kullanıcı × ilan): 100 üzerinden, kural tabanlı, açıklanabilir, yapay zekâ yok. Arayüz yüzde (%) gösterir.
+// Dağılım (Weights): beceri ve istekler 35 + rol 15 + deneyim 15 + metin (BM25) 15 + koşullar 10 + tazelik/güven 10.
+// "Beceri ve istekler" = ilanın her isteğinin (job_analysis; yoksa kural analizi) profile göre kapsaması (lib/score-req): zorunlu 2×, tercih 1×, bilinmeyen yarım.
 // Saf fonksiyonlar: profil bağlamı istek başına bir kez kurulur (buildProfileCtx), ilanlar prepareJob ile hazırlanır, scoreJob puanlar.
 import { bm25Scores, docOf, queryOf, type Doc, type Query } from "./bm25";
 import { detectFields } from "./fields";
-import { adDesc, ruleInputs, type RuleInputs, type StoredAnalysis } from "./job-analysis";
-import { findSkills, skillName } from "./skills";
+import { ANALYSIS_VERSION, adDesc, contentHash, flat, rulesAnalysis, type AnalysisSource, type Requirement, type StoredAnalysis } from "./job-analysis";
+import { findSkills } from "./skills";
 import { EDU_LEVELS, langId, langLabel, userEducationLevel } from "./score-parse";
+import { coverage, evalRequirements, fmtNum, type ReqLine } from "./score-req";
 import { COMPONENT_KEYS, DEFAULT_WEIGHTS, type Weights } from "./score-weights";
 import { norm } from "./seniority";
 import { expandFields, FIELDS, SENIORITY_IDS } from "./taxonomy";
@@ -23,7 +25,11 @@ export type ProfileCtx = {
   userYears: number;
   yearsEstimated: boolean;
   eduLevel: number | null;
+  /** Eğitim kayıtlarının bölüm/derece metinleri (istek değerlendirmesi: lib/score-req). */
+  degrees: string[];
   langs: Set<string>;
+  /** Tüm gerçeklerin düz metni (flat): sertifika/konum/diğer isteklerde metin eşleşmesi. */
+  factsText: string;
   query: Query;
   weights: Weights;
 };
@@ -57,6 +63,9 @@ export type JobCtx = {
   source: string;
   required: number[];
   preferred: number[];
+  /** İlanın istekleri (analizden; analiz yoksa kural analizinden). */
+  reqs: Requirement[];
+  analysisSource: AnalysisSource;
   reqYears: number | null;
   reqEdu: number | null;
   reqLangs: string[];
@@ -69,8 +78,7 @@ export type JobCtx = {
 export type Components = Record<(typeof COMPONENT_KEYS)[number], number>;
 export type Condition = { label: string; ok: boolean };
 export type MatchResult = {
-  /** 0–10, tek ondalık (eski arayüz: rozet ve nedenler). */
-  score: number;
+  /** 0–100, tek ondalık; arayüz yuvarlayıp %NN gösterir. */
   total0to100: number;
   /** Bileşen puanları (toplamı total0to100). */
   components: Components;
@@ -79,6 +87,11 @@ export type MatchResult = {
   experience: { requiredYears: number | null; userYears: number; estimated: boolean };
   conditions: Condition[];
   reasons: string[];
+  /** Her istek için karşılıyor/eksik/bilinmiyor + neden. Kayıtlı puanda (user_job_score) yoktur; rapor ve firma dökümü canlı hesaplar. */
+  requirements?: ReqLine[];
+  /** "low": ilanda az istek bulundu (< 3) ya da analiz yalnız kuralla yapıldı. */
+  confidence: "low" | "normal";
+  confidenceNote?: string;
 };
 /** Eski ad. */
 export type Score = MatchResult;
@@ -156,6 +169,7 @@ export function buildProfileCtx(p: ScoreProfileInput, facts: FactRow[], weights:
   const titles: string[] = [];
   const langs = new Set<string>();
   let edu: number | null = null;
+  const degrees: string[] = [];
   for (const f of facts) {
     const d = data(f);
     // Beceri kaynağı yalnız açık beceri: beceri kaydı öğeleri ve teknoloji listeleri (listed); deneyim/proje/sertifika metninde birebir terim ya da eşanlamlısı (said).
@@ -176,6 +190,7 @@ export function buildProfileCtx(p: ScoreProfileInput, facts: FactRow[], weights:
     else if (f.kind === "certificate") said.push(...strs(d.name));
     else if (f.kind === "education") {
       own.push(...strs(d.degree), ...strs(d.note));
+      degrees.push(...strs(d.degree).filter((x) => x.trim()));
       const lv = userEducationLevel(strs(d.degree).join(" "), strs(d.school).join(" "));
       if (lv !== null) edu = Math.max(edu ?? 0, lv);
     } else if (f.kind === "language") {
@@ -206,25 +221,46 @@ export function buildProfileCtx(p: ScoreProfileInput, facts: FactRow[], weights:
     userYears: years,
     yearsEstimated: !hasExp,
     eduLevel: edu,
+    degrees,
     langs,
+    factsText: flat(text.join(" ")),
     query: queryOf(text.join("\n")),
     weights,
   };
 }
 
 // ---- İlan bağlamı ----
-export function prepareJob(j: ScoreJob, now = new Date()): JobCtx {
-  return buildCtx(j, ruleInputs(j), now);
+/** Saklı analiz satırı (lib/job-analysis-db LoadedAnalysis ile aynı biçim). */
+export type StoredLike = { version: number; source: AnalysisSource; contentHash: string; data: StoredAnalysis };
+
+/**
+ * Tek ilan bağlamı. Saklı analiz güncelse (sürüm + içerik özeti tutuyor) ondan, yoksa kural analizinden (rulesAnalysis) kurulur: puanlamanın tek yolu.
+ * Kural analizi saklı kural analiziyle birebir aynıdır, bu yüzden sonuç saklı/canlı fark etmez.
+ */
+export function prepareJob(j: ScoreJob, now = new Date(), stored?: StoredLike): JobCtx {
+  if (stored && stored.version === ANALYSIS_VERSION && stored.contentHash === contentHash(j.title, j.description)) return buildCtx(j, stored.data, stored.source, now);
+  return buildCtx(j, rulesAnalysis({ title: j.title, description: j.description ?? null, source: j.source ?? "" }), "rules", now);
 }
 
-/** Saklı ilan analizinden (lib/job-analysis-db) bağlam: ilan metni yeniden ayrıştırılmaz (bölüm/beceri/yıl/eğitim/dil); yalnız BM25 belgesi için metin kullanılır. prepareJob ile kural kısmı birebir aynıdır. */
-export function jobCtxFromAnalysis(j: ScoreJob, a: Pick<StoredAnalysis, "rules">, now = new Date()): JobCtx {
-  return buildCtx(j, a.rules, now);
+/** Saklı ilan analizinden (lib/job-analysis-db) bağlam: ilan metni yeniden ayrıştırılmaz; yalnız BM25 belgesi için metin kullanılır. Kural analizinde prepareJob ile birebir aynıdır. */
+export function jobCtxFromAnalysis(j: ScoreJob, a: StoredAnalysis, now = new Date(), source: AnalysisSource = "rules"): JobCtx {
+  return buildCtx(j, a, source, now);
 }
 
-function buildCtx(j: ScoreJob, r: RuleInputs, now: Date): JobCtx {
+const NO_ANALYSIS: StoredAnalysis = { requirements: [], responsibilities: [], occupation: "", isSoftware: false, fields: [], seniority: "unknown", rules: { required: [], preferred: [], reqYears: null, reqEdu: null, reqLangs: [], adLang: null } };
+/** Yalnız BM25 karşılaştırma kümesi için: ilan metni ayrıştırılmaz, istek yoktur (puanlanmayacak ilanlar). */
+export const textOnlyCtx = (j: ScoreJob, now = new Date()): JobCtx => buildCtx(j, NO_ANALYSIS, "rules", now);
+
+const skillIdsOf = (reqs: Requirement[], must: boolean) => [...new Set(reqs.filter((r) => r.kind === "skill" && r.must === must).flatMap((r) => r.skillIds ?? []))];
+
+function buildCtx(j: ScoreJob, a: StoredAnalysis, source: AnalysisSource, now: Date): JobCtx {
+  const r = a.rules;
   const full = `${j.title}\n${adDesc(j.description)}`;
   const when = j.postedAt ?? j.firstSeenAt;
+  // Yapay zekâ analizinde beceri/yıl bilgisi isteklerden okunur (kural girdileri yalnız yedek); kural analizinde ruleInputs aynen.
+  const ai = source === "ai";
+  const required = ai ? skillIdsOf(a.requirements, true) : [...r.required];
+  const years = ai ? Math.max(0, ...a.requirements.filter((x) => x.kind === "experience" && x.must).map((x) => x.years ?? 0)) : 0;
   return {
     id: j.id,
     title: j.title,
@@ -235,9 +271,11 @@ function buildCtx(j: ScoreJob, r: RuleInputs, now: Date): JobCtx {
     ageDays: when ? Math.max(0, (now.getTime() - when.getTime()) / 86_400_000) : null,
     verified: !!j.verified,
     source: (j.source ?? "").split(":")[0],
-    required: [...r.required],
-    preferred: [...r.preferred],
-    reqYears: r.reqYears,
+    required,
+    preferred: ai ? skillIdsOf(a.requirements, false).filter((i) => !required.includes(i)) : [...r.preferred],
+    reqs: a.requirements,
+    analysisSource: source,
+    reqYears: r.reqYears ?? (years > 0 ? years : null),
     reqEdu: r.reqEdu,
     reqLangs: [...r.reqLangs],
     adLang: r.adLang,
@@ -305,17 +343,22 @@ const MIN_SKILLS_FOR_FULL = 3;
 /** Tanınan beceri sayısına güven çarpanı: 1 -> 0,6; 2 -> 0,8; 3 ve üstü -> 1. */
 export const skillConfidence = (found: number): number => Math.min(1, 1 - 0.2 * (MIN_SKILLS_FOR_FULL - Math.max(1, found)));
 
-function skillsFrac(p: ProfileCtx, j: JobCtx): { n: number; matched: { required: number[]; preferred: number[] }; missing: { required: number[]; preferred: number[] } } {
-  const split = (ids: number[]) => ({ have: ids.filter((i) => p.skills.has(i)), lack: ids.filter((i) => !p.skills.has(i)) });
-  const r = split(j.required);
-  const f = split(j.preferred);
-  const boost = p.weights.requiredBoost;
-  const total = boost * j.required.length + j.preferred.length;
-  // İlanda tanınan beceri yoksa nötr (yarım): ilanı ne ödüllendir ne cezalandır.
-  // Güven: tanınan beceri 3'ten azsa oran küçültülür (1 beceri en çok 0,6; 2 beceri 0,8); böylece tek ortak beceri tam puan vermez (SORUNLAR S-4).
-  const found = j.required.length + j.preferred.length;
-  const n = total ? ((boost * r.have.length + f.have.length) / total) * skillConfidence(found) : 0.5;
-  return { n, matched: { required: r.have, preferred: f.have }, missing: { required: r.lack, preferred: f.lack } };
+/** Beceri ve istekler bileşeni (0–1): isteklerin kapsaması. İstek yoksa nötr (0,5); 3'ten az istekte güven çarpanı (SORUNLAR S-4: tek ortak istek tam puan vermez). */
+function requirementsFrac(p: ProfileCtx, lines: ReqLine[]): number {
+  const c = coverage(lines, p.weights.requiredBoost);
+  return c === null ? 0.5 : c * skillConfidence(lines.length);
+}
+
+type SkillLists = { matched: { required: string[]; preferred: string[] }; missing: { required: string[]; preferred: string[] } };
+/** Beceri isteklerinin var/eksik listeleri (rapor, CV uyarlama): onay listesiyle aynı satırlardan. */
+function skillLists(lines: ReqLine[]): SkillLists {
+  const out: SkillLists = { matched: { required: [], preferred: [] }, missing: { required: [], preferred: [] } };
+  for (const l of lines) {
+    if (l.kind !== "skill" || l.status === "unknown") continue;
+    const list = out[l.status === "ok" ? "matched" : "missing"][l.must ? "required" : "preferred"];
+    if (!list.includes(l.text)) list.push(l.text);
+  }
+  return out;
 }
 
 function conditionsOf(p: ProfileCtx, j: JobCtx): { work: Condition[]; lang: Condition[]; edu: Condition[] } {
@@ -338,7 +381,9 @@ function freshnessFrac(p: ProfileCtx, j: JobCtx): number {
 // Rol 0 olan ilanın en çok alabileceği toplam (100 üzerinden = arayüzde 4/10).
 const ROLE_MISS_CAP = 40;
 const SHOWN = 3;
-const names = (ids: number[]) => ids.map(skillName);
+const LOW_FEW = "İlanda az istek bulundu, puan kesin değil";
+const LOW_RULES = "İlan henüz ayrıntılı okunmadı (kural analizi), puan kesin değil";
+const MIN_REQS = 3;
 
 type Evaluated = { fr: Components; result: MatchResult };
 
@@ -347,10 +392,11 @@ function evaluate(p: ProfileCtx, j: JobCtx): Evaluated | null {
   const w = p.weights;
   const role = roleFrac(p, j);
   const exp = experienceFrac(p, j);
-  const sk = skillsFrac(p, j);
+  const lines = evalRequirements(p, j.reqs);
+  const sk = skillLists(lines);
   const c = conditionsOf(p, j);
   const fr: Components = {
-    skills: sk.n,
+    skills: requirementsFrac(p, lines),
     role: role.n,
     experience: exp.n,
     text: j.textSim,
@@ -366,11 +412,12 @@ function evaluate(p: ProfileCtx, j: JobCtx): Evaluated | null {
   const components = Object.fromEntries(COMPONENT_KEYS.map((key) => [key, round1(raw[key] * k)])) as Components;
   const total = Math.min(100, round1(rawTotal * k));
   const matchedAll = [...sk.matched.required, ...sk.matched.preferred];
+  const few = lines.length < MIN_REQS;
   const conditions = [...c.work, ...c.lang, ...c.edu];
   const reasons = [
     role.reason,
     exp.reason,
-    matchedAll.length ? `${matchedAll.length} beceri eşleşti: ${names(matchedAll).slice(0, SHOWN).join(", ")}${matchedAll.length > SHOWN ? "…" : ""}` : undefined,
+    matchedAll.length ? `${matchedAll.length} beceri eşleşti: ${matchedAll.slice(0, SHOWN).join(", ")}${matchedAll.length > SHOWN ? "…" : ""}` : undefined,
     ...conditions.filter((x) => x.ok && (x.label === "Uzaktan çalışma" || x.label.startsWith("Dil:"))).map((x) => (x.label === "Uzaktan çalışma" ? "Uzaktan ✓" : "Dil ✓")),
     ...conditions.filter((x) => !x.ok).map((x) => `${x.label} ✗`),
     k < 1 ? "Alan uyumu yok" : undefined,
@@ -379,14 +426,16 @@ function evaluate(p: ProfileCtx, j: JobCtx): Evaluated | null {
   return {
     fr,
     result: {
-      score: round1(total / 10),
       total0to100: total,
       components,
-      matched: { required: names(sk.matched.required), preferred: names(sk.matched.preferred) },
-      missing: { required: names(sk.missing.required), preferred: names(sk.missing.preferred) },
+      matched: sk.matched,
+      missing: sk.missing,
       experience: { requiredYears: j.reqYears, userYears: round1(p.userYears), estimated: p.yearsEstimated },
       conditions,
       reasons: [...new Set(reasons)],
+      requirements: lines,
+      confidence: few || j.analysisSource === "rules" ? "low" : "normal",
+      ...(few ? { confidenceNote: LOW_FEW } : j.analysisSource === "rules" ? { confidenceNote: LOW_RULES } : {}),
     },
   };
 }
@@ -397,34 +446,35 @@ export function scoreJob(p: ProfileCtx, j: JobCtx): MatchResult | null {
 }
 
 /** Ham ilan kümesini hazırlar, küme içi BM25'i uygular ve puanlar (girdi sırasıyla). */
-export function scoreJobs(p: ProfileCtx, jobs: ScoreJob[], now = new Date()): (MatchResult | null)[] {
-  const ctxs = jobs.map((j) => prepareJob(j, now));
+export function scoreJobs(p: ProfileCtx, jobs: ScoreJob[], now = new Date(), analyses?: Map<string, StoredLike>): (MatchResult | null)[] {
+  const ctxs = jobs.map((j) => prepareJob(j, now, j.id ? analyses?.get(j.id) : undefined));
   applyTextScores(p, ctxs);
   return ctxs.map((c) => scoreJob(p, c));
 }
 
+/** score: 0–100 (yüzde). */
 export type FirmScore = { score: number; reasons: string[]; bestJobId?: string; /** İlan kimlikleri, en uygun önce; elenenler sonda. */ order?: string[] };
 
-/** Firma puanı, ilan puanları hazırken: en yüksek ilan puanı (aynı puan /ilanlar'daki ilan rozetidir), doğrulandıysa +0,5 (üst sınır 10). Hepsi elenmişse null. `rs` ortak (tüm aday ilanlar üstünden) BM25 ile hesaplanmış olmalıdır. */
+/** Firma puanı, ilan puanları hazırken: en yüksek ilan puanı (aynı puan /ilanlar'daki ilan rozetidir), doğrulandıysa +5 (üst sınır 100). Hepsi elenmişse null. `rs` ortak (tüm aday ilanlar üstünden) BM25 ile hesaplanmış olmalıdır. */
 export function firmFromScored(jobs: { id: string }[], rs: (MatchResult | null)[], verified: boolean): FirmScore | null {
   const ranked = jobs.map((j, i) => ({ j, r: rs[i] })).filter((x): x is { j: { id: string }; r: MatchResult } => !!x.r);
   if (!ranked.length) return null;
-  const sorted = [...ranked].sort((a, b) => b.r.score - a.r.score); // kararlı: eşitlikte girdi sırası (en yeni önce)
+  const sorted = [...ranked].sort((a, b) => b.r.total0to100 - a.r.total0to100); // kararlı: eşitlikte girdi sırası (en yeni önce)
   const best = sorted[0];
   const order = [...sorted.map((x) => x.j.id), ...jobs.filter((_, i) => !rs[i]).map((j) => j.id)];
-  return { score: Math.min(10, round1(best.r.score + (verified ? 0.5 : 0))), reasons: verified ? [...best.r.reasons, "Doğrulandı ✓"] : best.r.reasons, bestJobId: best.j.id, order };
+  return { score: Math.min(100, Math.round(best.r.total0to100 + (verified ? 5 : 0))), reasons: verified ? [...best.r.reasons, "Doğrulandı ✓"] : best.r.reasons, bestJobId: best.j.id, order };
 }
 
-/** İlansız firma: yalnız ad + kanıt metninden rol/beceri (en çok 7); eşleşme yoksa null. */
+/** İlansız firma: yalnız ad + kanıt metninden rol/beceri (en çok %70); eşleşme yoksa null. */
 export function scoreFirmWithoutJobs(p: ProfileCtx, o: { verified: boolean; name: string; evidence?: string | null }): FirmScore | null {
-  // shortcut: ilansız firmada ad/kanıt metni zayıf sinyal; seviye, koşul, tazelik, metin puanı sayılmaz (en çok 7).
+  // shortcut: ilansız firmada ad/kanıt metni zayıf sinyal; seviye, koşul, tazelik, metin puanı sayılmaz (en çok %70).
   const ctx = prepareJob({ title: o.name, description: o.evidence, fields: detectFields(o.name), seniority: "unknown", remote: null });
   const ev = evaluate(p, ctx);
   if (!ev) return null;
   const matched = ev.result.matched.required.length + ev.result.matched.preferred.length;
-  const n = 7 * (0.6 * ev.fr.role + 0.4 * (matched ? ev.fr.skills : 0));
-  if (n < 0.05) return null;
-  return { score: Math.min(10, round1(n + (o.verified ? 0.5 : 0))), reasons: ev.result.reasons.filter((r) => !/^(Dil|Seviye|Deneyim|Alan uyumu)/.test(r)) };
+  const n = 70 * (0.6 * ev.fr.role + 0.4 * (matched ? ev.fr.skills : 0));
+  if (n < 0.5) return null;
+  return { score: Math.min(100, Math.round(n + (o.verified ? 5 : 0))), reasons: ev.result.reasons.filter((r) => !/^(Dil|Seviye|Deneyim|Alan uyumu)/.test(r)) };
 }
 
 /** Tek başına firma puanı: ilanlar kendi aralarında BM25'lenir (sayfalar ortak kümeyle firmFromScored kullanır). İlansız firma: scoreFirmWithoutJobs. */
@@ -433,4 +483,9 @@ export function scoreFirm(p: ProfileCtx, jobs: (ScoreJob & { id: string })[], o:
 }
 
 /** "8,5" (Türkçe ondalık); tam sayıda ondalık yok. */
-export const fmtScore = (n: number) => n.toLocaleString("tr-TR", { maximumFractionDigits: 1 });
+export const fmtScore = fmtNum;
+/** Puan yüzdesi: "%78". */
+export const fmtPct = (n: number) => `%${Math.round(n)}`;
+
+/** Bir ilanın isteklerini profile göre değerlendirir (puan hesaplamadan; firma dökümü). */
+export const requirementLines = (p: ProfileCtx, j: ScoreJob, stored?: StoredLike, now = new Date()): ReqLine[] => evalRequirements(p, prepareJob(j, now, stored).reqs);

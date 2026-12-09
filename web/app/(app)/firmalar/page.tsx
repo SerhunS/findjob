@@ -12,7 +12,8 @@ import { CompanyAddForm } from "@/components/company-add-form";
 import { InterestButton } from "@/components/interest-button";
 import { interestedIds } from "@/lib/interest";
 import { placeByCode } from "@/lib/places";
-import { fmtScore } from "@/lib/score";
+import { ReqItem } from "@/components/req-list";
+import { fmtPct } from "@/lib/score";
 import { searchFirms } from "@/lib/firm-query";
 import { requireSession } from "@/lib/session";
 import { VOTE_STATUS_LABEL, type VoteStatus } from "@/lib/verify-parse";
@@ -80,11 +81,25 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
                       <Link href={`/firmalar/${encodeURIComponent(c.id)}`} className="text-accent-text underline-offset-4 hover:underline">{c.label}</Link>
                     </h3>
                     {c.fs && c.fs.reasons.length > 0 && <p className="text-xs text-fg-muted">{c.fs.reasons.join(" · ")}</p>}
+                    {c.dokum && (c.dokum.lines.length > 0 || c.dokum.sector) && (
+                      <details className="text-xs" data-testid="firma-dokum">
+                        <summary className="cursor-pointer text-fg-muted">Puan dökümü</summary>
+                        <div className="mt-1 grid gap-1">
+                          {c.dokum.sector && <p><strong>Sektör:</strong> {c.dokum.sector}</p>}
+                          {c.dokum.lines.length > 0 && (
+                            <>
+                              <p className="text-fg-muted">En uygun ilan: {c.dokum.jobTitle}</p>
+                              <ul className="grid gap-0.5">{c.dokum.lines.map((l) => <ReqItem key={`${l.kind}|${l.text}`} line={l} />)}</ul>
+                            </>
+                          )}
+                        </div>
+                      </details>
+                    )}
                   </div>
                   <p className="flex flex-wrap gap-1.5">
                     {c.fs && (
-                      <Badge variant={c.fs.score >= 8 ? "ok" : "default"} className="tabular-nums" data-testid="firma-puan" title="Profiline uygunluk puanı">
-                        {fmtScore(c.fs.score)}/10
+                      <Badge variant={c.fs.score >= 80 ? "ok" : "default"} className="tabular-nums" data-testid="firma-puan" title="Profiline uygunluk puanı">
+                        {fmtPct(c.fs.score)}
                       </Badge>
                     )}
                     <Badge variant={BADGE[c.status]} data-testid="firma-dogrulama">{VOTE_STATUS_LABEL[c.status]}</Badge>

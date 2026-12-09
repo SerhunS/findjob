@@ -14,7 +14,7 @@ import { companyLabel } from "@/lib/company-name";
 import { clusterCounts, clusterRep, getProfileDefaults, inProfession } from "@/lib/job-query";
 import { getScoreProfile } from "@/lib/score-data";
 import { ensureFresh } from "@/lib/score-store";
-import { firmFromScored, fmtScore, scoreFirmWithoutJobs, type MatchResult } from "@/lib/score";
+import { firmFromScored, fmtPct, scoreFirmWithoutJobs, type MatchResult } from "@/lib/score";
 import { voteStatus } from "@/lib/verify-parse";
 import { evidenceByCompany, generalDocsByCompany } from "@/lib/documents";
 import { interestedIds } from "@/lib/interest";
@@ -77,7 +77,7 @@ export default async function FirmaDetayPage({ params, searchParams }: { params:
           <p className="text-sm text-fg-muted">Hedef firmaların İlgilendiklerim sayfasında toplanır.</p>
         </div>
         <p className="text-sm text-fg-muted" data-testid="firma-resmi-ad">Resmî ad: {c.name}</p>
-        {fs && <p className="text-sm" data-testid="firma-puan-satiri"><strong>Uygunluk {fmtScore(fs.score)}/10</strong>{fs.reasons.length > 0 && <span className="text-fg-muted"> · {fs.reasons.join(" · ")}</span>}</p>}
+        {fs && <p className="text-sm" data-testid="firma-puan-satiri"><strong>Uygunluk {fmtPct(fs.score)}</strong>{fs.reasons.length > 0 && <span className="text-fg-muted"> · {fs.reasons.join(" · ")}</span>}</p>}
         {dogrulama === "hata" && <p role="alert" className="border-l-2 border-warn pl-3 text-sm">Firma kaydedildi ama otomatik doğrulama tamamlanamadı. Aşağıdan yeniden dene.</p>}
         {c.website && (
           <p className="text-sm"><ExternalLinkText url={c.website}>{c.website}</ExternalLinkText></p>

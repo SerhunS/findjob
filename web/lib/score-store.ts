@@ -4,15 +4,18 @@ import { createHash } from "node:crypto";
 import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { db } from "../db";
 import { company, fact, job, profile, userJobScore, userScoreState } from "../db/schema";
+import { DESC_CAP } from "./job-analysis";
+import { loadAnalyses } from "./job-analysis-db";
 import { getProfileDefaults, jobConditions, jobOrder, parseJobParams } from "./job-query";
 import { applyTextScores, prepareJob, scoreJob, type JobCtx, type MatchResult, type ProfileCtx, type ScoreJob } from "./score";
 import { getScoreProfile, loadWeights } from "./score-data";
 
 /** Puan formülü ya da küme kuralı değişince artırılır: input_hash değişir, herkesin puanı bir sonraki sayfa yüklemesinde yeniden hesaplanır. */
 // 2: meslek modeli (profile.profession; meslek dışı ilanlar kümeden çıktı, girdi özetine meslek girdi).
-export const SCORE_VERSION = 2;
+// 3: puan yüzde; "Beceri ve istekler" bileşeni ilanın her isteğini (job_analysis) profile göre değerlendirir; sonuçta güven alanı.
+export const SCORE_VERSION = 3;
 const BATCH = 500; // açıklama okuma ve yazma kümesi
-const DESC_CHARS = 4000; // puan için ilan açıklaması üst sınırı
+const DESC_CHARS = DESC_CAP; // puan için ilan açıklaması üst sınırı (analiz ve canlı puanla aynı: BM25 belgesi ve içerik özeti aynı metinden)
 
 /**
  * Tek değiştirilebilir puanlama adımı: hazırlanmış ilanlar -> ortak BM25 -> puan (girdi sırasıyla; kesin elenen null).
@@ -40,11 +43,14 @@ export async function inputHash(userId: string): Promise<string | null> {
   return p ? hashInputs({ profile: p, facts, weights }) : null;
 }
 
-/** İlan kümesi damgası: açık ilan sayısı + en yeni ilk görülme + son görülme (tarama her koşuda günceller) + en yeni kapanış; yeni/kapanan ilan puanları eskitir. */
+/** İlan kümesi damgası: açık ilan sayısı + en yeni ilk görülme + son görülme (tarama her koşuda günceller) + en yeni kapanış + en yeni analiz yazımı (yapay zekâ yükseltmesi istekleri değiştirir); yeni/kapanan/yeniden analiz edilen ilan puanları eskitir. */
 async function jobStamp(): Promise<string> {
-  const [r] = await db.execute<{ s: string }>(sql`select concat_ws('|', count(*) filter (where closed_at is null), max(first_seen_at), max(last_seen_at), max(closed_at)) as s from job`);
+  const [r] = await db.execute<{ s: string }>(sql`select concat_ws('|', count(*) filter (where closed_at is null), max(first_seen_at), max(last_seen_at), max(closed_at), (select max(greatest(created_at, ai_at)) from job_analysis)) as s from job`);
   return r.s;
 }
+
+/** Kayıtlı puana istek satırları yazılmaz (boyut): rapor ve firma dökümü bunları canlı hesaplar. */
+const stripLines = (r: MatchResult | null | undefined) => (r ? { ...r, requirements: undefined } : null);
 
 export type ComputeResult = { count: number; ms: number };
 
@@ -67,9 +73,10 @@ export async function computeUserScores(userId: string, opts: { now?: Date; scor
       .leftJoin(company, eq(company.id, job.companyId))
       .where(inArray(job.id, ids.slice(i, i + BATCH)));
     const at = new Map(rows.map((r) => [r.id, r]));
+    const analyses = await loadAnalyses(db, rows.map((r) => r.id));
     for (const id of ids.slice(i, i + BATCH)) {
       const r = at.get(id);
-      if (r) ctxs.push(prepareJob(toScoreJob(r), now));
+      if (r) ctxs.push(prepareJob(toScoreJob(r), now, analyses.get(id)));
     }
   }
   const results = (opts.score ?? scoreSet)(sp, ctxs);
@@ -78,7 +85,7 @@ export async function computeUserScores(userId: string, opts: { now?: Date; scor
     if (ctxs.length) await tx.delete(userJobScore).where(and(eq(userJobScore.userId, userId), notInArray(userJobScore.jobId, ctxs.map((c) => c.id!))));
     else await tx.delete(userJobScore).where(eq(userJobScore.userId, userId));
     for (let i = 0; i < ctxs.length; i += BATCH) {
-      const values = ctxs.slice(i, i + BATCH).map((c, k) => ({ userId, jobId: c.id!, score: results[i + k]?.total0to100 ?? null, result: results[i + k] ?? null, computedAt: now }));
+      const values = ctxs.slice(i, i + BATCH).map((c, k) => ({ userId, jobId: c.id!, score: results[i + k]?.total0to100 ?? null, result: stripLines(results[i + k]), computedAt: now }));
       await tx
         .insert(userJobScore)
         .values(values)

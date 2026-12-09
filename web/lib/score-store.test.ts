@@ -84,3 +84,79 @@ test("DB: kayıtlı puan canlı scoreJobs ile aynı; eskime özetle; sayfalama p
     await closeDb();
   }
 });
+
+test("DB: kayıtlı puan (scoreSet), canlı yedek (scoreJobs) ve eşleşme raporu aynı sayıları verir; saklı yapay zekâ analizi istekleri belirler", { skip: !url }, async () => {
+  process.env.DATABASE_URL = url;
+  const { db, closeDb } = await import("../db");
+  const { computeUserScores } = await import("./score-store");
+  const { getMatchReport } = await import("./score-data");
+  const { loadAnalyses } = await import("./job-analysis-db");
+  const { ANALYSIS_VERSION, contentHash, rulesAnalysis } = await import("./job-analysis");
+  const { scoreJobs } = await import("./score");
+  const { getScoreProfile } = await import("./score-data");
+  const { userJobScore } = await import("../db/schema");
+  const { eq } = await import("drizzle-orm");
+  const client = postgres(url!, { max: 1, prepare: false, onnotice: () => {} });
+  const U = "ss2-user";
+  try {
+    await client`delete from job where id like 'ss2-%'`;
+    await client`delete from "user" where id = ${U}`;
+    await client`insert into "user" (id, name, email, role) values (${U}, 'SS2', 'ss2@test.local', 'member')`;
+    await client`insert into profile (user_id, seniority, fields, remote_ok, onboarding_step) values (${U}, '{intern,new_grad,junior,mid,senior}', '{backend}', true, 3)`;
+    await client`insert into fact (id, user_id, kind, data, sort) values ('ss2-f1', ${U}, 'skill', ${client.json({ category: "Dil", items: ["Python", "Docker"] })}, 0)`;
+    await client`insert into fact (id, user_id, kind, data, sort) values ('ss2-f2', ${U}, 'education', ${client.json({ school: "X", degree: "Bilgisayar Mühendisliği, Lisans" })}, 1)`;
+    const ids = ["ss2-0", "ss2-1", "ss2-2"];
+    const desc = (i: number) => `Aranan Nitelikler:\n- Python ve Docker bilgisi\n- ${["Kafka", "Redis", "Kubernetes"][i]} deneyimi\n- Lisans mezunu`;
+    for (const [i, id] of ids.entries())
+      await client`insert into job (id, source, external_id, url, title, company_name, seniority, fields, description, first_seen_at) values (${id}, 'remotive', ${id}, 'u', ${`Backend Developer ${i}`}, 'Acme', 'junior', '{backend}', ${desc(i)}, now() - ${i} * interval '1 hour')`;
+    // ss2-1: saklı yapay zekâ analizi (istekler kuraldan farklı: Haskell zorunlu); ss2-0: saklı kural analizi; ss2-2: analiz yok (canlı kural analizi).
+    const [r1] = await client`select title, description from job where id = 'ss2-1'`;
+    const base = rulesAnalysis({ title: r1.title, description: r1.description, source: "remotive" });
+    const ai = { ...base, requirements: [{ kind: "skill", text: "Haskell", quote: "Redis deneyimi", must: true }, { kind: "skill", text: "Python", quote: "Python ve Docker bilgisi", must: true, skillIds: base.rules.required.slice(0, 1) }, { kind: "experience", text: "5+ yıl deneyim", quote: "Redis deneyimi", must: true, years: 5 }] };
+    await client`insert into job_analysis (job_id, version, source, content_hash, data) values ('ss2-1', ${ANALYSIS_VERSION}, 'ai', ${contentHash(r1.title, r1.description)}, ${client.json(ai as never)})`;
+    const [r0] = await client`select title, description from job where id = 'ss2-0'`;
+    await client`insert into job_analysis (job_id, version, source, content_hash, data) values ('ss2-0', ${ANALYSIS_VERSION}, 'rules', ${contentHash(r0.title, r0.description)}, ${client.json(rulesAnalysis({ title: r0.title, description: r0.description, source: "remotive" }) as never)})`;
+
+    const now = new Date();
+    await computeUserScores(U, { now });
+    const stored = new Map((await db.select().from(userJobScore).where(eq(userJobScore.userId, U))).filter((s) => ids.includes(s.jobId)).map((s) => [s.jobId, s]));
+    assert.equal(stored.size, 3);
+    assert.ok([...stored.values()].every((s) => (s.result as { requirements?: unknown }).requirements === undefined), "kayıtlı puanda istek satırı yok");
+
+    // Canlı yedek: aynı analizlerle, aynı kümede.
+    const sp = (await getScoreProfile(U))!;
+    const rows = await client`select id, title, description, fields, seniority, remote, posted_at "postedAt", first_seen_at "firstSeenAt", source from job where id = any(${ids})`;
+    const an = await loadAnalyses(db, ids);
+    assert.equal(an.get("ss2-1")!.source, "ai");
+    const live = scoreJobs(sp, rows.map((x) => ({ ...(x as never as Record<string, unknown>) }) as never), now, an);
+    const liveById = new Map(rows.map((x, i) => [x.id as string, live[i]!]));
+    // Kayıtlı küme ss2- dışı açık ilan içeriyorsa BM25 farklı olabilir; o zaman metin bileşeni hariç karşılaştırılır.
+    const [{ n: others }] = await client`select count(*)::int as n from job where closed_at is null and id not like 'ss2-%'`;
+    const same = (a: { components: Record<string, number>; total0to100: number }, b: typeof a) => {
+      if (others === 0) assert.equal(a.total0to100, b.total0to100);
+      assert.deepEqual({ ...a.components, text: 0 }, { ...b.components, text: 0 });
+    };
+    for (const id of ids) {
+      const s = stored.get(id)!.result as ReturnType<typeof scoreJobs>[number] & object;
+      same(s, liveById.get(id)!);
+      const report = (await getMatchReport(U, id, now))!;
+      same(s, report.result!);
+      assert.equal(s.confidence, report.result!.confidence);
+      assert.deepEqual(s.matched, report.result!.matched);
+      assert.deepEqual(s.missing, report.result!.missing);
+      assert.ok(report.result!.requirements!.length > 0);
+    }
+    // Yapay zekâ analizi: Haskell zorunlu ve eksik, deneyim 5 yıl istenir; kural analizindeki Redis/Kafka istekleri sayılmaz.
+    const ai1 = (await getMatchReport(U, "ss2-1", now))!.result!;
+    assert.deepEqual(ai1.missing.required, ["Haskell"]);
+    assert.equal(ai1.confidence, "normal"); // 3 istek + yapay zekâ
+    assert.equal(ai1.experience.requiredYears, 5);
+    assert.equal((await getMatchReport(U, "ss2-0", now))!.result!.confidence, "low"); // kural analizi
+    assert.ok((await getMatchReport(U, "ss2-0", now))!.result!.requirements!.some((l) => l.kind === "education" && l.status === "ok"));
+  } finally {
+    await client`delete from job where id like 'ss2-%'`;
+    await client`delete from "user" where id = ${U}`;
+    await client.end();
+    await closeDb();
+  }
+});
