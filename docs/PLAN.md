@@ -53,7 +53,7 @@ Hedef: Davetle girilen, ücretsiz, en fazla 10 kişilik iş arama sitesi. İlanl
 
 - Seviye çoklu seçilir: Stajyer, Yeni mezun, Junior (0–2 yıl), Mid (2–5 yıl), Senior (5+ yıl).
 - Alan: bilgisayar/yazılım dalları, en fazla 5; her alan ayrı CV.
-- "Tüm mühendislik alanları" yalnız seviyede Stajyer seçiliyse seçilebilir. O kullanıcıya tek genel CV üretilir, staj ilanları tüm mühendislik dallarından gelir.
+- "Tüm yazılım ve bilgisayar alanları" (kimlik `all_engineering`, 7 Ara kararı: tüm mühendislik dalları değil) 12 alanın hepsi demektir; ilanın alanı bunlardan biriyle kesişmelidir, gıda/makine/bakım mühendisliği gibi alanı boş ilanlar gösterilmez (toplayıcı yine saklar). Tek genel CV üretilir.
 - Her ilana seviye kural tabanlı atanır: başlık > yıl (başlık/alan/açıklama) > kariyer.net "Pozisyon Seviyesi" etiketi > açıklama (V2; kaynak `seniority_source`, güven `seniority_confidence`). Yıl etiketle çelişirse yıl kazanır. Bulunamazsa "belirsiz" olur; yeni/tümü listesinde varsayılan gizlidir (K11), `belirsiz=1` ile gelir. Eksik kariyer.net detayları gece taramasında (belirsizler önce) ve `npm run backfill:details` ile tamamlanır; açık ilanlar her gece canlılık denetiminden geçer (`lib/liveness.ts`).
 
 ## Yapay zekâ (5 Aralık kararı)

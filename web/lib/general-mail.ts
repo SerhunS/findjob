@@ -26,7 +26,7 @@ const safeHost = (u: string) => {
 
 /** Profil alanları -> "Backend, Frontend, Mobil" (en çok 3). */
 export function fieldsText(fields: string[], lang: Lang): string {
-  if (!fields.length || fields.includes(ALL_ENGINEERING)) return lang === "en" ? "engineering" : "mühendislik";
+  if (!fields.length || fields.includes(ALL_ENGINEERING)) return lang === "en" ? "software and computer fields" : "yazılım ve bilgisayar";
   return fields.slice(0, 3).map((f) => FIELDS.find((x) => x.id === f)?.label ?? f).join(", ");
 }
 

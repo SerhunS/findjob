@@ -51,17 +51,18 @@ test("seviye süzgeci: seviyesi belirsiz ilanlar yalnız belirsiz=1 ile gelir; c
   await expect(cards(page)).toHaveCount(19);
 });
 
-test("all_engineering profili seçtiği seviyelerdeki tüm ilanları (alanı boş mühendislik dahil) görür; başka seviyeleri görmez", async ({ page }) => {
+test("all_engineering (tüm yazılım ve bilgisayar alanları) profili seçtiği seviyelerdeki yazılım/BT ilanlarını görür; alanı boş mühendislik ilanları (makine, elektrik) gelmez", async ({ page }) => {
   await member("staj@test.local", ["intern"], ["all_engineering"]);
   await as(page, "staj@test.local");
   await page.goto("/ilanlar?sekme=tumu");
   const t = await titles(page);
-  expect(t).toContain("Elektrik-Elektronik Mühendisliği Stajyeri");
-  expect(t).toContain("Makine Mühendisliği Stajı");
+  expect(t).not.toContain("Elektrik-Elektronik Mühendisliği Stajyeri"); // S-3: yazılım/BT alanı yok
+  expect(t).not.toContain("Makine Mühendisliği Stajı");
   expect(t).not.toContain("Senior Backend Engineer");
-  expect(t).toContain("Frontend Developer Intern"); // alanı olan staj da gelir
+  expect(t).toContain("Frontend Developer Intern");
+  expect(t).toContain("Embedded Software Intern");
   expect(t).not.toContain("Fullstack Developer"); // seviyesi belirsiz ilan varsayılan gizli (K11)
-  expect(t).toHaveLength(4);
+  expect(t).toHaveLength(2);
 });
 
 test("Bana uygun değil yalnızca o kullanıcı için gizler; Gizlenen sekmesinde geri alınır", async ({ browser }) => {
@@ -124,6 +125,8 @@ test("ilan detayı gerçek veriyi gösterir, özgün bağlantı yeni sekmede gü
 });
 
 test("firma araması: ad, ülke/şehir, ilan sayısı ve hedef sekmesi", async ({ page }) => {
+  // Firmalar profil süzgecini uygular (junior + backend olan yönetici yalnız Acme'yi görürdü); burada tüm seviye ve yazılım alanları.
+  await sql`update profile set seniority = '{intern,new_grad,junior,mid,senior}'::text[], fields = '{all_engineering}'::text[]`;
   await as(page, ADMIN.email, ADMIN.password);
   await page.goto("/firmalar");
   await expect(page.getByTestId("company-card")).toHaveCount(7);
@@ -131,6 +134,8 @@ test("firma araması: ad, ülke/şehir, ilan sayısı ve hedef sekmesi", async (
   await page.getByRole("button", { name: "Ara", exact: true }).click();
   await expect(page.getByTestId("company-card")).toHaveCount(1);
   await expect(page.getByTestId("company-card")).toContainText("3 açık ilan");
+  await expect(page.getByTestId("company-card")).toContainText("Embedded Software Intern"); // yalnız profil süzgecinden geçen ilan listelenir
+  await expect(page.getByTestId("company-card")).not.toContainText("Makine Mühendisliği Stajı");
   await expect(page.getByTestId("company-card")).not.toContainText("Yer bilgisi");
   await page.goto("/firmalar?sekme=tumu");
   await expect(page.getByTestId("company-card")).toHaveCount(8);

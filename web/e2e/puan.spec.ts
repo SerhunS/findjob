@@ -59,6 +59,8 @@ test("sıralama denetimi yalnız Yeni/Tümü sekmelerinde görünür", async ({ 
 });
 
 test("firmalar puana göre sıralanır, puan ve en uygun ilan görünür; ilansız firmada puan yok", async ({ page }) => {
+  // Firmalar profil süzgecini uygular (junior + backend olan yönetici yalnız Acme'yi görürdü); burada tüm seviye ve yazılım alanları.
+  await sql`update profile set seniority = '{intern,new_grad,junior,mid,senior}'::text[], fields = '{all_engineering}'::text[]`;
   await login(page, ADMIN.email, ADMIN.password);
   await page.waitForURL("**/ilanlar");
   await page.goto("/firmalar");

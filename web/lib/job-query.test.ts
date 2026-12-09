@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { and } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
+import { FIELD_IDS } from "./taxonomy";
 import { jobConditions, jobHref, jobOrder, likePattern, parseJobParams } from "./job-query";
 
 const profile = { seniority: ["intern"], fields: ["all_engineering"], remoteOk: false, locations: [] as string[] };
@@ -56,13 +57,16 @@ test("K11: belirsiz seviye yeni/tümü sekmelerinde varsayılan gizli; belirsiz=
   assert.equal(new URL(jobHref(f, { unknown: false }), "http://x").searchParams.has("belirsiz"), false);
 });
 
-test("SQL: all_engineering her seviyedeki mühendislik ilanlarını (alanı boş olsa da) kapsar; seviye süzgeci ayrıca uygulanır", () => {
+test("SQL: all_engineering = 12 yazılım/BT alanının hepsi; alanı boş (gıda/makine mühendisi) ilan gelmez; seviye süzgeci ayrıca uygulanır", () => {
   const q = render(parseJobParams({ f: "1", alan: "all_engineering", seviye: "senior", sekme: "tumu" }, null));
-  assert.ok(!q.sql.includes("&&"));
+  assert.ok(q.sql.includes("&&"));
+  for (const id of FIELD_IDS) assert.ok(q.params.includes(id), id);
+  assert.ok(!q.params.includes("all_engineering"));
   assert.ok(q.params.includes("senior") && !q.params.includes("intern"));
-  assert.ok(!q.sql.includes("&&"));
   const q2 = render(parseJobParams({ f: "1", alan: ["backend", "all_engineering"], sekme: "tumu" }, null));
-  assert.ok(!q2.sql.includes("&&"));
+  assert.ok(q2.sql.includes("&&") && q2.params.includes("qa"));
+  const q3 = render(parseJobParams({ f: "1", alan: "backend", sekme: "tumu" }, null));
+  assert.ok(q3.params.includes("backend") && !q3.params.includes("qa"));
 });
 
 test("arama metni kullanıcı girdisini parametre olarak bağlar ve LIKE karakterlerini kaçırır", () => {

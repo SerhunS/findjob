@@ -106,3 +106,10 @@ test("classifyTitle: mühendis unvanlı teknik olmayan sözcük belirsizdir", ()
   assert.equal(classifyTitle("Account Executive, Data Cloud"), "non_tech");
   assert.equal(classifyTitle("Backend Developer"), "tech");
 });
+
+test("S-4: mobil teknisyen / servis / mekanik unvanları Mobil (uygulama) alanı almaz; gerçek mobil unvanlar alır", () => {
+  for (const t of ["Otokoç Kamyon-Mekanik Mobil Teknisyeni", "Mobil Servis Teknisyeni", "Mobile Technician", "Servis Teknisyeni (Mobil Ekip)", "Mobil Usta"]) assert.deepEqual(detectFields(t), [], t);
+  has("Mobil Uygulama Geliştirici", "mobile");
+  has("Android Developer", "mobile");
+  has("Mobile Technician - iOS App Testing", "mobile");
+});

@@ -4,7 +4,7 @@ import { application, company, job, profile, vote } from "../db/schema";
 import { scoreJobs, type ScoreJob, type Score } from "./score";
 import { getScoreProfile } from "./score-data";
 import { labelCode, placeByCode } from "./places";
-import { ALL_ENGINEERING, FIELD_OR_ALL_IDS, JOB_SENIORITY_IDS } from "./taxonomy";
+import { ALL_ENGINEERING, FIELD_IDS, FIELD_OR_ALL_IDS, JOB_SENIORITY_IDS } from "./taxonomy";
 
 // "gizlenen" anahtarı eski bağlantılar için kalır; arayüzde "İlgilenmediklerim".
 export const JOB_TABS = ["yeni", "tumu", "basvurulan", "gizlenen"] as const;
@@ -152,9 +152,10 @@ export function jobConditions(f: JobFilters, now: Date): SQL[] {
   const unknownOk = f.unknown || f.seniority.includes("unknown") || (f.tab !== "yeni" && f.tab !== "tumu");
   if (f.seniority.length) c.push(inArray(job.seniority, unknownOk ? [...f.seniority, "unknown"] : f.seniority));
   else if (!unknownOk) c.push(ne(job.seniority, "unknown"));
-  // "Tüm mühendislik" alan kısıtı koymaz (toplayıcı yalnız teknik + mühendislik ilanı saklar); seviye filtresi yeter.
-  if (f.fields.length && !f.fields.includes(ALL_ENGINEERING)) {
-    c.push(sql`${job.fields} && array[${sql.join(f.fields.map((x) => sql`${x}`), sql`, `)}]::text[]`);
+  // "Tüm yazılım ve bilgisayar alanları" (all_engineering) = 12 alanın hepsi: ilanın alanı bunlardan biriyle kesişmeli. Alanı boş mühendislik ilanları (gıda, makine, bakım...) gelmez.
+  if (f.fields.length) {
+    const ids = f.fields.includes(ALL_ENGINEERING) ? [...FIELD_IDS] : f.fields;
+    c.push(sql`${job.fields} && array[${sql.join(ids.map((x) => sql`${x}`), sql`, `)}]::text[]`);
   }
   if (f.remote === "1") c.push(eq(job.remote, true));
   if (f.remote === "0") c.push(sql`${job.remote} is not true`);
@@ -184,6 +185,29 @@ export const jobOrder = (tab: JobTab) =>
 type ScoreRow = Pick<typeof job.$inferSelect, "id" | "title" | "description" | "fields" | "seniority" | "remote" | "postedAt" | "firstSeenAt" | "source" | "verifiedAt"> & { coVerified?: Date | null };
 const toScoreJob = (j: ScoreRow): ScoreJob => ({ id: j.id, title: j.title, description: j.description, fields: j.fields, seniority: j.seniority, remote: j.remote, postedAt: j.postedAt, firstSeenAt: j.firstSeenAt, source: j.source, verified: !!(j.verifiedAt ?? j.coVerified) });
 
+/** Puanlanacak aday ilanlar: süzgeçli, sekme sırasıyla en yeni SCORE_CAP. /ilanlar ve /firmalar aynı kümeyi (ve ortak BM25'i) kullanır. */
+export function candidateRows(where: SQL | undefined, tab: JobTab, me: string) {
+  return db
+    .select({ id: job.id, companyId: job.companyId, title: job.title, fields: job.fields, seniority: job.seniority, remote: job.remote, description: sql<string | null>`left(${job.description}, 4000)`, postedAt: job.postedAt, firstSeenAt: job.firstSeenAt, source: job.source, verifiedAt: job.verifiedAt, coVerified: company.verifiedAt })
+    .from(job)
+    .leftJoin(company, eq(company.id, job.companyId))
+    .leftJoin(vote, and(eq(vote.targetType, "job"), eq(vote.targetId, job.id), eq(vote.userId, me)))
+    .leftJoin(application, and(eq(application.jobId, job.id), eq(application.userId, me)))
+    .where(where)
+    .orderBy(...jobOrder(tab))
+    .limit(SCORE_CAP);
+}
+
+/** Firma sayfaları için: kullanıcının profil varsayılanlarıyla /ilanlar "Tümü" sekmesindeki aynı aday ilanlar ve ortak BM25 ile hesaplanan puanları. Profil yoksa boş. */
+export async function scoredCandidates(me: string, now = new Date()) {
+  const [sp, defaults] = await Promise.all([getScoreProfile(me), getProfileDefaults(me)]);
+  if (!sp) return null;
+  const f = parseJobParams({ sekme: "tumu" }, defaults);
+  const cand = await candidateRows(and(...jobConditions(f, now)), f.tab, me);
+  const rs = scoreJobs(sp, cand.map(toScoreJob));
+  return { sp, cand, rs };
+}
+
 export type JobRow = { job: typeof job.$inferSelect; myVote: string | null; myApp: string | null; score: Score | null; sources: number };
 
 export async function searchJobs(f: JobFilters, me: string, now = new Date()): Promise<{ rows: JobRow[]; total: number; pages: number }> {
@@ -209,15 +233,7 @@ export async function searchJobs(f: JobFilters, me: string, now = new Date()): P
   let scored: Map<string, Score | null> | null = null;
   if (byScore && sp) {
     // Aday ilanlar (en yeni SCORE_CAP): yalnız puan için gereken sütunlar, açıklama 4k'ya kısaltılmış; puanla, sırala, sayfayı kes.
-    const cand = await db
-      .select({ id: job.id, title: job.title, fields: job.fields, seniority: job.seniority, remote: job.remote, description: sql<string | null>`left(${job.description}, 4000)`, postedAt: job.postedAt, firstSeenAt: job.firstSeenAt, source: job.source, verifiedAt: job.verifiedAt, coVerified: company.verifiedAt })
-      .from(job)
-      .leftJoin(company, eq(company.id, job.companyId))
-      .leftJoin(vote, and(eq(vote.targetType, "job"), eq(vote.targetId, job.id), eq(vote.userId, me)))
-      .leftJoin(application, and(eq(application.jobId, job.id), eq(application.userId, me)))
-      .where(where)
-      .orderBy(...jobOrder(f.tab))
-      .limit(SCORE_CAP);
+    const cand = await candidateRows(where, f.tab, me);
     shown = cand.length;
     const rs = scoreJobs(sp, cand.map(toScoreJob));
     scored = new Map(cand.map((c, i) => [c.id, rs[i]]));

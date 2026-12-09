@@ -91,6 +91,8 @@ test("uzaktan olup Türkiye'den başvurulamayan ilan Türkiye'deki kullanıcıda
 });
 
 test("firmalar: ülke/şehir kodu ile o yerde ilanı olan firmalar", async ({ page }) => {
+  // Firmalar profil süzgecini uygular (junior + backend olan yönetici yalnız Acme'yi görürdü); burada tüm seviye ve yazılım alanları.
+  await sql`update profile set seniority = '{intern,new_grad,junior,mid,senior}'::text[], fields = '{all_engineering}'::text[]`;
   await asAdmin(page);
   await page.goto("/firmalar?yer=TR-35");
   await expect(page.getByTestId("company-card")).toHaveCount(2); // Cetvel (staj, İzmir), Ege Veri Labs

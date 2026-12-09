@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Building2 } from "lucide-react";
-import { and, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { PlaceFilter } from "@/components/place-filter";
@@ -15,10 +15,9 @@ import { CompanyAddForm } from "@/components/company-add-form";
 import { InterestButton } from "@/components/interest-button";
 import { companyLabel } from "@/lib/company-name";
 import { interestedIds } from "@/lib/interest";
-import { likePattern, PAGE_SIZE, placeCondition } from "@/lib/job-query";
+import { likePattern, PAGE_SIZE, placeCondition, scoredCandidates } from "@/lib/job-query";
 import { placeByCode } from "@/lib/places";
-import { fmtScore, scoreFirm } from "@/lib/score";
-import { getScoreProfile } from "@/lib/score-data";
+import { firmFromScored, fmtScore, scoreFirmWithoutJobs, type MatchResult } from "@/lib/score";
 import { requireSession } from "@/lib/session";
 import { voteStatus, VOTE_STATUS_LABEL, type VoteStatus } from "@/lib/verify-parse";
 
@@ -26,7 +25,6 @@ export const metadata: Metadata = { title: "Firmalar" };
 
 const BADGE: Record<VoteStatus, "ok" | "warn" | "muted"> = { verified: "ok", disputed: "warn", unverified: "muted" };
 const SHOWN_JOBS = 3;
-const JOB_CAP = 3000;
 
 const TABS = [
   { key: "ilanli", label: "İlanı olanlar" },
@@ -51,36 +49,39 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
     q ? or(ilike(company.name, likePattern(q)), ilike(company.displayName, likePattern(q)), ilike(company.domain, likePattern(q))) : undefined,
     inPlace && sql`exists (select 1 from ${job} where ${job.companyId} = ${company.id} and ${job.closedAt} is null and ${inPlace})`,
   );
-  // shortcut: puan sıralaması için eşleşen tüm firmalar + açık ilanlar (en yeni JOB_CAP) JS'te puanlanır, sayfa JS'te kesilir; binlerce firmada önceden hesaplanmış puana geçilmeli.
-  const [all, jobRows, voteRows, prof] = await Promise.all([
+  // Puan: /ilanlar "Tümü" sekmesiyle aynı süzgeçler (profil varsayılanları) ve aynı aday ilanlar üstünde tek ortak BM25; firma puanı = en iyi ilanın puanı.
+  // shortcut: aday ilanlar en yeni SCORE_CAP (lib/job-query), firmalar JS'te puanlanıp sayfa JS'te kesilir; binlerce firmada önceden hesaplanmış puana geçilmeli.
+  const [all, voteRows, scored] = await Promise.all([
     db
       .select({ id: company.id, name: company.name, displayName: company.displayName, city: company.city, country: company.country, n: openJobs.as("n"), ev: sql<string | null>`(select string_agg(e.value, ' ') from company_evidence e where e.company_id = ${company.id})`.as("ev") })
       .from(company)
       .leftJoin(job, and(eq(job.companyId, company.id), isNull(job.closedAt)))
       .where(where)
       .groupBy(company.id)
+      // Profil yoksa süzgeçsiz eski davranış; profil varsa "ilanı olanlar" aşağıda süzgeçli ilanlara göre belirlenir.
       .having(active === "ilanli" ? sql`count(${job.id}) > 0` : undefined),
-    db
-      .select({ id: job.id, companyId: job.companyId, title: job.title, fields: job.fields, seniority: job.seniority, remote: job.remote, description: sql<string | null>`left(${job.description}, 4000)`, postedAt: job.postedAt, firstSeenAt: job.firstSeenAt, source: job.source, verified: sql<boolean>`${job.verifiedAt} is not null` })
-      .from(job)
-      .where(and(isNotNull(job.companyId), isNull(job.closedAt)))
-      .orderBy(desc(sql`coalesce(${job.postedAt}, ${job.firstSeenAt})`))
-      .limit(JOB_CAP),
     db
       .select({ id: vote.targetId, value: vote.value, n: sql<number>`count(*)::int` })
       .from(vote)
       .where(and(eq(vote.targetType, "company"), inArray(vote.value, ["ok", "wrong"])))
       .groupBy(vote.targetId, vote.value),
-    getScoreProfile(user.id),
+    scoredCandidates(user.id),
   ]);
+  const prof = scored?.sp ?? null;
   const counts = new Map<string, { ok: number; wrong: number }>();
   for (const r of voteRows) counts.set(r.id, { ok: 0, wrong: 0, ...counts.get(r.id), [r.value]: r.n });
   const status = (id: string) => voteStatus(counts.get(id)?.ok ?? 0, counts.get(id)?.wrong ?? 0);
-  const jobsBy = Map.groupBy(jobRows, (j) => j.companyId!);
+  const candBy = new Map<string, { id: string; title: string; r: MatchResult | null }[]>();
+  scored?.cand.forEach((j, i) => {
+    if (j.companyId) candBy.set(j.companyId, [...(candBy.get(j.companyId) ?? []), { id: j.id, title: j.title, r: scored.rs[i] }]);
+  });
   const ranked = all
+    .filter((c) => !(prof && active === "ilanli") || candBy.has(c.id))
     .map((c) => {
-      const js = jobsBy.get(c.id) ?? [];
-      const fs = prof ? scoreFirm(prof, js, { verified: status(c.id) === "verified", name: c.name, evidence: c.ev }) : null;
+      const js = candBy.get(c.id) ?? [];
+      const verified = status(c.id) === "verified";
+      // İlanı süzgeçten geçen firma: en iyi ilan puanı (+0,5 doğrulandıysa). Geçen ilanı yoksa ("Tümü"): ad + kanıt metninden ilansız puan.
+      const fs = !prof ? null : js.length ? firmFromScored(js, js.map((x) => x.r), verified) : scoreFirmWithoutJobs(prof, { verified, name: c.name, evidence: c.ev });
       // Gösterilecek ilanlar: en uygun önce (kararlı: eşitlikte en yeni önce).
       const at = new Map((fs?.order ?? []).map((id, i) => [id, i]));
       const shownJobs = fs?.order ? [...js].sort((a, b) => at.get(a.id)! - at.get(b.id)!) : js;

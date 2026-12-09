@@ -64,6 +64,13 @@ test("eğitim: istenen asgari düzey; 'veya' en düşüğü alır, tercih ve ö�
   assert.equal(e("Tercih Sebebi\nYüksek lisans mezunu"), null);
   assert.equal(e("Lisans öğrencisi olan stajyer adayları"), null);
   assert.equal(e("Python"), null);
+  // S-4: MYO / meslek lisesi / önlisans "Lisans" sayılmaz.
+  assert.equal(e("Aranan Nitelikler\nMeslek Yüksekokulu ilgili bölümlerinden mezun"), 1);
+  assert.equal(e("Aranan Nitelikler\nMYO mezunu"), 1);
+  assert.equal(e("Aranan Nitelikler\nÖnlisans mezunu"), 1);
+  assert.equal(e("Aranan Nitelikler\nMeslek lisesi mezunu"), 0);
+  assert.equal(e("Aranan Nitelikler\nMeslek Yüksekokulu veya Meslek Lisesi mezunu"), 0);
+  assert.equal(e("Aranan Nitelikler\nMeslek lisesi"), 0);
 });
 
 test("kullanıcı eğitimi: dereceden, yoksa okul/bölüm sözcüklerinden", () => {
