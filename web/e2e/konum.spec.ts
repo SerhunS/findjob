@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { insertUser, login, resetDb, sql } from "./helpers";
 
 const EMAIL = "konum@test.local";

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, settled, test } from "./fixtures";
+import type { Page } from "@playwright/test";
 import { ADMIN, PASSWORD, insertUser, login, resetDb, sql } from "./helpers";
 import { seedDemo } from "./seed";
 
@@ -19,7 +20,7 @@ async function as(page: Page, email: string, password = PASSWORD) {
 }
 
 const cards = (page: Page) => page.getByTestId("job-card");
-const titles = async (page: Page) => (await cards(page).locator("h3").allInnerTexts()).sort();
+const titles = async (page: Page) => (await settled(page), await cards(page).locator("h3").allInnerTexts()).sort();
 
 test("serbest metin arama başlık, firma ve yerde çalışır; profili olmayana tamamlama bağlantısı", async ({ page }) => {
   await as(page, ADMIN.email, ADMIN.password);

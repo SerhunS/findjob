@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { PASSWORD, insertUser, login, resetDb, sql } from "./helpers";
 
 test.beforeEach(async () => {
@@ -22,7 +22,7 @@ test("LinkedIn kaynaklı ilan 'LinkedIn' etiketi taşır, 'İlana git' LinkedIn 
   await expect(page.getByRole("link", { name: /İlana git/ })).toHaveAttribute("href", "https://www.linkedin.com/jobs/view/111");
 });
 
-test("ilan ve firma adı düğme yeşili: koyuda #1DB954, açıkta AA metin yeşili #15803D", async ({ page }) => {
+test("ilan ve firma adı düğme yeşili: koyuda #1DB954, açıkta AA metin yeşili #126B33", async ({ page }) => {
   await seed();
   await login(page, "lin@test.local", PASSWORD);
   await page.waitForURL("**/ilanlar");
@@ -37,9 +37,9 @@ test("ilan ve firma adı düğme yeşili: koyuda #1DB954, açıkta AA metin yeş
   expect(await color(page.getByRole("heading", { level: 1 }))).toBe("rgb(29, 185, 84)");
   await page.getByRole("button", { name: "Açık temaya geç" }).click();
   // tema geçişi animasyonlu: son renge oturana kadar bekle
-  await expect.poll(() => color(page.getByRole("heading", { level: 1 }))).toBe("rgb(21, 128, 61)");
+  await expect.poll(() => color(page.getByRole("heading", { level: 1 }))).toBe("rgb(18, 107, 51)");
   await page.goto("/firmalar/c1");
-  expect(await color(page.getByRole("heading", { level: 1 }))).toBe("rgb(21, 128, 61)");
+  expect(await color(page.getByRole("heading", { level: 1 }))).toBe("rgb(18, 107, 51)");
   await page.goto("/ilanlar?sekme=tumu&f=1");
-  expect(await color(page.getByTestId("job-card").getByRole("link", { name: "Junior Backend Developer" }))).toBe("rgb(21, 128, 61)");
+  expect(await color(page.getByTestId("job-card").getByRole("link", { name: "Junior Backend Developer" }))).toBe("rgb(18, 107, 51)");
 });

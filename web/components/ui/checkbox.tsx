@@ -9,7 +9,7 @@ export function Checkbox({ className, ...props }: React.ComponentProps<typeof Ch
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        "grid size-5 shrink-0 place-items-center rounded-sm border border-control bg-surface transition-[background-color,border-color] data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground",
+        "grid size-5 shrink-0 place-items-center rounded-sm border border-control bg-surface transition-[background-color,border-color] data-[state=checked]:border-check data-[state=checked]:bg-check data-[state=checked]:text-check-fg",
         className,
       )}
       {...props}

@@ -1,4 +1,5 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, settled, test } from "./fixtures";
+import type { Browser, Page } from "@playwright/test";
 import { ADMIN, PASSWORD, insertUser, login, resetDb, sql } from "./helpers";
 
 // Ağ yok: sunucu VERIFY_FIXTURES=1 ile lib/fixtures/verify içindeki sahte sayfaları okur.
@@ -79,6 +80,7 @@ test("firma doğrulama + ortak oylar: doğru + yanlış = Tartışmalı; yalnız
   const admin = await as(browser, ADMIN.email, ADMIN.password);
   const uye = await as(browser, MEMBER);
   await admin.goto(`/firmalar/${companyId}#dogrula`);
+  await settled(admin);
   await admin.getByRole("button", { name: "Doğrula", exact: true }).click();
   await expect(admin.getByRole("link", { name: "https://acme.com", exact: true }).first()).toBeVisible({ timeout: 20_000 });
   await expect(admin.getByTestId("dogrulama-durum")).toHaveText("Doğrulanmadı");
@@ -86,11 +88,13 @@ test("firma doğrulama + ortak oylar: doğru + yanlış = Tartışmalı; yalnız
   await admin.getByRole("button", { name: /Bilgiler doğru/ }).click();
   await expect(admin.getByTestId("dogrulama-durum")).toHaveText("Doğrulandı");
   await uye.goto(`/firmalar/${companyId}`);
+  await settled(uye);
   await expect(uye.getByTestId("dogrulama-durum")).toHaveText("Doğrulandı"); // oy herkes için ortak
   await uye.getByRole("button", { name: "Bilgiler yanlış" }).click();
   await expect(uye.getByTestId("dogrulama-durum")).toHaveText("Tartışmalı");
 
   await admin.reload();
+  await settled(admin);
   await expect(admin.getByTestId("oy-verenler")).toContainText("Üye Bir: yanlış");
   await expect(admin.getByTestId("oy-verenler")).toContainText("Test Admin: doğru");
   await expect(uye.getByTestId("oy-verenler")).toHaveCount(0);
@@ -100,6 +104,7 @@ test("firma doğrulama + ortak oylar: doğru + yanlış = Tartışmalı; yalnız
 
   await sql`update job set seniority = 'junior', fields = '{backend}'::text[] where id = ${jobOpen}`; // firmalar profil süzgecini (junior + backend) uygular
   await admin.goto("/firmalar");
+  await settled(admin);
   const card = admin.getByTestId("company-card").filter({ hasText: "Acme" });
   await expect(card.getByTestId("firma-dogrulama")).toHaveText("Doğrulandı");
   await expect(card).toContainText("2 açık ilan");
@@ -110,12 +115,16 @@ test("'Bana uygun değil' yalnızca oy verenin listesini etkiler", async ({ brow
   const admin = await as(browser, ADMIN.email, ADMIN.password);
   const uye = await as(browser, MEMBER);
   await uye.goto(`/ilanlar/${jobOpen}#dogrula`);
+  await settled(uye);
   await uye.locator("#dogrula").getByRole("button", { name: "Bana uygun değil" }).click();
   await expect(uye.locator("#dogrula").getByRole("button", { name: "Bana uygun değil" })).toHaveAttribute("aria-pressed", "true");
   await uye.goto("/ilanlar?sekme=tumu&f=1&belirsiz=1");
+  await settled(uye);
   await expect(uye.getByTestId("job-card").filter({ hasText: "Backend Developer" })).toHaveCount(0);
   await admin.goto("/ilanlar?sekme=tumu&f=1&belirsiz=1");
+  await settled(admin);
   await expect(admin.getByTestId("job-card").filter({ hasText: "Backend Developer" })).toHaveCount(1);
   await admin.goto(`/ilanlar/${jobOpen}#dogrula`);
+  await settled(admin);
   await expect(admin.getByTestId("dogrulama-durum")).toHaveText("Doğrulanmadı"); // gizleme ortak durumu etkilemez
 });

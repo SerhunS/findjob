@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import mammoth from "mammoth";
 import { extractText } from "unpdf";

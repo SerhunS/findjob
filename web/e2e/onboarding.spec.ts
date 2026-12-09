@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import type { Page } from "@playwright/test";
 import { ADMIN, PASSWORD, insertUser, login, resetDb, sql } from "./helpers";
 
 const EMAIL = "yeni@test.local";

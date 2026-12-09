@@ -1,3 +1,5 @@
+import { AI_DAILY_LIMIT } from "./ai-quota";
+
 // Üyelik planları: tek kaynak. Ödeme yok; satın alma düğmeleri "Ödeme yakında" ile kapalı.
 export const PERIODS = ["monthly", "quarterly"] as const;
 export type Period = (typeof PERIODS)[number];
@@ -6,7 +8,7 @@ export type Audience = "individual" | "student";
 export const FREE_PLAN = {
   name: "Ücretsiz",
   price: 0,
-  features: ["Günde 10 eşleşme", "1 CV", "Günde 2 AI işlemi", "İş takibi"],
+  features: ["Günde 10 eşleşme", "1 CV", `Günde ${AI_DAILY_LIMIT} AI işlemi`, "İş takibi"],
 } as const;
 
 /** Standart ve Öğrenci aynı Pro özelliklerini taşır. */

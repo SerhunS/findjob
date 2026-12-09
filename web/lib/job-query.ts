@@ -118,7 +118,7 @@ export async function clusterCounts(ids: (string | null)[]): Promise<Map<string,
 
 /**
  * Konum süzgeci, yalnız kodlarla. Seçilenler birleşimdir (VEYA): il/şehir kodu, ülke kodu, ayrıca seçildiyse "Türkiye geneli" ve "Uzaktan".
- * Hiçbiri seçili değilse süzgeç yoktur (undefined). İzmir seçmek Türkiye geneli ya da uzaktan ilanları getirmez.
+ * Uzaktan: ülkeye bağlı 'unknown' ilanlar hariç. Hiçbiri seçili değilse süzgeç yoktur (undefined). İzmir seçmek Türkiye geneli ya da uzaktan ilanları getirmez.
  */
 export function placeCondition(places: string[], allTurkey = false, remoteToo = false): SQL | undefined {
   const overlap = (col: SQL, xs: string[]) => sql`${col} && array[${sql.join(xs.map((x) => sql`${x}`), sql`, `)}]::text[]`;
@@ -128,7 +128,8 @@ export function placeCondition(places: string[], allTurkey = false, remoteToo = 
   if (cities.length) w.push(overlap(sql`${job.places}`, cities));
   if (countries.length) w.push(overlap(sql`${job.countryCodes}`, countries));
   if (allTurkey) w.push(eq(job.allTurkey, true));
-  if (remoteToo) w.push(eq(job.workMode, "remote"));
+  // S-2: uzaktan ilan, Türkiye'den uygunluğu "unknown" iken tek yabancı ülkeye bağlıysa (country_codes dolu) gelmez; "yes", "no" (ayrı hideNoTr süzer) ve ülkesiz olanlar gelir.
+  if (remoteToo) w.push(and(eq(job.workMode, "remote"), sql`not (coalesce(${job.trEligible}, 'unknown') = 'unknown' and coalesce(cardinality(${job.countryCodes}), 0) > 0)`)!);
   return w.length ? or(...w) : undefined;
 }
 
