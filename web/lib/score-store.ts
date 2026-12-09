@@ -9,7 +9,8 @@ import { applyTextScores, prepareJob, scoreJob, type JobCtx, type MatchResult, t
 import { getScoreProfile, loadWeights } from "./score-data";
 
 /** Puan formülü ya da küme kuralı değişince artırılır: input_hash değişir, herkesin puanı bir sonraki sayfa yüklemesinde yeniden hesaplanır. */
-export const SCORE_VERSION = 1;
+// 2: meslek modeli (profile.profession; meslek dışı ilanlar kümeden çıktı, girdi özetine meslek girdi).
+export const SCORE_VERSION = 2;
 const BATCH = 500; // açıklama okuma ve yazma kümesi
 const DESC_CHARS = 4000; // puan için ilan açıklaması üst sınırı
 
@@ -32,7 +33,7 @@ export function hashInputs(x: { profile: unknown; facts: { id: string; updatedAt
 /** null = profil yok. */
 export async function inputHash(userId: string): Promise<string | null> {
   const [[p], facts, weights] = await Promise.all([
-    db.select({ seniority: profile.seniority, fields: profile.fields, locations: profile.locations, remoteOk: profile.remoteOk, languages: profile.languages }).from(profile).where(eq(profile.userId, userId)),
+    db.select({ seniority: profile.seniority, profession: profile.profession, fields: profile.fields, locations: profile.locations, remoteOk: profile.remoteOk, languages: profile.languages }).from(profile).where(eq(profile.userId, userId)),
     db.select({ id: fact.id, updatedAt: fact.updatedAt }).from(fact).where(eq(fact.userId, userId)),
     loadWeights(userId),
   ]);

@@ -175,7 +175,9 @@ test("rol: unvan örtüşmesi alanı olmayan ilanda da puan verir (bulanık)", (
 });
 
 test("rol: all_engineering (tüm yazılım ve bilgisayar alanları) 12 alandan birine sahip ilana tam; mühendis unvanlı ama alanı boş ilana 0", () => {
-  const p = prof({ fields: ["all_engineering"], seniority: ["intern"] });
+  const p = prof({ fields: ["all_engineering"], profession: "computer_software", seniority: ["intern"] });
+  assert.equal(p.fields.length, 12); // profil bağlamında mesleğin somut alanlarına açılır (expandFields)
+  assert.ok(!p.fields.includes("all_engineering"));
   for (const f of ["frontend", "backend", "it_support", "game", "embedded"]) assert.equal(rolePts(p, { fields: [f], seniority: "intern" }), 15, f);
   assert.equal(rolePts(p, { title: "Makine Mühendisliği Stajı", fields: [], seniority: "intern" }), 0);
   assert.equal(rolePts(p, { title: "Gıda Mühendisi", fields: [], seniority: "intern" }), 0);

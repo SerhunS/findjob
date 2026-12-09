@@ -13,7 +13,7 @@ import { DAY_OPTIONS, getProfileDefaults, jobHref, jobSources, parseJobParams, s
 import { codeLabel } from "@/lib/places";
 import { ensureFresh } from "@/lib/score-store";
 import { requireSession } from "@/lib/session";
-import { ALL_ENGINEERING, ALL_ENGINEERING_LABEL, FIELDS, SENIORITY, UNKNOWN_SENIORITY_LABEL } from "@/lib/taxonomy";
+import { allFieldsLabel, ALL_ENGINEERING, FIELDS, SENIORITY, UNKNOWN_SENIORITY_LABEL } from "@/lib/taxonomy";
 
 export const metadata: Metadata = { title: "İlanlar" };
 
@@ -38,7 +38,7 @@ function chips(f: JobFilters) {
   if (f.q) out.push({ label: `“${f.q}”`, href: jobHref(f, { q: "", page: 1 }) });
   if (f.unknown) out.push({ label: UNKNOWN_SENIORITY_LABEL, href: jobHref(f, { unknown: false, page: 1 }) });
   for (const s of f.seniority) out.push({ label: seniorityLabel(s), href: jobHref(f, { seniority: f.seniority.filter((x) => x !== s), page: 1 }) });
-  for (const x of f.fields) out.push({ label: x === ALL_ENGINEERING ? ALL_ENGINEERING_LABEL : fieldLabel(x), href: jobHref(f, { fields: f.fields.filter((y) => y !== x), page: 1 }) });
+  for (const x of f.fields) out.push({ label: fieldLabel(x, f.profession), href: jobHref(f, { fields: f.fields.filter((y) => y !== x), page: 1 }) });
   if (f.remote) out.push({ label: f.remote === "1" ? "Yalnızca uzaktan" : "Uzaktan hariç", href: jobHref(f, { remote: "", page: 1 }) });
   for (const c of f.places) out.push({ label: codeLabel(c) ?? c, href: jobHref(f, { places: f.places.filter((x) => x !== c), page: 1 }) });
   if (f.allTurkey) out.push({ label: "Türkiye geneli", href: jobHref(f, { allTurkey: false, page: 1 }) });
@@ -98,7 +98,7 @@ export default async function IlanlarPage({ searchParams }: { searchParams: Prom
               </fieldset>
               <fieldset className="flex flex-wrap gap-x-4">
                 <legend className="caption-mono mb-1 text-fg-muted">Alan</legend>
-                {checks("alan", [...FIELDS.map((x) => ({ id: x.id, label: x.label })), { id: ALL_ENGINEERING, label: ALL_ENGINEERING_LABEL }], f.fields)}
+                {checks("alan", [...FIELDS.map((x) => ({ id: x.id, label: x.label })), { id: ALL_ENGINEERING, label: allFieldsLabel(f.profession) }], f.fields)}
               </fieldset>
               <div className="grid gap-2">
                 <PlaceFilter id="yer" name="yer" label="Ülke / şehir" defaultCodes={f.places} placeholder="Ör. İzmir" />

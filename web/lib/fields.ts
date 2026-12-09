@@ -29,10 +29,21 @@ const APP_WORD = /\b(ios|android|flutter|react native|swift|kotlin|uygulama\w*|a
 
 const clean = (s: string) => norm(s).replace(/[-_/()|,:;]/g, " ");
 
+// Yazılım dışı mühendislik/teknik dalları (norm sonrası). "makine öğrenmesi" makine mühendisliği değildir.
+const NON_SOFTWARE_BRANCH = /\b(gida|makine(?! ogren)|mekanik|elektrik\w*|elektronik|insaat|endustri\w*|kimya\w*|maden|tekstil|cevre|harita|bakim|uretim|vardiya|kalite|food|mechanical|electrical|electronics?|civil|industrial|chemical|mining|textile|environmental|geomatics?|maintenance|manufacturing)\b/;
+// Açık yazılım/BT sözcüğü varsa yukarıdakiler yazılım rolünü dışlamaz ("Gömülü Yazılım Mühendisi", "Endüstri 4.0 Yazılım Geliştirici", "Yazılım Kalite Mühendisi").
+const SOFTWARE_ANCHOR = /\b(yazilim\w*|software|firmware|developer|gelistirici|programci|programmer|devops|sre|backend|back end|frontend|front end|fullstack|full stack|siber|cyber|bilgi (islem|guvenligi)|veri|data|yapay zeka|qa|sdet|it)\b/;
+
+/** Yazılım dışı bir mühendislik/teknik unvan mı ("Elektrik Elektronik Mühendisi", "Gıda Mühendisi", "Elektronik Tasarım Mühendisi (PCB)")? Açık yazılım/BT sözcüğü taşıyanlar değildir. Meslek etiketlerinde de kullanılır. */
+export function isNonSoftwareEngineering(text: string): boolean {
+  const t = clean(text);
+  return NON_SOFTWARE_BRANCH.test(t) && !SOFTWARE_ANCHOR.test(t);
+}
+
 // shortcut: kural tabanlı; "Member of Technical Staff" gibi alansız unvanlar tespit edilmez, kalite oylarla düzelir (F5).
 export function detectFields(title: string, description = ""): Field[] {
   const t = clean(title);
-  if (NOT_TECH.test(t)) return [];
+  if (NOT_TECH.test(t) || isNonSoftwareEngineering(title)) return [];
   const notApp = FIELD_TECH.test(t) && !APP_WORD.test(t);
   const fromTitle = RULES.filter(([f, re]) => !(f === "mobile" && notApp) && re.test(t)).map(([f]) => f);
   if (fromTitle.length) return fromTitle.slice(0, 3);

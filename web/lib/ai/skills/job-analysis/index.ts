@@ -1,6 +1,7 @@
 // job-analysis: ilan metni -> gereksinimler (alıntılı), sorumluluklar, meslek, alan, seviye. Ayrıntı: README.md, docs/AI-SKILLS.md.
 // Model çıktısı güvenilmez: alıntısı ilan metninde bulunmayan her öğe atılır; kural tabanlı analiz (lib/job-analysis) her zaman yedektir.
 import { ANALYSIS_VERSION, DESC_CAP, EDU_IDS, MAX_REQUIREMENTS, MAX_RESPONSIBILITIES, QUOTE_MAX, REQ_KINDS, TEXT_MAX, TRIVIAL_CHARS, cut, flat, haystackOf, occupationOf, quoteFound, rulesAnalysis, type AnalysisInput, type EduId, type JobAnalysis, type Requirement, type RequirementKind, type Responsibility } from "../../../job-analysis";
+import { isNonSoftwareEngineering } from "../../../fields";
 import { langId } from "../../../score-parse";
 import { findSkills } from "../../../skills";
 import { FIELD_IDS, SENIORITY_IDS, type Field, type JobSeniority } from "../../../taxonomy";
@@ -66,12 +67,14 @@ export function validateAnalysis(out: JobAnalysis, input: AnalysisInput): JobAna
   }
   if (!requirements.length && (input.description ?? "").trim().length >= TRIVIAL_CHARS) return null;
   const fields = [...new Set((Array.isArray(out.fields) ? (out.fields as unknown[]) : []).filter((f): f is Field => typeof f === "string" && FIELD_SET.has(f)))].slice(0, MAX_FIELDS);
-  const isSoftware = out.isSoftware === true && fields.length > 0; // yazılım/BT rolü ancak 12 alandan birine uyuyorsa
+  const occupation = cut(str(out.occupation), TEXT_MAX) || occupationOf(input.title);
+  // Yazılım/BT rolü ancak 12 alandan birine uyuyorsa ve meslek etiketi/unvan yazılım dışı mühendislik adı taşımıyorsa ("Elektrik Elektronik Mühendisi"); listeler bu bayrakla meslek dışı ilanı eler (lib/job-query professionGuard).
+  const isSoftware = out.isSoftware === true && fields.length > 0 && !isNonSoftwareEngineering(occupation) && !isNonSoftwareEngineering(input.title);
   const sector = cut(str(out.sector), 60);
   return {
     requirements,
     responsibilities,
-    occupation: cut(str(out.occupation), TEXT_MAX) || occupationOf(input.title),
+    occupation,
     isSoftware,
     fields: isSoftware ? fields : [],
     seniority: (ENUM_SENIORITY.has(str(out.seniority)) ? str(out.seniority) : "unknown") as JobSeniority,

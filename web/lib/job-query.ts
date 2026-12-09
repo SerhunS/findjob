@@ -4,7 +4,7 @@ import { application, company, job, profile, userJobScore, vote } from "../db/sc
 import { scoreJobs, type ScoreJob, type Score } from "./score";
 import { getScoreProfile } from "./score-data";
 import { labelCode, placeByCode } from "./places";
-import { ALL_ENGINEERING, FIELD_IDS, FIELD_OR_ALL_IDS, JOB_SENIORITY_IDS } from "./taxonomy";
+import { DEFAULT_PROFESSION, expandFields, FIELD_OR_ALL_IDS, JOB_SENIORITY_IDS, professionOf } from "./taxonomy";
 
 // "gizlenen" anahtarı eski bağlantılar için kalır; arayüzde "İlgilenmediklerim".
 export const JOB_TABS = ["yeni", "tumu", "basvurulan", "gizlenen"] as const;
@@ -21,6 +21,7 @@ export type JobFilters = {
   seniority: string[];
   unknown: boolean; // belirsiz=1: seviyesi belirsiz ilanlar da gelir (K11: varsayılan gizli)
   fields: string[];
+  profession: string | null; // profilin mesleği (lib/taxonomy PROFESSIONS; profil yoksa null = meslek süzgeci yok); "all_engineering" bu mesleğin alanlarına açılır, meslek dışı ilanlar listelenmez
   remote: "" | "1" | "0"; // "" hepsi, "1" yalnızca uzaktan, "0" uzaktan hariç
   places: string[]; // süzgeç kodları: il "TR-35", şehir "DE-berlin", ülke "DE" (lib/places)
   allTurkey: boolean; // yerlere ek olarak "Türkiye geneli" ilanları
@@ -31,7 +32,7 @@ export type JobFilters = {
   sort: JobSort; // puan = uygunluk puanı (yeni/tümü sekmelerinde ve profil varsa), yeni = tarih
   page: number;
 };
-export type ProfileDefaults = { seniority: string[]; fields: string[]; remoteOk: boolean; locations: string[] } | null;
+export type ProfileDefaults = { seniority: string[]; profession?: string; fields: string[]; remoteOk: boolean; locations: string[] } | null;
 type Params = Record<string, string | string[] | undefined>;
 
 const list = (v: string | string[] | undefined) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
@@ -61,6 +62,7 @@ export function parseJobParams(sp: Params, defaults: ProfileDefaults): JobFilter
     seniority: useDefaults ? defaults.seniority : only(list(sp.seviye), JOB_SENIORITY_IDS),
     unknown: one(sp.belirsiz) === "1",
     fields: useDefaults ? defaults.fields : only(list(sp.alan), FIELD_OR_ALL_IDS),
+    profession: defaults ? (defaults.profession ?? DEFAULT_PROFESSION) : null,
     remote: one(sp.uzaktan) === "1" ? "1" : one(sp.uzaktan) === "0" ? "0" : useDefaults && !defaults.remoteOk ? "0" : "",
     places: useDefaults ? mine : [...new Set(list(sp.yer).filter((c) => placeByCode(c)))].slice(0, 10),
     allTurkey: useDefaults ? mine.some(inTurkey) : one(sp.tg) === "1",
@@ -131,6 +133,17 @@ export function placeCondition(places: string[], allTurkey = false, remoteToo = 
   return w.length ? or(...w) : undefined;
 }
 
+/**
+ * İlan analizi (job_analysis) yazılım/BT rolü değil diyorsa (isSoftware=false: yapay zekâ ya da kural; yapay zekâ analizinde meslek etiketi yazılım dışı mühendislik adı taşıyorsa da false yazılır, lib/ai/skills/job-analysis) ilan meslek dışıdır.
+ * Analizi olmayan ilanda yalnız alan kesişimi (lib/fields.ts başlık kuralları) karar verir.
+ */
+export const professionGuard = () => sql`not exists (select 1 from job_analysis ja where ja.job_id = ${job.id} and ja.data->>'isSoftware' = 'false')`;
+
+const fieldsOverlap = (ids: readonly string[]) => sql`${job.fields} && array[${sql.join(ids.map((x) => sql`${x}`), sql`, `)}]::text[]`;
+
+/** İlan, mesleğin içinde mi: alanı mesleğin alanlarından biriyle kesişir ve başka mesleğe sınıflanmamış (Firmalar sayıları, firma detayı). */
+export const inProfession = (profession: string): SQL => and(fieldsOverlap(professionOf(profession).fields), professionGuard())!;
+
 /** WHERE koşulları. `me`: oturumdaki kullanıcı; oy/başvuru birleşimleri (myVote, myApp) yalnızca ona aittir. */
 export function jobConditions(f: JobFilters, now: Date, forStore = false): SQL[] {
   const c: (SQL | undefined)[] = [];
@@ -152,11 +165,13 @@ export function jobConditions(f: JobFilters, now: Date, forStore = false): SQL[]
   const unknownOk = f.unknown || f.seniority.includes("unknown") || (f.tab !== "yeni" && f.tab !== "tumu");
   if (f.seniority.length) c.push(inArray(job.seniority, unknownOk ? [...f.seniority, "unknown"] : f.seniority));
   else if (!unknownOk) c.push(ne(job.seniority, "unknown"));
-  // "Tüm yazılım ve bilgisayar alanları" (all_engineering) = 12 alanın hepsi: ilanın alanı bunlardan biriyle kesişmeli. Alanı boş mühendislik ilanları (gıda, makine, bakım...) gelmez.
-  if (f.fields.length) {
-    const ids = f.fields.includes(ALL_ENGINEERING) ? [...FIELD_IDS] : f.fields;
-    c.push(sql`${job.fields} && array[${sql.join(ids.map((x) => sql`${x}`), sql`, `)}]::text[]`);
-  }
+  // Meslek süzgeci: ilanın alanı seçili alanlarla ("Tüm alanlar" = mesleğin tüm alanları, expandFields) kesişmeli; alan seçilmediyse mesleğin alanlarıyla. Alanı boş mühendislik ilanları (gıda, makine, bakım...) gelmez.
+  // Gezinme sekmelerinde (yeni/tümü) ayrıca başka mesleğe sınıflanmış ilanlar elenir (professionGuard); başvurulan/gizlenen kullanıcının kendi kaydıdır.
+  const browse = f.tab === "yeni" || f.tab === "tumu";
+  // Profili olmayan kullanıcı (profession null) tüm ilanları görür.
+  const ids = f.fields.length ? expandFields(f) : browse && f.profession ? [...professionOf(f.profession).fields] : [];
+  if (ids.length) c.push(fieldsOverlap(ids));
+  if (browse && f.profession) c.push(professionGuard());
   if (f.remote === "1") c.push(eq(job.remote, true));
   if (f.remote === "0") c.push(sql`${job.remote} is not true`);
   const loc = placeCondition(f.places, f.allTurkey, f.remoteToo);
@@ -169,7 +184,7 @@ export function jobConditions(f: JobFilters, now: Date, forStore = false): SQL[]
 }
 
 export async function getProfileDefaults(userId: string): Promise<ProfileDefaults> {
-  const [p] = await db.select({ seniority: profile.seniority, fields: profile.fields, remoteOk: profile.remoteOk, locations: profile.locations }).from(profile).where(eq(profile.userId, userId));
+  const [p] = await db.select({ seniority: profile.seniority, profession: profile.profession, fields: profile.fields, remoteOk: profile.remoteOk, locations: profile.locations }).from(profile).where(eq(profile.userId, userId));
   return p ?? null;
 }
 

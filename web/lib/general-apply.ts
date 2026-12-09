@@ -33,7 +33,7 @@ export async function generateGeneralDocs(userId: string, companyId: string): Pr
   const field = chooseCvField(fields, []);
   const cvData = buildCvDoc({ name: u.name, facts, field }, { sectionOrder: prof?.cvSectionOrder });
   const [pdf, docx] = await Promise.all([cvPdf(cvData), cvDocx(cvData)]);
-  const mail = await composeGeneralMail(generalInput({ lang, name: u.name, company: companyLabel(c), fields, facts, links: cvData.links }), { useAi: aiAvailable() && !!prof?.aiConsent });
+  const mail = await composeGeneralMail(generalInput({ lang, name: u.name, company: companyLabel(c), fields, profession: prof?.profession, facts, links: cvData.links }), { useAi: aiAvailable() && !!prof?.aiConsent });
 
   const base = `cv-${slug(u.name)}-${slug(companyLabel(c))}`;
   const common = { userId, companyId, jobId: null, field };

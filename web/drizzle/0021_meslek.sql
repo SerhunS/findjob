@@ -1,0 +1,1 @@
+ALTER TABLE "profile" ADD COLUMN "profession" text DEFAULT 'computer_software' NOT NULL;

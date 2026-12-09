@@ -13,10 +13,10 @@ import { sourceLabel } from "@/lib/source-label";
 import { shortLocation } from "@/lib/location-text";
 import { fmtScore, type Score } from "@/lib/score";
 import { ageTR, dateTR, isNewJob } from "@/lib/utils";
-import { ALL_ENGINEERING_LABEL, FIELDS, SENIORITY, UNKNOWN_SENIORITY_LABEL } from "@/lib/taxonomy";
+import { allFieldsLabel, FIELDS, SENIORITY, UNKNOWN_SENIORITY_LABEL } from "@/lib/taxonomy";
 
 export const seniorityLabel = (id: string) => SENIORITY.find((s) => s.id === id)?.label ?? UNKNOWN_SENIORITY_LABEL;
-export const fieldLabel = (id: string) => (id === "all_engineering" ? ALL_ENGINEERING_LABEL : (FIELDS.find((f) => f.id === id)?.label ?? id));
+export const fieldLabel = (id: string, profession?: string | null) => (id === "all_engineering" ? allFieldsLabel(profession) : (FIELDS.find((f) => f.id === id)?.label ?? id));
 export const APP_STATUS_LABEL: Record<string, string> = { prepared: "Hazırlanıyor", applied: "Başvuruldu", interview: "Yanıt geldi: mülakat", rejected: "Yanıt geldi: ret", offer: "Yanıt geldi: teklif" };
 
 /** Kompakt ilan kartı. `actions`: oturumdaki kullanıcı için yıldız, doğrula, belge oluştur ve "…" menüsü. */

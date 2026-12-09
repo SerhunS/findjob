@@ -13,9 +13,9 @@ test.beforeEach(async () => {
   jobOpen = "j-open";
   jobGone = "j-gone";
   await sql`insert into company (id, name, normalized_name) values (${companyId}, 'Acme Corp', 'acme')`;
-  await sql`insert into job (id, source, external_id, url, title, company_id, company_name, description) values
-    (${jobOpen}, 'greenhouse:acme', '111', 'https://boards.greenhouse.io/acme/jobs/111', 'Backend Developer', ${companyId}, 'Acme Corp', 'Başvuru için kariyer@acme.com adresine yazın.'),
-    (${jobGone}, 'greenhouse:acme', '222', 'https://boards.greenhouse.io/acme/jobs/222', 'Eski Pozisyon', ${companyId}, 'Acme Corp', null)`;
+  await sql`insert into job (id, source, external_id, url, title, company_id, company_name, description, fields) values
+    (${jobOpen}, 'greenhouse:acme', '111', 'https://boards.greenhouse.io/acme/jobs/111', 'Backend Developer', ${companyId}, 'Acme Corp', 'Başvuru için kariyer@acme.com adresine yazın.', '{backend}'::text[]),
+    (${jobGone}, 'greenhouse:acme', '222', 'https://boards.greenhouse.io/acme/jobs/222', 'Eski Pozisyon', ${companyId}, 'Acme Corp', null, '{}'::text[])`;
 });
 
 async function as(browser: Browser, email: string, password = PASSWORD): Promise<Page> {
@@ -107,7 +107,7 @@ test("firma doğrulama + ortak oylar: doğru + yanlış = Tartışmalı; yalnız
   await settled(admin);
   const card = admin.getByTestId("company-card").filter({ hasText: "Acme" });
   await expect(card.getByTestId("firma-dogrulama")).toHaveText("Doğrulandı");
-  await expect(card).toContainText("2 açık ilan");
+  await expect(card).toContainText("1 açık ilan"); // alanı boş "Eski Pozisyon" meslek dışı: sayılmaz
   await expect(card.getByRole("link", { name: "Backend Developer" })).toBeVisible();
 });
 

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { SearchX } from "lucide-react";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { GeneralApplyBox } from "@/components/general-apply";
@@ -11,7 +11,7 @@ import { db } from "@/db";
 import { application, company, job, userJobScore, vote } from "@/db/schema";
 import { VerifyPanel, voteCounts } from "@/components/verify/verify-panel";
 import { companyLabel } from "@/lib/company-name";
-import { clusterCounts, clusterRep } from "@/lib/job-query";
+import { clusterCounts, clusterRep, getProfileDefaults, inProfession } from "@/lib/job-query";
 import { getScoreProfile } from "@/lib/score-data";
 import { ensureFresh } from "@/lib/score-store";
 import { firmFromScored, fmtScore, scoreFirmWithoutJobs, type MatchResult } from "@/lib/score";
@@ -19,6 +19,7 @@ import { voteStatus } from "@/lib/verify-parse";
 import { evidenceByCompany, generalDocsByCompany } from "@/lib/documents";
 import { interestedIds } from "@/lib/interest";
 import { isAdmin, requireSession } from "@/lib/session";
+import { DEFAULT_PROFESSION } from "@/lib/taxonomy";
 
 export const metadata: Metadata = { title: "Firma detayı" };
 
@@ -40,6 +41,7 @@ export default async function FirmaDetayPage({ params, searchParams }: { params:
       </>
     );
   }
+  const defaults = await getProfileDefaults(user.id);
   const [[evidence], gdocs, jobs] = await Promise.all([
     evidenceByCompany([id]).then((m) => [m.get(id) ?? { emails: [], careers: [] }]),
     generalDocsByCompany(user.id, [id]),
@@ -48,7 +50,8 @@ export default async function FirmaDetayPage({ params, searchParams }: { params:
       .from(job)
       .leftJoin(vote, and(eq(vote.targetType, "job"), eq(vote.targetId, job.id), eq(vote.userId, user.id)))
       .leftJoin(application, and(eq(application.jobId, job.id), eq(application.userId, user.id)))
-      .where(and(eq(job.companyId, id), isNull(job.closedAt), clusterRep()))
+      // Meslek dışı ilanlar listelenmez (kullanıcının başvurduğu ilan hariç).
+      .where(and(eq(job.companyId, id), isNull(job.closedAt), clusterRep(), defaults ? or(inProfession(defaults.profession ?? DEFAULT_PROFESSION), isNotNull(application.id)) : undefined))
       .orderBy(desc(sql`coalesce(${job.postedAt}, ${job.firstSeenAt})`)),
   ]);
   const counts = await clusterCounts(jobs.map((r) => r.job.clusterId));

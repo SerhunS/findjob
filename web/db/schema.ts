@@ -134,6 +134,8 @@ export const profile = pgTable(
       .primaryKey()
       .references(() => user.id, { onDelete: "cascade" }),
     seniority: text("seniority").array().notNull(),
+    // Meslek (lib/taxonomy PROFESSIONS); "all_engineering" alanı bu mesleğin tüm alanlarına açılır.
+    profession: text("profession").notNull().default("computer_software"),
     fields: text("fields").array().notNull(),
     locations: text("locations").array().notNull().default(sql`'{}'`),
     remoteOk: boolean("remote_ok").notNull().default(true),

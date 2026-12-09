@@ -10,6 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/db";
 import { fact } from "@/db/schema";
 import { finishOnboarding } from "@/app/(app)/profil/actions";
+import { DEFAULT_PROFESSION } from "@/lib/taxonomy";
 import { aiAvailable } from "@/lib/cv-ai";
 import { isOnboarded, getProfile } from "@/lib/profile";
 import { requireSession } from "@/lib/session";
@@ -29,7 +30,7 @@ export default async function AdimPage({ params }: { params: Promise<{ adim: str
   if (!pageAllowed(page, step)) redirect(`/baslangic/${resumePage(step)}`);
 
   if (page === "hedef") {
-    return <HedefFlow initial={{ seniority: p?.seniority ?? [], fields: p?.fields ?? [] }} kvkkDone={!!p?.kvkkAcceptedAt} />;
+    return <HedefFlow initial={{ seniority: p?.seniority ?? [], profession: p?.profession ?? DEFAULT_PROFESSION, fields: p?.fields ?? [] }} kvkkDone={!!p?.kvkkAcceptedAt} />;
   }
   const n = STEPS.findIndex((s) => s.page === page) + 1;
   if (page === "tercihler") {
