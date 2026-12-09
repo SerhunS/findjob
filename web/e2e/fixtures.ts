@@ -9,13 +9,13 @@ export type { Page } from "@playwright/test";
 export const settled = (page: Page) => page.waitForFunction(() => !document.querySelector('[id^="S:"], [data-testid="page-skeleton"]'));
 
 export const test = base.extend({
-  page: async ({ page }, use) => {
+  page: async ({ page }, provide) => {
     const goto = page.goto.bind(page);
     page.goto = async (...a: Parameters<typeof goto>) => {
       const r = await goto(...a);
       await settled(page);
       return r;
     };
-    await use(page);
+    await provide(page);
   },
 });
