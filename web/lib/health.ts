@@ -51,6 +51,8 @@ export type HealthData = {
     companiesTotal: number;
     companiesNoDisplayName: number;
     runs: SourceRunInfo[];
+    /** İlan analizi (lib/job-analysis-db): açık ilanlarda YZ / kural / eksik (analizsiz ya da bayat) sayısı. */
+    analysis?: { ai: number; rules: number; missing: number };
   };
   accuracy: { eval: EvalSummary; rows: AccuracyRow[] };
   users: { count: number; limit: number; noFacts: number; noSkills: number; noCv: number; docs7d: number; aiToday: number; studentsTotal: number; studentsVerified: number };

@@ -24,6 +24,8 @@
     "db:backfill-geo": "tsx scripts/backfill-geo.ts",
     "backfill:details": "tsx scripts/backfill-details.ts",
     "seniority:ai": "tsx scripts/seniority-ai.ts",
+    "analysis:backfill": "tsx scripts/job-analysis.ts",
+    "analysis:eval": "tsx scripts/job-analysis-eval.ts",
     "db:cleanup-nontech": "tsx scripts/cleanup-nontech.ts",
     "screens": "tsx scripts/screens.ts",
     "reset:link": "tsx scripts/reset-link.ts"

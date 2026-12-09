@@ -27,6 +27,7 @@ test("admin /admin'de Sağlık sekmesine düşer; bölümler, durum rozetleri ve
   for (const id of ["genel", "yapilacaklar", "ilan", "dogruluk", "kullanici", "altyapi"]) await expect(page.getByTestId(`bolum-${id}`)).toBeVisible();
   for (const id of ["genel", "ilan", "dogruluk", "kullanici", "altyapi"]) await expect(page.getByTestId(`bolum-${id}`).locator("[data-status]").first()).toBeVisible();
   await expect(page.getByTestId("genel-skor")).toContainText(/\d+\s*\/ 100/);
+  await expect(page.getByTestId("bolum-ilan")).toContainText(/İlan analizi\s*%0 YZ · %0 kural · \d+ eksik/);
   await expect(page.getByTestId("eval-tarih")).toContainText("20 gerçek ilan");
   const todos = page.getByTestId("yapilacaklar");
   await expect(todos).toContainText("jsearch son taramada hata verdi: 429 kota doldu");

@@ -19,6 +19,11 @@ test("cron ucu: doğru belirteçle tarar, özet döner ve kaydeder", async ({ re
   expect(body.sources.find((s: { name: string }) => s.name === "remotive").fetched).toBeGreaterThan(0);
   const [r] = await sql`select trigger from collect_run`;
   expect(r.trigger).toBe("cron");
+  // Gece akışının son adımı: açık her ilana kural analizi yazılır (AI kapalı).
+  const [c] = await sql`select (select count(*)::int from job where closed_at is null) as open, (select count(*)::int from job_analysis where source = 'rules') as rules, (select count(*)::int from job_analysis where source = 'ai') as ai`;
+  expect(c.open).toBeGreaterThan(0);
+  expect(c.rules).toBe(c.open);
+  expect(c.ai).toBe(0);
 });
 
 test("üye /admin/tarama sayfasına giremez", async ({ page }) => {

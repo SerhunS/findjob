@@ -411,6 +411,24 @@ export const jobCv = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.jobId] })],
 );
 
+// İlan analizi (lib/job-analysis, lib/ai/skills/job-analysis): ilan başına tek satır, önbellek de budur.
+// content_hash = md5(başlık + açıklamanın ilk 8000 karakteri): değişirse yeniden analiz. created_at = son yazılma (yeniden analizde yenilenir); ai_at = yapay zekâya son sorulma (günlük sınır sayacı).
+export const jobAnalysis = pgTable(
+  "job_analysis",
+  {
+    jobId: text("job_id")
+      .primaryKey()
+      .references(() => job.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    source: text("source").notNull(), // 'ai' | 'rules'
+    contentHash: text("content_hash").notNull(),
+    data: jsonb("data").notNull(), // StoredAnalysis: gereksinimler, sorumluluklar, meslek... + rules (puanlama girdileri)
+    aiAt: tz("ai_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [check("job_analysis_source_check", sql`${t.source} in ('ai', 'rules')`), index("job_analysis_source_idx").on(t.source)],
+);
+
 // "İlgileniyorum": kullanıcıya özel yıldız. Oylardan ayrı: oylar ortak havuz anlamı taşır.
 export const interest = pgTable(
   "interest",

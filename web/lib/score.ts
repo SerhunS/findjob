@@ -3,9 +3,9 @@
 // Saf fonksiyonlar: profil bağlamı istek başına bir kez kurulur (buildProfileCtx), ilanlar prepareJob ile hazırlanır, scoreJob puanlar.
 import { bm25Scores, docOf, queryOf, type Doc, type Query } from "./bm25";
 import { detectFields } from "./fields";
-import { extractSkills } from "./ad-skills";
+import { adDesc, ruleInputs, type RuleInputs, type StoredAnalysis } from "./job-analysis";
 import { findSkills, skillName } from "./skills";
-import { EDU_LEVELS, langId, langLabel, requiredEducation, requiredLanguages, requiredYears, splitSegments, textLang, userEducationLevel } from "./score-parse";
+import { EDU_LEVELS, langId, langLabel, userEducationLevel } from "./score-parse";
 import { COMPONENT_KEYS, DEFAULT_WEIGHTS, type Weights } from "./score-weights";
 import { norm } from "./seniority";
 import { ALL_ENGINEERING, FIELD_IDS, FIELDS, SENIORITY_IDS } from "./taxonomy";
@@ -213,15 +213,18 @@ export function buildProfileCtx(p: ScoreProfileInput, facts: FactRow[], weights:
 }
 
 // ---- İlan bağlamı ----
-const DESC_CAP = 8000;
-
 export function prepareJob(j: ScoreJob, now = new Date()): JobCtx {
-  const desc = (j.description ?? "").slice(0, DESC_CAP);
-  const segs = splitSegments(desc);
-  const { required, preferred } = extractSkills(j.title, segs, j.source);
+  return buildCtx(j, ruleInputs(j), now);
+}
+
+/** Saklı ilan analizinden (lib/job-analysis-db) bağlam: ilan metni yeniden ayrıştırılmaz (bölüm/beceri/yıl/eğitim/dil); yalnız BM25 belgesi için metin kullanılır. prepareJob ile kural kısmı birebir aynıdır. */
+export function jobCtxFromAnalysis(j: ScoreJob, a: Pick<StoredAnalysis, "rules">, now = new Date()): JobCtx {
+  return buildCtx(j, a.rules, now);
+}
+
+function buildCtx(j: ScoreJob, r: RuleInputs, now: Date): JobCtx {
+  const full = `${j.title}\n${adDesc(j.description)}`;
   const when = j.postedAt ?? j.firstSeenAt;
-  const reqLangs = requiredLanguages(segs);
-  const full = `${j.title}\n${desc}`;
   return {
     id: j.id,
     title: j.title,
@@ -232,12 +235,12 @@ export function prepareJob(j: ScoreJob, now = new Date()): JobCtx {
     ageDays: when ? Math.max(0, (now.getTime() - when.getTime()) / 86_400_000) : null,
     verified: !!j.verified,
     source: (j.source ?? "").split(":")[0],
-    required,
-    preferred,
-    reqYears: requiredYears(segs),
-    reqEdu: requiredEducation(segs),
-    reqLangs,
-    adLang: textLang(full),
+    required: [...r.required],
+    preferred: [...r.preferred],
+    reqYears: r.reqYears,
+    reqEdu: r.reqEdu,
+    reqLangs: [...r.reqLangs],
+    adLang: r.adLang,
     titleTerms: titleTerms(j.title),
     doc: docOf(full),
     textSim: 0,

@@ -21,6 +21,7 @@ import { displayCompanyName } from "../lib/company-name";
 import { clusterId } from "../lib/job-cluster";
 import { normalizeCompanyName, type RawJob } from "./normalize";
 import { checkLiveness } from "../lib/liveness";
+import { runJobAnalysis } from "../lib/job-analysis-db";
 import { runSeniorityAI } from "../lib/seniority-ai";
 import { isNonTechStored, keepOrMaybe, prepareJob, type LeveledJob } from "./prepare";
 import { fetchRemotive, parseRemotive, REMOTIVE_SOURCE } from "./remotive";
@@ -330,6 +331,13 @@ export async function runCollection(opts: CollectOpts = {}): Promise<Summary> {
       } catch (e) {
         log(`yapay zekâ seviye HATA: ${(e as Error).message}`);
       }
+
+    // 10) İlan analizi: önce tüm açık ilanlara kural analizi (ucuz, ağsız: COLLECT_FIXTURES'ta da çalışır), sonra günlük sınırla yapay zekâ (profile uyanlara öncelik). Süre kısaysa YZ atlanır. Hata taramayı bozmaz.
+    try {
+      await runJobAnalysis(db, { until: limited ? t0 + opts.deadlineMs! - 10_000 : undefined, ai: process.env.COLLECT_FIXTURES !== "1", log });
+    } catch (e) {
+      log(`ilan analizi HATA: ${(e as Error).message}`);
+    }
 
     const sum = { startedAt: startedAt.toISOString(), durationMs: Date.now() - t0, partial, companies: names.size, sources: [...per.values()] };
     log(`bitti: ${sum.sources.reduce((a, s) => a + s.inserted + s.updated, 0)} ilan işlendi, ${sum.sources.reduce((a, s) => a + s.errors, 0)} kaynak hatası, ${names.size} firma`);

@@ -25,7 +25,7 @@ Bu dosya projeyi yeni bir Claude oturumunda (Claude Code / claude.ai) kaldığı
 
 - **Vercel (production):** `DATABASE_URL` (havuzlu), `DATABASE_URL_UNPOOLED`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `SETUP_TOKEN`, `CRON_SECRET`, `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY`, `RAPIDAPI_KEY`, `APIFY_TOKEN`, `MAIL_ENC_KEY` (kullanılmıyor, Gmail özelliği kaldırıldı). Gizli türdekiler Vercel'de geri okunamaz; değiştirmek için yeniden yazılır.
 - **GitHub Actions secrets:** `DATABASE_URL` (**doğrudan adres, `-pooler`'sız**), `RAPIDAPI_KEY`, `APIFY_TOKEN`; isteğe bağlı `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY`.
-- **İsteğe bağlı:** `RESEND_API_KEY`, `MAIL_FROM` (öğrenci doğrulama maili; yoksa "yapılandırma eksik" der), `AI_SENIORITY_DAILY` (vars. 300), `JSEARCH_MONTHLY` (vars. 200), `APIFY_MONTHLY_RUNS` (vars. 30).
+- **İsteğe bağlı:** `RESEND_API_KEY`, `MAIL_FROM` (öğrenci doğrulama maili; yoksa "yapılandırma eksik" der), `AI_SENIORITY_DAILY` (vars. 300), `AI_ANALYSIS_DAILY` (ilan analizi YZ sınırı, vars. 300), `JSEARCH_MONTHLY` (vars. 200), `APIFY_MONTHLY_RUNS` (vars. 30).
 - Bir anahtar değişirse hem Vercel'de hem GitHub secrets'ta güncelle.
 
 ### Vercel build komutu (proje ayarında)
