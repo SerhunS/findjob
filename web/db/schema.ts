@@ -423,6 +423,32 @@ export const interest = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.targetType, t.targetId] }), check("interest_target_type_check", inList(t.targetType, ["job", "company"]))],
 );
 
+// Önceden hesaplanmış uygunluk puanı (kullanıcı × ilan), lib/score-store. result = MatchResult; kesin elenen ilanda null (puan de null).
+export const userJobScore = pgTable(
+  "user_job_score",
+  {
+    userId: userFk(),
+    jobId: text("job_id")
+      .notNull()
+      .references(() => job.id, { onDelete: "cascade" }),
+    score: real("score"),
+    result: jsonb("result"),
+    computedAt: tz("computed_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.jobId] }), index("user_job_score_user_score_idx").on(t.userId, t.score.desc().nullsLast())],
+);
+
+// Kullanıcı başına puan durumu: girdi özeti (profil + gerçekler + ağırlıklar + puan sürümü) ve ilan kümesi damgası değişince satırlar eskir.
+export const userScoreState = pgTable("user_score_state", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  inputHash: text("input_hash").notNull(),
+  jobStamp: text("job_stamp").notNull(),
+  computedAt: tz("computed_at").notNull().defaultNow(),
+  jobCount: integer("job_count").notNull().default(0),
+});
+
 export type User = typeof user.$inferSelect;
 export type Invite = typeof invites.$inferSelect;
 export type Profile = typeof profile.$inferSelect;

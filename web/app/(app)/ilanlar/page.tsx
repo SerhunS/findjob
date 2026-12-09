@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { interestedIds } from "@/lib/interest";
 import { DAY_OPTIONS, getProfileDefaults, jobHref, jobSources, parseJobParams, searchJobs, type JobFilters } from "@/lib/job-query";
 import { codeLabel } from "@/lib/places";
+import { ensureFresh } from "@/lib/score-store";
 import { requireSession } from "@/lib/session";
 import { ALL_ENGINEERING, ALL_ENGINEERING_LABEL, FIELDS, SENIORITY, UNKNOWN_SENIORITY_LABEL } from "@/lib/taxonomy";
 
@@ -52,7 +53,8 @@ export default async function IlanlarPage({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const defaults = await getProfileDefaults(user.id);
   const f = parseJobParams(sp, defaults);
-  const [{ rows, total, pages }, sources] = await Promise.all([searchJobs(f, user.id), jobSources()]);
+  const scored = await ensureFresh(user.id);
+  const [{ rows, total, pages }, sources] = await Promise.all([searchJobs(f, user.id, new Date(), scored), jobSources()]);
   const starred = await interestedIds(user.id, "job", rows.map((r) => r.job.id));
   const active = chips(f);
   const checks = (name: string, items: { id: string; label: string }[], on: string[]) =>

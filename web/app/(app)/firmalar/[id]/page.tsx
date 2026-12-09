@@ -8,11 +8,13 @@ import { InterestButton } from "@/components/interest-button";
 import { ExternalLinkText, JobCard } from "@/components/job-card";
 import { PageHeader } from "@/components/page-header";
 import { db } from "@/db";
-import { application, company, job, vote } from "@/db/schema";
+import { application, company, job, userJobScore, vote } from "@/db/schema";
 import { VerifyPanel, voteCounts } from "@/components/verify/verify-panel";
 import { companyLabel } from "@/lib/company-name";
-import { clusterCounts, clusterRep, scoredCandidates } from "@/lib/job-query";
-import { firmFromScored, fmtScore, scoreFirmWithoutJobs } from "@/lib/score";
+import { clusterCounts, clusterRep } from "@/lib/job-query";
+import { getScoreProfile } from "@/lib/score-data";
+import { ensureFresh } from "@/lib/score-store";
+import { firmFromScored, fmtScore, scoreFirmWithoutJobs, type MatchResult } from "@/lib/score";
 import { voteStatus } from "@/lib/verify-parse";
 import { evidenceByCompany, generalDocsByCompany } from "@/lib/documents";
 import { interestedIds } from "@/lib/interest";
@@ -51,11 +53,18 @@ export default async function FirmaDetayPage({ params, searchParams }: { params:
   ]);
   const counts = await clusterCounts(jobs.map((r) => r.job.clusterId));
   const [starredJobs, starredCo] = await Promise.all([interestedIds(user.id, "job", jobs.map((r) => r.job.id)), interestedIds(user.id, "company", [id])]);
-  const [scored, votes] = await Promise.all([scoredCandidates(user.id), voteCounts("company", [id])]);
+  const hasScores = await ensureFresh(user.id);
+  const [stored, votes] = await Promise.all([
+    hasScores
+      ? db.select({ id: userJobScore.jobId, r: userJobScore.result }).from(userJobScore).innerJoin(job, eq(job.id, userJobScore.jobId)).where(and(eq(userJobScore.userId, user.id), eq(job.companyId, id))).orderBy(sql`coalesce(${userJobScore.score}, -1) desc`, desc(sql`coalesce(${job.postedAt}, ${job.firstSeenAt})`), job.id)
+      : null,
+    voteCounts("company", [id]),
+  ]);
   // Liste sayfasıyla aynı puan: profil süzgecinden geçen ilanlar ortak BM25 kümesinde puanlanır; geçen ilan yoksa ilansız (ad) puanı.
   const verified = voteStatus(votes.get(id)?.ok ?? 0, votes.get(id)?.wrong ?? 0) === "verified";
-  const mine = scored ? scored.cand.map((j, i) => ({ id: j.id, r: scored.rs[i], co: j.companyId })).filter((x) => x.co === id) : [];
-  const fs = !scored ? null : mine.length ? firmFromScored(mine, mine.map((x) => x.r), verified) : scoreFirmWithoutJobs(scored.sp, { verified, name: c.name });
+  const mine = (stored ?? []).map((x) => ({ id: x.id, r: x.r as MatchResult | null }));
+  const sp = stored && !mine.length ? await getScoreProfile(user.id) : null;
+  const fs = !stored ? null : mine.length ? firmFromScored(mine, mine.map((x) => x.r), verified) : sp ? scoreFirmWithoutJobs(sp, { verified, name: c.name }) : null;
   return (
     <>
       <PageHeader no="02" section="FİRMALAR" dot title={companyLabel(c)} meta={c.domain ?? undefined} />

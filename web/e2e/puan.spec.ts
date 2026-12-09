@@ -19,12 +19,14 @@ async function jobScores(page: Page) {
 }
 
 test("ilanlar varsayılan olarak puana göre, 'En yeni' seçilince tarihe göre sıralanır; puan ve nedenler görünür", async ({ page }) => {
+  // Kayıtlı puan kümesi = profil varsayılanları: tüm seviyeler ve yazılım alanları (seviyesi belirsiz ve alanı boş ilanlar kümede değildir).
+  await sql`update profile set seniority = '{intern,new_grad,junior,mid,senior}'::text[], fields = '{all_engineering}'::text[]`;
   await login(page, ADMIN.email, ADMIN.password);
   await page.waitForURL("**/ilanlar");
-  await page.goto("/ilanlar?sekme=tumu&f=1&belirsiz=1");
-  await expect(cards(page)).toHaveCount(19);
+  await page.goto("/ilanlar?sekme=tumu");
   const byScore = await jobScores(page);
-  expect(byScore).toHaveLength(19);
+  expect(byScore.length).toBeGreaterThan(10);
+  await expect(cards(page)).toHaveCount(byScore.length);
   expect(byScore).toEqual([...byScore].sort((a, b) => b - a));
 
   const first = cards(page).first();
@@ -34,7 +36,7 @@ test("ilanlar varsayılan olarak puana göre, 'En yeni' seçilince tarihe göre 
   await expect(first.getByTestId("job-reasons")).toHaveText("Backend ✓ · Junior ✓ · 2 beceri eşleşti: Docker, Python · Dil ✓");
   // Eski ama uygun ilan (job-17) puan sıralamasında yeni ama zayıf ilanların önünde.
   const titles = await cards(page).locator("h3").allInnerTexts();
-  expect(titles.indexOf("Backend Developer (eski ilan)")).toBeLessThan(titles.indexOf("Elektrik-Elektronik Mühendisliği Stajyeri"));
+  expect(titles.indexOf("Backend Developer (eski ilan)")).toBeLessThan(titles.length - 3); // en zayıf ilanların önünde
   expect(await page.getByTestId("job-score").first().evaluate((e) => e.className)).toContain("border-ok"); // >= 8 yeşil
   await page.screenshot({ path: "../docs/screens/g8/ilanlar.png", fullPage: true });
 

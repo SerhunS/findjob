@@ -134,6 +134,13 @@
       "when": 1796536442930,
       "tag": "0018_g3_ilan_cv",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796824884803,
+      "tag": "0019_user_job_score",
+      "breakpoints": true
     }
   ]
 }

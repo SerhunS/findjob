@@ -22,6 +22,7 @@ import { clusterId } from "../lib/job-cluster";
 import { normalizeCompanyName, type RawJob } from "./normalize";
 import { checkLiveness } from "../lib/liveness";
 import { runSeniorityAI } from "../lib/seniority-ai";
+import { recomputeAll } from "../lib/score-store";
 import { isNonTechStored, keepOrMaybe, prepareJob, type LeveledJob } from "./prepare";
 import { fetchRemotive, parseRemotive, REMOTIVE_SOURCE } from "./remotive";
 
@@ -330,6 +331,14 @@ export async function runCollection(opts: CollectOpts = {}): Promise<Summary> {
       } catch (e) {
         log(`yapay zekâ seviye HATA: ${(e as Error).message}`);
       }
+
+    // 10) Kayıtlı puanlar: profili olan her kullanıcı için yeniden hesaplanır (lib/score-store). Süre kısaysa kalanlar atlanır; sayfalar tembel ensureFresh ile tamamlar. Hata taramayı bozmaz.
+    try {
+      const r = await recomputeAll(limited ? t0 + opts.deadlineMs! - 10_000 : Infinity);
+      log(`puanlar: ${r.done} kullanıcı hesaplandı${r.skipped ? `, ${r.skipped} atlandı (süre; sayfa açılınca hesaplanır)` : ""}`);
+    } catch (e) {
+      log(`puan hesabı HATA: ${(e as Error).message}`);
+    }
 
     const sum = { startedAt: startedAt.toISOString(), durationMs: Date.now() - t0, partial, companies: names.size, sources: [...per.values()] };
     log(`bitti: ${sum.sources.reduce((a, s) => a + s.inserted + s.updated, 0)} ilan işlendi, ${sum.sources.reduce((a, s) => a + s.errors, 0)} kaynak hatası, ${names.size} firma`);

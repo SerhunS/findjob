@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Building2 } from "lucide-react";
-import { and, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { PlaceFilter } from "@/components/place-filter";
@@ -9,17 +8,14 @@ import { SubTabs } from "@/components/sub-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { db } from "@/db";
-import { company, job, vote } from "@/db/schema";
 import { CompanyAddForm } from "@/components/company-add-form";
 import { InterestButton } from "@/components/interest-button";
-import { companyLabel } from "@/lib/company-name";
 import { interestedIds } from "@/lib/interest";
-import { likePattern, PAGE_SIZE, placeCondition, scoredCandidates } from "@/lib/job-query";
 import { placeByCode } from "@/lib/places";
-import { firmFromScored, fmtScore, scoreFirmWithoutJobs, type MatchResult } from "@/lib/score";
+import { fmtScore } from "@/lib/score";
+import { searchFirms } from "@/lib/firm-query";
 import { requireSession } from "@/lib/session";
-import { voteStatus, VOTE_STATUS_LABEL, type VoteStatus } from "@/lib/verify-parse";
+import { VOTE_STATUS_LABEL, type VoteStatus } from "@/lib/verify-parse";
 
 export const metadata: Metadata = { title: "Firmalar" };
 
@@ -40,58 +36,9 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
   const q = (sp.q ?? "").trim().slice(0, 100);
   const page = Math.max(1, Math.min(1000, Math.floor(Number(sp.sayfa)) || 1));
 
-  // Konum: aynı kodlarla (lib/places); firmanın bu yerde açık ilanı varsa listelenir.
   const places = [...new Set([sp.yer ?? []].flat().filter((c) => placeByCode(c)))].slice(0, 10);
-  const inPlace = placeCondition(places);
-
-  const openJobs = sql<number>`count(${job.id})::int`;
-  const where = and(
-    q ? or(ilike(company.name, likePattern(q)), ilike(company.displayName, likePattern(q)), ilike(company.domain, likePattern(q))) : undefined,
-    inPlace && sql`exists (select 1 from ${job} where ${job.companyId} = ${company.id} and ${job.closedAt} is null and ${inPlace})`,
-  );
-  // Puan: /ilanlar "Tümü" sekmesiyle aynı süzgeçler (profil varsayılanları) ve aynı aday ilanlar üstünde tek ortak BM25; firma puanı = en iyi ilanın puanı.
-  // shortcut: aday ilanlar en yeni SCORE_CAP (lib/job-query), firmalar JS'te puanlanıp sayfa JS'te kesilir; binlerce firmada önceden hesaplanmış puana geçilmeli.
-  const [all, voteRows, scored] = await Promise.all([
-    db
-      .select({ id: company.id, name: company.name, displayName: company.displayName, city: company.city, country: company.country, n: openJobs.as("n"), ev: sql<string | null>`(select string_agg(e.value, ' ') from company_evidence e where e.company_id = ${company.id})`.as("ev") })
-      .from(company)
-      .leftJoin(job, and(eq(job.companyId, company.id), isNull(job.closedAt)))
-      .where(where)
-      .groupBy(company.id)
-      // Profil yoksa süzgeçsiz eski davranış; profil varsa "ilanı olanlar" aşağıda süzgeçli ilanlara göre belirlenir.
-      .having(active === "ilanli" ? sql`count(${job.id}) > 0` : undefined),
-    db
-      .select({ id: vote.targetId, value: vote.value, n: sql<number>`count(*)::int` })
-      .from(vote)
-      .where(and(eq(vote.targetType, "company"), inArray(vote.value, ["ok", "wrong"])))
-      .groupBy(vote.targetId, vote.value),
-    scoredCandidates(user.id),
-  ]);
-  const prof = scored?.sp ?? null;
-  const counts = new Map<string, { ok: number; wrong: number }>();
-  for (const r of voteRows) counts.set(r.id, { ok: 0, wrong: 0, ...counts.get(r.id), [r.value]: r.n });
-  const status = (id: string) => voteStatus(counts.get(id)?.ok ?? 0, counts.get(id)?.wrong ?? 0);
-  const candBy = new Map<string, { id: string; title: string; r: MatchResult | null }[]>();
-  scored?.cand.forEach((j, i) => {
-    if (j.companyId) candBy.set(j.companyId, [...(candBy.get(j.companyId) ?? []), { id: j.id, title: j.title, r: scored.rs[i] }]);
-  });
-  const ranked = all
-    .filter((c) => !(prof && active === "ilanli") || candBy.has(c.id))
-    .map((c) => {
-      const js = candBy.get(c.id) ?? [];
-      const verified = status(c.id) === "verified";
-      // İlanı süzgeçten geçen firma: en iyi ilan puanı (+0,5 doğrulandıysa). Geçen ilanı yoksa ("Tümü"): ad + kanıt metninden ilansız puan.
-      const fs = !prof ? null : js.length ? firmFromScored(js, js.map((x) => x.r), verified) : scoreFirmWithoutJobs(prof, { verified, name: c.name, evidence: c.ev });
-      // Gösterilecek ilanlar: en uygun önce (kararlı: eşitlikte en yeni önce).
-      const at = new Map((fs?.order ?? []).map((id, i) => [id, i]));
-      const shownJobs = fs?.order ? [...js].sort((a, b) => at.get(a.id)! - at.get(b.id)!) : js;
-      return { ...c, label: companyLabel(c), fs, shownJobs };
-    })
-    .sort((a, b) => (b.fs?.score ?? -1) - (a.fs?.score ?? -1) || b.n - a.n || a.label.localeCompare(b.label, "tr"));
-  const total = ranked.length;
-  const rows = ranked.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const { rows, total, pages } = await searchFirms({ active: active as "ilanli" | "tumu", q, places, page }, user.id);
   const starred = await interestedIds(user.id, "company", rows.map((r) => r.id));
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const href = (p: number) => {
     const u = new URLSearchParams();
     if (active !== "ilanli") u.set("sekme", active);
@@ -140,7 +87,7 @@ export default async function FirmalarPage({ searchParams }: { searchParams: Pro
                         {fmtScore(c.fs.score)}/10
                       </Badge>
                     )}
-                    <Badge variant={BADGE[status(c.id)]} data-testid="firma-dogrulama">{VOTE_STATUS_LABEL[status(c.id)]}</Badge>
+                    <Badge variant={BADGE[c.status]} data-testid="firma-dogrulama">{VOTE_STATUS_LABEL[c.status]}</Badge>
                     <Badge variant={c.n > 0 ? "default" : "muted"}>{c.n} açık ilan</Badge>
                   </p>
                 </div>
