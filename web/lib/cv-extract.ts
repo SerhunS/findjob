@@ -73,8 +73,8 @@ const MONTHS: Record<string, number> = {
   august: 8, aug: 8, september: 9, sept: 9, sep: 9, october: 10, oct: 10, november: 11, nov: 11, december: 12, dec: 12,
 };
 const MON = Object.keys(MONTHS).sort((a, b) => b.length - a.length).join("|");
-const DT = `(?:(?:${MON})\\.?,?\\s*\\d{4}|\\d{1,2}\\s*[/.]\\s*\\d{4}|\\d{4}-\\d{2}(?!\\d)|\\d{4})`;
-const PRESENT = "(?:present|current|now|halen|devam ediyor|devam|günümüz|bugün|continuing|ongoing|sürüyor)";
+const DT = `(?:\\d{1,2}\\s*[/.]\\s*\\d{1,2}\\s*[/.]\\s*\\d{4}|(?:${MON})\\.?,?\\s*\\d{4}|\\d{1,2}\\s*[/.]\\s*\\d{4}|\\d{4}-\\d{2}(?!\\d)|\\d{4})`;
+const PRESENT = "(?:present|current|now|halen|devam ediyor|devam|günümüz|bugün|continuing|ongoing|sürüyor|\\.{2,}|…)";
 const RANGE_RE = new RegExp(`(?<![\\d/])(${DT})\\s*(?:-|–|—|\\bto\\b|\\buntil\\b)\\s*(${DT}|${PRESENT})(?![\\d])`);
 const DATE_RE = new RegExp(`(?<![\\d/])${DT}(?!\\d)`);
 const PRESENT_RE = new RegExp(`^${PRESENT}$`);
@@ -85,6 +85,9 @@ function parseTok(tok: string, endOfYear: boolean): string | null {
   let r: RegExpExecArray | null;
   if ((r = /^(\p{L}+)\.?,?\s*(\d{4})$/u.exec(t))) {
     m = MONTHS[r[1]];
+    y = +r[2];
+  } else if ((r = /^\d{1,2}\s*[/.]\s*(\d{1,2})\s*[/.]\s*(\d{4})$/.exec(t))) {
+    m = +r[1]; // gün.ay.yıl: gün atılır
     y = +r[2];
   } else if ((r = /^(\d{1,2})\s*[/.]\s*(\d{4})$/.exec(t))) {
     m = +r[1];
@@ -403,6 +406,25 @@ function contact(head: string[]): Draft[] {
   return email || phone || location ? [mk("contact", { headline: cut(headline, 60), location: cut(location, 60), phone, email: cut(email, 80) })] : [];
 }
 
+/** Başlıksız özet: ilk başlıktan önceki bloktaki, iletişim satırı olmayan uzun paragraf (art arda satırlar birleşir). */
+// shortcut: paragraf = e-posta/telefon/bağlantı/"|" içermeyen ardışık satırlar; ilk satır en az 5 sözcük, toplam en az 100 karakter; en uzun koşu alınır.
+function headParagraph(head: string[]): string[] {
+  const runs: string[][] = [];
+  let cur: string[] = [];
+  for (const l of head) {
+    const ok = !!l && !EMAIL_RE.test(l) && !/https?:|www\.|linkedin\.com|github\.com/i.test(l) && !/\|/.test(l) && !PHONE_RE.test(l);
+    if (ok && (cur.length || l.split(/\s+/).length >= 5)) cur.push(l);
+    else {
+      if (cur.length) runs.push(cur);
+      cur = ok && l.split(/\s+/).length >= 5 ? [l] : [];
+    }
+  }
+  if (cur.length) runs.push(cur);
+  const len = (r: string[]) => r.join(" ").length;
+  const best = runs.sort((a, b) => len(b) - len(a))[0];
+  return best && len(best) >= 100 ? best : [];
+}
+
 function summary(lines: string[]): Draft[] {
   const t = lines.filter(Boolean).map(unbullet).join(" ").trim();
   if (t.length < 20) return [];
@@ -411,13 +433,18 @@ function summary(lines: string[]): Draft[] {
   return [mk("summary", { text: t.length <= 600 ? t : sentenceEnd > 200 ? cap.slice(0, sentenceEnd + 1) : cut(t, 600) })];
 }
 
+/** Metinde tanınan bölüm başlığı sayısı (PDF okuma kalitesi için). */
+export function countSections(text: string): number {
+  return sectionize(text.slice(0, MAX_TEXT)).secs.size;
+}
+
 /** Düz CV metninden gerçek taslakları üretir. Kaydetmez; doğrulama (parseFact) ekleme sırasında yapılır. */
 export function extractCvRules(text: string): Draft[] {
   const { head, secs } = sectionize(text.slice(0, MAX_TEXT));
   const get = (s: Section) => secs.get(s) ?? [];
   const drafts = [
     ...contact(head),
-    ...summary(get("summary")),
+    ...summary(get("summary").some(Boolean) ? get("summary") : headParagraph(head)),
     ...experience(get("experience")),
     ...education(get("education")),
     ...projects(get("project")),
