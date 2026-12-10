@@ -1,6 +1,6 @@
 # Yapay zekâ skill standardı
 
-Her yapay zekâ işi bir **skill**: tek tip tanım (`web/lib/ai/skill.ts`) + tek çalıştırıcı `runSkill`. Sağlayıcı/istemci: `lib/ai.ts` (OpenAI uyumlu, kapalıysa `AI_BASE_URL` yok).
+Her yapay zekâ işi bir **skill**: tek tip tanım (`web/lib/ai/skill.ts`) + tek çalıştırıcı `runSkill`. Sağlayıcı/istemci: `lib/ai.ts` (OpenAI uyumlu; sıra `AI_BASE_URL` (Groq) → 429/5xx/ağ hatasında Cloudflare Workers AI; ikisi de yoksa kapalı).
 
 ## Kurallar
 1. Model çıktısı güvenilmez: her zaman `parse` (şema) + `validate` (kaynağa dayalılık) geçer.
@@ -8,7 +8,8 @@ Her yapay zekâ işi bir **skill**: tek tip tanım (`web/lib/ai/skill.ts`) + tek
 3. Fallback zorunlu: AI kapalı, hata, zaman aşımı, parse/validate başarısız → kural tabanlı yol (ya da bilinçli `null`, çağıran kurala düşer).
 4. İstem veya şema değişince `version` artırılır; skill'in testleri (ve varsa eval) çalıştırılır.
 5. Kota çağıranın işidir (`lib/ai-quota.ts`): bir kullanıcı eylemi = 1 AI işlemi, içeride birkaç çağrı olsa da. `runSkill` kotaya dokunmaz.
-6. Testte ağ yok: `fixture` (AI_FIXTURES=1) ya da enjekte `chat`.
+6. Kişisel veri (CV) içeren skill `maskPii: true` taşır: e-posta, telefon, TCKN, profil adresi modele gitmeden gizlenir (`lib/ai/pii.ts`), çıktıda geri açılır. CV yalnız girdiyi eğitimde kullanmayan sağlayıcılara gider (Groq, Cloudflare Workers AI); Gemini/Mistral ücretsiz katmanına gitmez.
+7. Testte ağ yok: `fixture` (AI_FIXTURES=1) ya da enjekte `chat`.
 
 ## Düzen
 ```

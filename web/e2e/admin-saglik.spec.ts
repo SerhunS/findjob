@@ -9,7 +9,7 @@ test.beforeEach(async () => {
 async function seedRun() {
   const summary = {
     startedAt: new Date().toISOString(), durationMs: 250_000, partial: false, companies: 3,
-    sources: [{ name: "remotive", fetched: 5, kept: 5, inserted: 1, updated: 4, closed: 0, errors: 0 }, { name: "jsearch", fetched: 0, kept: 0, inserted: 0, updated: 0, closed: 0, errors: 1, error: "429 kota doldu" }],
+    sources: [{ name: "remoteok", fetched: 5, kept: 5, inserted: 1, updated: 4, closed: 0, errors: 0 }, { name: "jsearch", fetched: 0, kept: 0, inserted: 0, updated: 0, closed: 0, errors: 1, error: "429 kota doldu" }],
   };
   const start = new Date(Date.now() - 3_600_000);
   await sql`insert into collect_run (id, started_at, finished_at, trigger, summary) values ('r1', ${start.toISOString()}::timestamptz, ${new Date(start.getTime() + 250_000).toISOString()}::timestamptz, 'cron', ${JSON.stringify(summary)}::jsonb)`;

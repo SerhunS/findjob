@@ -30,3 +30,9 @@
 - 2026-12-06 · Gece toplama hataları: -pooler adresi büyük yazmada bağlantı kesiyordu (GitHub secret doğrudan adrese çevrildi); kilit işleminde idle_in_transaction_session_timeout=0.
 - 2026-12-06 · G1, G2, G3, G4, L, A birleştirildi; 439 birim + 130 e2e geçti. Sorun listesi açıldı (S-1…S-5).
 - 2026-12-08 · Devir notu (HANDOFF.md, CLAUDE.md). Proje Serhun'un Claude oturumunda sürecek.
+
+## 10 Aralık — araştırma raporlarından ilk güncelleme
+- Remotive çıkarıldı (şartları yeniden yayını yasaklıyor); yerine RemoteOK + Arbeitnow (yalnız uzaktan). Eski Remotive ilanları 7 gün sonra kendiliğinden kapanır.
+- ATS: Workable, SmartRecruiters, Recruitee, Teamtailor, Personio ayrıştırıcıları; boards.json'a 12 Türk firma panosu ("slug|Ad"). Kopya kümesinde ATS kaydı temsilci. Admin Sağlık: ham/tekil ilan ve kopya oranı.
+- LinkedIn (Apify) otomasyonu kalıyor (kişinin kararı); koşu başı 100 ilan (APIFY_ITEMS), Türkçe unvan sorguları.
+- CV: rol şişirme kontrolü (`roleInflated`), kişisel veri gizleme (`lib/ai/pii.ts`), bozuk PDF metin katmanı tespiti. AI: Groq dolunca Cloudflare Workers AI.

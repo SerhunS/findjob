@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { and } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { FIELD_IDS } from "./taxonomy";
-import { placeCondition, jobConditions, jobHref, jobOrder, likePattern, parseJobParams } from "./job-query";
+import { clusterRep, placeCondition, jobConditions, jobHref, jobOrder, likePattern, parseJobParams } from "./job-query";
 
 const profile = { seniority: ["intern"], profession: "computer_software", fields: ["all_engineering"], remoteOk: false, locations: [] as string[] };
 const now = new Date("2026-12-05T12:00:00Z");
@@ -180,4 +180,11 @@ test("meslek: yeni/tümü sekmelerinde alan seçilmese de mesleğin alanlarıyla
   assert.equal(parseJobParams({}, profile).profession, "computer_software");
   assert.equal(parseJobParams({}, { ...profile, profession: undefined }).profession, "computer_software");
   assert.equal(parseJobParams({}, null).profession, null);
+});
+
+test("küme temsilcisi: önce firmanın ATS kaydı, sonra en yeni kopya", () => {
+  const q = new PgDialect().sqlToQuery(clusterRep());
+  assert.match(q.sql, /order by \(split_part\(j2\.source, ':', 1\) in \(\$1, \$2/);
+  assert.ok(q.params.includes("greenhouse") && q.params.includes("workable") && q.params.includes("personio"));
+  assert.match(q.sql, /\) desc, coalesce\(j2\.posted_at, j2\.first_seen_at\) desc/);
 });

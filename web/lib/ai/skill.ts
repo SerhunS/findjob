@@ -3,6 +3,7 @@
 // Kota (lib/ai-quota.ts) çağıranın işidir: bir kullanıcı eylemi = 1 AI işlemi, içeride birkaç çağrı olsa da. runSkill kotaya dokunmaz.
 import { createHash } from "node:crypto";
 import { aiAvailable, aiChat } from "../ai";
+import { maskPii, unmaskPii } from "./pii";
 
 export type SkillSettings = { temperature: number; json: boolean; timeoutMs: number; maxInputChars: number };
 
@@ -19,6 +20,8 @@ export type Skill<I, O> = {
   validate(output: O, input: I): O | null;
   /** Kural tabanlı yedek (AI kapalı/başarısız). null = yedek de yok, çağıran kendi yoluna düşer. */
   fallback(input: I): O | null;
+  /** Kişisel veri içeren girdi: e-posta/telefon/TCKN/profil adresi modele gitmeden gizlenir, çıktıda geri açılır (lib/ai/pii.ts). */
+  maskPii?: boolean;
   /** AI_FIXTURES=1 (yalnız testte): ağsız sabit çıktı. */
   fixture?(input: I): O | null;
 };
@@ -61,7 +64,9 @@ export async function runSkill<I, O>(skill: Skill<I, O>, input: I, o: RunOpts = 
     const { system, user } = skill.buildPrompt(input, skill.settings);
     if (user.length > skill.settings.maxInputChars) return fallback();
     const { temperature, json, timeoutMs } = skill.settings;
-    const raw = await (o.chat ?? aiChat)({ system, user, json, temperature, timeoutMs, fetchImpl: o.fetchImpl });
+    const m = skill.maskPii ? maskPii(user) : null;
+    const reply = await (o.chat ?? aiChat)({ system, user: m ? m.text : user, json, temperature, timeoutMs, fetchImpl: o.fetchImpl });
+    const raw = m ? unmaskPii(reply, m.map) : reply;
     if (raw == null) return fallback();
     const parsed = skill.parse(raw);
     const valid = parsed == null ? null : skill.validate(parsed, input);

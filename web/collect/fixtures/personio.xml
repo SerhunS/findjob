@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<workzag-jobs>
+<position><id>987</id><subcompany>Örnek Bulut</subcompany><office>Istanbul</office><department>R&amp;D</department><name>DevOps Engineer</name><jobDescriptions><jobDescription><name>Your tasks</name><value><![CDATA[<p>Kubernetes ve Terraform</p>]]></value></jobDescription><jobDescription><name>Your profile</name><value><![CDATA[<ul><li>3+ years</li></ul>]]></value></jobDescription></jobDescriptions><employmentType>permanent</employmentType><seniority>experienced</seniority><schedule>full-time</schedule><createdAt>2026-11-26T10:00:00+00:00</createdAt></position>
+<position><id>988</id><office>Remote</office><name>Support Engineer</name><createdAt>2026-11-20T10:00:00+00:00</createdAt></position>
+</workzag-jobs>

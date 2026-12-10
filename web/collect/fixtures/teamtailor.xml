@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:tt="https://teamtailor.com/locations">
+<channel><title>Örnek Oyun</title><link>https://ornekoyun.teamtailor.com</link>
+<item><title>Unity Developer</title><description><![CDATA[<p>C# &amp; Unity, 2+ yıl</p>]]></description><pubDate>Wed, 25 Nov 2026 09:00:00 +0000</pubDate><link>https://ornekoyun.teamtailor.com/jobs/123-unity-developer</link><guid>https://ornekoyun.teamtailor.com/jobs/123-unity-developer</guid><remoteStatus>none</remoteStatus><tt:locations><tt:location><tt:city>İstanbul</tt:city><tt:country>Turkey</tt:country></tt:location></tt:locations></item>
+<item><title>Backend &amp; Infra Engineer</title><description>&lt;p&gt;Go&lt;/p&gt;</description><pubDate>bad</pubDate><link>https://ornekoyun.teamtailor.com/jobs/124-backend</link><guid>124</guid><remoteStatus>fully</remoteStatus></item>
+</channel></rss>

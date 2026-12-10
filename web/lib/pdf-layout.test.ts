@@ -104,3 +104,13 @@ test("cv-extract: başlıksız özet, '...' süregelen tarih, '|' yapışık tar
   const certs = d.filter((x) => x.kind === "certificate").map((x) => x.data);
   assert.deepEqual(certs.map((c) => [c.name, c.issuer, c.date]), [["Scholarship", "", ""], ["Achievement", "", "2025-11"]]);
 });
+
+test("textLayerBroken: çok kısa ya da (cid:)/� dolu metin bozuk sayılır", async () => {
+  const { textLayerBroken, pdfReadPoorly } = await import("./cv-file");
+  assert.equal(textLayerBroken("Ali Veli"), true);
+  assert.equal(textLayerBroken("(cid:12)(cid:45)(cid:7) ".repeat(20) + "Experience Education Skills"), true);
+  assert.equal(textLayerBroken("���� ".repeat(10) + "Software engineer with Node.js experience at Acme"), true);
+  const ok = "Ayşe Yılmaz\nExperience\nBackend Developer, Acme (2023 - 2024)\nBuilt REST APIs with Node.js and PostgreSQL\nEducation\nComputer Engineering, ODTÜ";
+  assert.equal(textLayerBroken(ok), false);
+  assert.equal(pdfReadPoorly("(cid:1)".repeat(50)), true);
+});

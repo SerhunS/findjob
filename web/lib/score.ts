@@ -119,7 +119,7 @@ const RELATED: Record<string, string[]> = {
 };
 
 // Kaynak kalitesi (0–2). shortcut: sabit tablo; ATS kaynakları yapılandırılmış ve güncel, aracı siteler daha az güvenilir.
-const SOURCE_QUALITY: Record<string, number> = { greenhouse: 2, lever: 2, ashby: 2, workable: 2, kariyer: 1.5, remotive: 1.5, manual: 1, jsearch: 1, linkedin: 1, apify: 1 };
+const SOURCE_QUALITY: Record<string, number> = { greenhouse: 2, lever: 2, ashby: 2, workable: 2, smartrecruiters: 2, recruitee: 2, teamtailor: 2, personio: 2, kariyer: 1.5, remotive: 1.5, remoteok: 1.5, arbeitnow: 1.5, manual: 1, jsearch: 1, linkedin: 1, apify: 1 };
 const UNKNOWN_SOURCE = 0.8;
 // Tazelik/güven içi paylar (10 üzerinden): tazelik 6 + doğrulanmış firma 2 + kaynak 2.
 const FRESH_PART = 6;

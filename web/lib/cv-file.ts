@@ -38,5 +38,16 @@ export async function fileToText(buf: Uint8Array, type: "pdf" | "docx"): Promise
   return text.slice(0, MAX_TEXT + 1);
 }
 
-/** PDF'den okunan metin bozuk görünüyor mu (tek sözcüklü satırlar, hiç başlık yok)? Önizlemede uyarı için. */
-export const pdfReadPoorly = (text: string) => looksBroken(text, countSections(text));
+/**
+ * PDF'in metin katmanı bozuk mu? Canva/Figma çıktılarında yazı resme ya da çizgiye dönmüş, font gömülmemiş olabilir:
+ * metin çok kısa kalır ya da "(cid:12)", "\uFFFD", özel kullanım alanı karakterleriyle dolar.
+ */
+export function textLayerBroken(text: string): boolean {
+  const t = text.replace(/\s+/g, "");
+  if (t.length < 40) return true;
+  const junk = (text.match(/\(cid:\d+\)/g)?.join("").length ?? 0) + (text.match(/[\uFFFD\uE000-\uF8FF]/g)?.length ?? 0);
+  return junk / t.length > 0.05;
+}
+
+/** PDF'den okunan metin bozuk görünüyor mu (bozuk metin katmanı, tek sözcüklü satırlar, hiç başlık yok)? Önizlemede uyarı için. */
+export const pdfReadPoorly = (text: string) => textLayerBroken(text) || looksBroken(text, countSections(text));
