@@ -142,15 +142,22 @@ test("sorgular: alan × konum, stajyer/yeni mezun varyantı, çok kullanılan ö
     "backend developer İzmir",
     "engineer stajyer intern yeni mezun İzmir",
     "engineer İzmir",
+    "yazılım test uzmanı Türkiye",
+    "yazılım test uzmanı stajyer intern yeni mezun Türkiye",
+    "backend geliştirici stajyer intern yeni mezun İzmir",
+    "backend geliştirici İzmir",
+    "yazılım mühendisi stajyer intern yeni mezun İzmir",
+    "yazılım mühendisi İzmir",
   ].sort());
   assert.equal(q[0], "backend developer İzmir");
-  assert.equal(q.length, 6);
+  assert.equal(q[1], "backend geliştirici İzmir");
+  assert.equal(q.length, 12);
   assert.ok(!q.some((x) => /Berlin|junior/i.test(x)));
   assert.deepEqual(pick(q, 2, 0), q.slice(0, 2));
-  assert.deepEqual(pick(q, 4, 4), [q[4], q[5], q[0], q[1]]);
-  const seen = new Set([...pick(q, 2, 0), ...pick(q, 2, 2), ...pick(q, 2, 4)]);
-  assert.equal(seen.size, 6); // hepsi bir kez kullanılmadan tekrar yok
-  assert.equal(pick(q, 9, 3).length, 6);
+  assert.deepEqual(pick(q, 4, 10), [q[10], q[11], q[0], q[1]]);
+  const seen = new Set([0, 2, 4, 6, 8, 10].flatMap((c) => pick(q, 2, c)));
+  assert.equal(seen.size, 12); // hepsi bir kez kullanılmadan tekrar yok
+  assert.equal(pick(q, 20, 3).length, 12);
   assert.deepEqual(pick([], 3, 0), []);
 });
 

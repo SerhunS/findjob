@@ -16,6 +16,21 @@ const FIELD_TERM: Record<string, string> = {
   it_support: "IT support",
   all_engineering: "engineer",
 };
+// Türkçe unvan varyantı (yalnız Türkiye sorgularında): Türk firmaları ilanı çoğu zaman Türkçe başlıkla açar.
+const FIELD_TERM_TR: Record<string, string> = {
+  backend: "backend geliştirici",
+  frontend: "frontend geliştirici",
+  fullstack: "full stack geliştirici",
+  mobile: "mobil uygulama geliştirici",
+  network: "network uzmanı",
+  security: "siber güvenlik uzmanı",
+  data: "veri mühendisi",
+  embedded: "gömülü yazılım mühendisi",
+  qa: "yazılım test uzmanı",
+  game: "oyun geliştirici",
+  it_support: "bilgi işlem destek uzmanı",
+  all_engineering: "yazılım mühendisi",
+};
 const INTERN_TERM = "stajyer intern yeni mezun";
 const TR_CITY = new Map(PLACES.filter((p) => p.countryCode === "TR" && p.city).map((p) => [p.code, p.city!]));
 
@@ -35,7 +50,8 @@ export function buildQueries(profiles: ProfileCombo[]): string[] {
     for (const f of p.fields)
       if (FIELD_TERM[f])
         for (const place of placesOf(p.locations))
-          for (const q of [`${FIELD_TERM[f]} ${place}`, ...(intern ? [`${FIELD_TERM[f]} ${INTERN_TERM} ${place}`] : [])]) count.set(q, (count.get(q) ?? 0) + 1);
+          for (const term of [FIELD_TERM[f], ...(FIELD_TERM_TR[f] ? [FIELD_TERM_TR[f]] : [])])
+            for (const q of [`${term} ${place}`, ...(intern ? [`${term} ${INTERN_TERM} ${place}`] : [])]) count.set(q, (count.get(q) ?? 0) + 1);
   }
   return [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "tr")).map(([q]) => q);
 }

@@ -190,7 +190,7 @@ export function parseLocation(raw: string | null | undefined, source = ""): Pars
   }).filter((p) => p.city || !out.some((q) => q.city && q.countryCode === p.countryCode));
   // Yalnız "Türkiye": il belirtilmemiş, yani ülke geneli.
   if (places.some((p) => !p.city && p.countryCode === "TR")) allTurkey = true;
-  const remote: WorkMode | null = isHybrid.test(f) ? "hybrid" : isRemote.test(f) || src === "remotive" ? "remote" : isOnsite.test(f) ? "onsite" : null;
+  const remote: WorkMode | null = isHybrid.test(f) ? "hybrid" : isRemote.test(f) || /^(remotive|remoteok|arbeitnow)$/.test(src) ? "remote" : isOnsite.test(f) ? "onsite" : null;
   // shortcut: kariyer.net ilanları Türkiye kabul edilir (yurt dışı oranı küçük); "yurt dışı" yazıyorsa dokunulmaz.
   if (src === "kariyer.net" && !places.length && text && !/yurt ?disi/.test(f)) places.push({ countryCode: "TR" });
   return { places, remote, allTurkey };

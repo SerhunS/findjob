@@ -22,9 +22,9 @@ export const JOBS: J[] = [
   [4, "Elektrik-Elektronik Mühendisliği Stajyeri", "c-cetvel", "Bursa", false, "intern", [], "kariyer", 0],
   [5, "Makine Mühendisliği Stajı", "c-cetvel", "İzmir", false, "intern", [], "kariyer", 1],
   [6, "Fullstack Developer", "c-delta", "Berlin", false, "unknown", ["fullstack", "backend"], "greenhouse:delta", 0],
-  [7, "DevOps Engineer", "c-delta", "Uzaktan", true, "mid", ["devops"], "remotive", 2],
+  [7, "DevOps Engineer", "c-delta", "Uzaktan", true, "mid", ["devops"], "remoteok", 2],
   [8, "Data Analyst", "c-ege", "İzmir", false, "junior", ["data"], "kariyer", 1],
-  [9, "Machine Learning Engineer", "c-ege", "Uzaktan", true, "senior", ["data"], "remotive", 1],
+  [9, "Machine Learning Engineer", "c-ege", "Uzaktan", true, "senior", ["data"], "remoteok", 1],
   [10, "Mobile Developer (Flutter)", "c-fidan", "İstanbul", false, "mid", ["mobile"], "kariyer", 0],
   [11, "QA Engineer - Yeni Mezun", "c-fidan", "İstanbul", false, "new_grad", ["qa"], "kariyer", 0],
   [12, "Siber Güvenlik Analisti", "c-gri", "Ankara", false, "junior", ["security"], "kariyer", 2],
@@ -34,7 +34,7 @@ export const JOBS: J[] = [
   [16, "Game Developer", "c-birlik", "Uzaktan", true, "mid", ["game"], "lever:birlik", 1],
   [17, "Backend Developer (eski ilan)", "c-acme", "İstanbul", false, "junior", ["backend"], "kariyer", 20],
   [18, "Backend Engineer (kapandı)", "c-acme", "İstanbul", false, "mid", ["backend"], "kariyer", 1, true],
-  [19, "Frontend Developer", "c-birlik", "Uzaktan", true, "junior", ["frontend"], "remotive", 0],
+  [19, "Frontend Developer", "c-birlik", "Uzaktan", true, "junior", ["frontend"], "remoteok", 0],
   [20, "Java Developer", "c-acme", "İstanbul", false, "mid", ["backend"], "kariyer", 5],
 ];
 

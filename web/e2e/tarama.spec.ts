@@ -15,8 +15,9 @@ test("cron ucu: doğru belirteçle tarar, özet döner ve kaydeder", async ({ re
   const res = await request.get("/api/cron/collect", { headers: { authorization: "Bearer test-cron-secret-0123456789" } });
   expect(res.status()).toBe(200);
   const body = await res.json();
-  expect(body.sources.map((s: { name: string }) => s.name)).toContain("remotive");
-  expect(body.sources.find((s: { name: string }) => s.name === "remotive").fetched).toBeGreaterThan(0);
+  expect(body.sources.map((s: { name: string }) => s.name)).toContain("remoteok");
+  expect(body.sources.map((s: { name: string }) => s.name)).toContain("workable:fx");
+  expect(body.sources.find((s: { name: string }) => s.name === "remoteok").fetched).toBeGreaterThan(0);
   const [r] = await sql`select trigger from collect_run`;
   expect(r.trigger).toBe("cron");
   // Gece akışının son adımı: açık her ilana kural analizi yazılır (AI kapalı).
@@ -40,7 +41,7 @@ test("admin 'Şimdi ilan tara' ile tarar ve özeti görür", async ({ page }) =>
   await page.goto("/admin/tarama");
   await expect(page.getByText("Henüz tarama kaydı yok.")).toBeVisible();
   await page.getByRole("button", { name: "Şimdi ilan tara" }).click();
-  await expect(page.getByRole("rowheader", { name: "remotive" }).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("rowheader", { name: "remoteok" }).first()).toBeVisible({ timeout: 30_000 });
   const [{ n }] = await sql`select count(*)::int as n from job`;
   expect(n).toBeGreaterThan(0);
   await page.reload();

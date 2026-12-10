@@ -67,3 +67,19 @@ test("önbellek: ikinci çağrı ağa gitmez; sürüm/girdi anahtarı değiştir
   await runSkill(make(), "q", { chat: chat({ n: 0 }), cache: c2 });
   assert.equal(await c2.get(cacheKey("t", 1, "q")), undefined);
 });
+
+test("maskPii: modele gizlenmiş metin gider, çıktıdaki yer tutucu geri açılır", async () => {
+  type E = { email: string };
+  const sk: Skill<string, E> = {
+    name: "m", version: 1, purpose: "t", maskPii: true,
+    settings: { temperature: 0, json: true, timeoutMs: 1000, maxInputChars: 500 },
+    buildPrompt: (i) => ({ system: "s", user: i }),
+    parse: (r) => r as E,
+    validate: (o, i) => (i.includes(o.email) ? o : null),
+    fallback: () => null,
+  };
+  let sent = "";
+  const r = await runSkill(sk, "Ali ali@x.io 0532 123 45 67", { chat: async (o) => ((sent = o.user), { email: "[EPOSTA_1]" }) });
+  assert.equal(sent, "Ali [EPOSTA_1] [TEL_2]");
+  assert.deepEqual([r.output, r.source], [{ email: "ali@x.io" }, "ai"]);
+});

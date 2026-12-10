@@ -55,6 +55,6 @@ test("hata mesajları: büyük dosya, yanlış tür, resim-only PDF", async ({ p
   await expect(panel(page).getByRole("alert")).toContainText("Yalnızca PDF veya Word");
   await file(page, { name: "scan.pdf", mimeType: "application/pdf", buffer: buildPdf([], "0.8 g 50 50 300 400 re f") });
   await panel(page).getByRole("button", { name: "Ayıkla" }).tap();
-  await expect(panel(page).getByRole("alert")).toContainText("Metin bulunamadı; taranmış (resim) PDF olabilir, metni yapıştır");
+  await expect(panel(page).getByRole("alert")).toContainText("Bu PDF'in metni okunamıyor");
   expect(await count()).toBe(0);
 });

@@ -64,6 +64,7 @@ export function validateAiOutput(raw: unknown, source: string): Draft[] {
 
 export const cvExtractSkill: Skill<string, Draft[]> = {
   name: "cv-extract",
+  maskPii: true,
   version: VERSION,
   purpose: "Özgeçmiş metnini yapılandırılmış gerçeklere çevirir; kaynakta olmayanı atar.",
   settings: { temperature: 0, json: true, timeoutMs: 15_000, maxInputChars: AI_INPUT_MAX },

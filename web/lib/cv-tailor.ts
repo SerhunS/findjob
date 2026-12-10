@@ -94,10 +94,22 @@ const trimDots = (w: string) => w.toLowerCase().replace(/\.+$/, "");
 export const knownText = (...parts: unknown[]): string => parts.flatMap(allStrings).join("\n");
 
 /** Kesin kurallar: metindeki her sayı, beceri (lib/skills) ve cümle ortasındaki büyük harfli özel ad `known` metninde de geçmeli. */
+// Rol şişirme: kaynakta liderlik/yönetim ifadesi yokken yeniden yazımın eklediği "led/managed/liderlik" vb. (araştırma: Takano 2026).
+const ROLE = /\b(?:led|lead(?:s|ing|er|ers|ership)?|manag(?:e|ed|es|ing|er|ers|ement)|head(?:ed|ing)?|supervis\w*|spearhead\w*|overs(?:aw|ee|ees|eeing)|direct(?:ed|ing)|mentor\w*|lider\w*|y[öo]net(?:tim|ti|ir|en|ici|icisi)\w*)\b/giu;
+const roleWords = (s: string) => new Set([...s.toLowerCase().matchAll(ROLE)].map((m) => m[0].slice(0, 4)));
+/** Metin kaynakta olmayan bir liderlik/yönetim rolü iddia ediyor mu? ("led" ile "lead" aynı kök sayılır.) */
+export function roleInflated(text: string, known: string): boolean {
+  const have = roleWords(known);
+  const norm = (w: string) => (w === "led" ? "lead" : w);
+  const haveN = new Set([...have].map(norm));
+  return [...roleWords(text)].some((w) => !haveN.has(norm(w)));
+}
+
 export function checkGrounded(text: string, known: string): boolean {
   const words = new Set(tokens(known).map(trimDots));
   const has = (w: string) => words.has(trimDots(w));
   if ((text.match(/\d+(?:[.,]\d+)?/g) ?? []).some((n) => !has(n))) return false;
+  if (roleInflated(text, known)) return false;
   const knownSkills = new Set([...findSkills(known), ...findSkills(known, { loose: true })]);
   if (findSkills(text).some((i) => !knownSkills.has(i))) return false;
   for (const m of text.matchAll(/(?<![\p{L}\p{N}])\p{Lu}[\p{L}\p{N}+#.-]+/gu)) {

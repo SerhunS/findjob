@@ -6,7 +6,8 @@ export const APIFY_SOURCE = "linkedin:apify";
 export const APIFY_MAX_RUNS = 3; // bir geceki sert üst sınır; asıl pay kota bölüşümünden gelir
 const START_MIN_MS = 20_000; // yeni koşu başlatmak için kalması gereken en az süre
 const PENDING_MAX_MS = 6 * 3_600_000; // bu kadar eski bekleyen koşu bırakılır
-export const APIFY_ITEMS = 50;
+// Koşu başına ilan (9 Ara kararı: 50 → 100). Ücretsiz kredi ~5 $/ay; APIFY_ITEMS ile ayarlanır.
+export const APIFY_ITEMS = Math.max(10, Math.min(500, Number(process.env.APIFY_ITEMS) || 100));
 const DEFAULT_ACTOR = "curious_coder~linkedin-jobs-scraper";
 
 type Item = Record<string, unknown>;

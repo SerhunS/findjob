@@ -7,7 +7,7 @@ const NOREPLY = /^(no-?reply|do-?not-?reply|donotreply|mailer-daemon)@/i;
 export const emailsIn = (text: string | null | undefined): string[] =>
   [...new Set((text ?? "").match(EMAIL_RE)?.map((e) => e.toLowerCase()) ?? [])].filter((e) => !NOREPLY.test(e));
 
-const SOURCES: Record<string, string> = { kariyer: "kariyer.net", linkedin: "LinkedIn", greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", remotive: "Remotive" };
+const SOURCES: Record<string, string> = { kariyer: "kariyer.net", linkedin: "LinkedIn", greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", workable: "Workable", smartrecruiters: "SmartRecruiters", recruitee: "Recruitee", teamtailor: "Teamtailor", personio: "Personio", remotive: "Remotive", remoteok: "RemoteOK", arbeitnow: "Arbeitnow" };
 
 /** Kaynak etiketi: "greenhouse:acme" -> "Greenhouse"; bilinmeyen -> "firma sayfası". */
 export function sourceLabel(source: string, url = ""): string {

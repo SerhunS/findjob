@@ -134,3 +134,16 @@ test("scoreCvDoc: eklenen beceri Beceri bileşenini, yeni özet Metin bileşenin
   const reversed = scoreCvDoc(p, { ...base, skills: [...base.skills].reverse(), experience: [...base.experience].reverse() }, job, set)!;
   assert.equal(reversed.total0to100, s0.total0to100);
 });
+
+test("rol şişirme: kaynakta olmayan liderlik/yönetim iddiası reddedilir", async () => {
+  const { roleInflated, validateBullet } = await import("./cv-tailor");
+  const src = "Worked on the backend of a school project with Node.js in a team of 3";
+  assert.equal(roleInflated("Led a team of 3 building the Node.js backend", src), true);
+  assert.equal(roleInflated("Managed the backend of a school project", src), true);
+  assert.equal(roleInflated("Ekibe liderlik ettim", src), true);
+  assert.equal(roleInflated("Built the Node.js backend in a team of 3", src), false);
+  assert.equal(roleInflated("Led the API redesign", "Lead developer of the API redesign"), false);
+  assert.equal(roleInflated("Leading the migration", "Led the migration to PostgreSQL"), false);
+  assert.equal(validateBullet("Led a 3-person team building the Node.js backend", { orig: src, source: src }), null);
+  assert.equal(validateBullet("Built the Node.js backend of a school project in a team of 3", { orig: src, source: src }), "Built the Node.js backend of a school project in a team of 3");
+});

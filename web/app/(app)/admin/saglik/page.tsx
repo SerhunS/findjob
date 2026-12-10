@@ -60,7 +60,7 @@ export default async function SaglikPage() {
 
         <Card id="ilan" title="İlan verisi" explain={ilan.explain} chip={<StatusChip status={ilan.status} />}>
           <MetricTable caption="İlan verisi ölçütleri" metrics={ilan.metrics} />
-          <Dl items={[["Açık ilan", d.jobs.open], ["Yinelenen ilan kümesi", d.jobs.duplicateClusters], ["Firma", d.jobs.companiesTotal], ["Okunur adı olmayan firma", d.jobs.companiesNoDisplayName],
+          <Dl items={[["Açık ilan (ham)", d.jobs.open], ["Açık ilan (tekil)", d.jobs.unique], ["Kopya oranı", d.jobs.open ? `%${Math.round((1 - d.jobs.unique / d.jobs.open) * 100)}` : "—"], ["Yinelenen ilan kümesi", d.jobs.duplicateClusters], ["Firma", d.jobs.companiesTotal], ["Okunur adı olmayan firma", d.jobs.companiesNoDisplayName],
             ...(d.jobs.analysis ? [["İlan analizi", `${fmtPct(pct(d.jobs.analysis.ai, d.jobs.open))} YZ · ${fmtPct(pct(d.jobs.analysis.rules, d.jobs.open))} kural · ${d.jobs.analysis.missing} eksik`] as [string, string]] : [])]} />
           <h3 className="text-sm font-semibold">Kaynağa göre açık ilanlar</h3>
           <DataTable caption="Kaynağa göre ilan veri kalitesi" min="44rem" head={<>

@@ -1,0 +1,5 @@
+{"name":"Örnek Yazılım","description":"","jobs":[
+{"title":"Junior Backend Developer","shortcode":"AB12CD34","code":"","employment_type":"Full-time","telecommuting":false,"department":"Engineering","url":"https://apply.workable.com/j/AB12CD34","shortlink":"https://apply.workable.com/j/AB12CD34","published_on":"2026-11-25","created_at":"2026-11-24","country":"Turkey","city":"İstanbul","state":"İstanbul","locations":[{"country":"Turkey","countryCode":"TR","city":"İstanbul","region":"İstanbul","hidden":false}],"description":"<p>Node.js &amp; PostgreSQL</p>","requirements":"<ul><li>0-2 yıl deneyim</li></ul>"},
+{"title":"Remote QA Engineer","shortcode":"EF56GH78","telecommuting":true,"published_on":"bad","created_at":"2026-11-20","locations":[],"country":"Germany","city":"Berlin","description":""},
+{"title":"","shortcode":"ZZ"}
+]}

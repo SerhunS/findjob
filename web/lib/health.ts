@@ -48,6 +48,8 @@ export type HealthData = {
     bySource: SourceJobStat[];
     bySenioritySource: SeniorityBySource[];
     duplicateClusters: number;
+    /** Kopyalar tek sayılınca açık ilan (ham sayı `open`). */
+    unique: number;
     companiesTotal: number;
     companiesNoDisplayName: number;
     runs: SourceRunInfo[];

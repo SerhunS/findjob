@@ -26,7 +26,8 @@ async function queryRaw(): Promise<Raw> {
       from job where ${open} group by source order by source`),
     rows<Record<string, unknown>>(sql`select coalesce(seniority_source, 'yok') src, count(*) total, count(*) filter (where seniority = 'unknown') unknown_s
       from job where ${open} group by 1 order by 1`),
-    rows<Record<string, unknown>>(sql`select count(*) n from (select cluster_id from job where ${open} and cluster_id is not null group by cluster_id having count(*) > 1) x`),
+    rows<Record<string, unknown>>(sql`select (select count(*) from (select cluster_id from job where ${open} and cluster_id is not null group by cluster_id having count(*) > 1) x) n,
+        (select count(distinct coalesce(cluster_id, id)) from job where ${open}) uniq`),
     rows<Record<string, unknown>>(sql`select count(*) total, count(*) filter (where display_name is null) no_name from company`),
     rows<{ started_at: Date; summary: { sources?: { name: string; error?: string }[] } }>(sql`select started_at, summary from collect_run order by started_at desc limit 30`),
     rows<Record<string, unknown>>(sql`select
@@ -52,6 +53,7 @@ async function queryRaw(): Promise<Raw> {
       bySource: bySource.map((r) => ({ source: String(r.source), total: n(r.total), unknownSeniority: n(r.unknown_s), noDescription: n(r.no_desc), noLocation: n(r.no_loc), remote: n(r.remote), remoteTrUnknown: n(r.remote_unk), stale: n(r.stale) })),
       bySenioritySource: bySenSrc.map((r) => ({ source: String(r.src), total: n(r.total), unknown: n(r.unknown_s) })),
       duplicateClusters: n(dup.n),
+      unique: n(dup.uniq),
       companiesTotal: n(comp.total),
       companiesNoDisplayName: n(comp.no_name),
       runs,

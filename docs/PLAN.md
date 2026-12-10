@@ -58,7 +58,7 @@ Hedef: Davetle girilen, ücretsiz, en fazla 10 kişilik iş arama sitesi. İlanl
 
 ## Yapay zekâ (5 Aralık kararı)
 
-- Yapay zekâ projede kullanılır; sağlayıcının veriyle model eğitmesi kullanıcı için sorun değil (Beyza'nın kararı).
+- Yapay zekâ projede kullanılır. (9–10 Ara güncellemesi: CV/kişisel veri yalnız eğitimde kullanmayan sağlayıcılara gider — Groq, yedek Cloudflare Workers AI — ve e-posta/telefon gizlenir; Gemini/Mistral ücretsiz katmanı yalnız herkese açık ilan verisi içindir.)
 - Tek giriş noktası **OmniRoute**: ücretsiz sağlayıcıları tek adresten, otomatik yedeklemeyle kullanır. Site ona OpenAI uyumlu istemciyle bağlanır (AI_BASE_URL, AI_API_KEY, AI_MODEL=auto). Aynı ayarla Cloudflare veya Groq da takılabilir.
 - OmniRoute Vercel'de çalışmaz (sürekli açık sunucu + SQLite ister). Barınak seçenekleri F1-12'de: Hugging Face Spaces (Docker, ücretsiz, uykuya geçer), Render ücretsiz (uykuya geçer, disk yok), Serhun'un bilgisayarı + Cloudflare Tunnel (bilgisayar açıkken çalışır), Railway (yalnız deneme süresi ücretsiz).
 - Herkese açık uçta API anahtarı zorunlu (REQUIRE_API_KEY).

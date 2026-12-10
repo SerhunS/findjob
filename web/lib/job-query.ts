@@ -1,4 +1,5 @@
 import { and, desc, eq, gte, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { BOARD_TYPES } from "../collect/boards";
 import { db } from "../db";
 import { application, company, job, profile, userJobScore, vote } from "../db/schema";
 import { loadAnalyses } from "./job-analysis-db";
@@ -106,8 +107,9 @@ export const likePattern = (s: string) => `%${s.replace(/[\\%_]/g, (c) => `\\${c
  * Küme başına tek kart: ilan, kümesindeki en yeni AÇIK ilansa görünür (kümesiz ilan her zaman görünür).
  * shortcut: temsilci süzgeçlerden bağımsız seçilir (süzgece uymayan en yeni kopya kümeyi gizleyebilir); ilan başına ilişkili alt sorgu, indeks: job_cluster_idx.
  */
+// Kopya kümesinde firmanın kendi ATS kaydı temsilcidir (işverenin metni, en güncel); yoksa en yeni kopya.
 export const clusterRep = () =>
-  sql`(${job.clusterId} is null or ${job.id} = (select j2.id from job j2 where j2.cluster_id = ${job.clusterId} and j2.closed_at is null order by coalesce(j2.posted_at, j2.first_seen_at) desc, j2.id desc limit 1))`;
+  sql`(${job.clusterId} is null or ${job.id} = (select j2.id from job j2 where j2.cluster_id = ${job.clusterId} and j2.closed_at is null order by (split_part(j2.source, ':', 1) in (${sql.join(BOARD_TYPES.map((t) => sql`${t}`), sql`, `)})) desc, coalesce(j2.posted_at, j2.first_seen_at) desc, j2.id desc limit 1))`;
 
 /** Kümelerdeki açık ilan sayısı ("N kaynakta"). */
 export async function clusterCounts(ids: (string | null)[]): Promise<Map<string, number>> {

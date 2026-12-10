@@ -1,6 +1,36 @@
 {
-  "_not": "TOHUM LİSTE: Türkiye/AB/uzaktan işe alım yapan tanınmış teknoloji firmaları. Slug'lar elle düzenlenir; geçersiz slug yalnızca o kartın hata vermesine yol açar.",
-  "greenhouse": ["gitlab", "cloudflare", "datadog", "databricks", "airbnb"],
-  "lever": ["spotify", "palantir"],
-  "ashby": ["ashby", "linear", "notion"]
+  "_not": "TOHUM LİSTE: Türkiye/AB/uzaktan işe alım yapan teknoloji firmaları. Biçim: \"slug\" ya da \"slug|Görünen Ad\". Türk firmaları 10 Ara 2026'da web aramasıyla bulundu; canlı doğrulama ilk gece taramasında (admin Tarama tablosu). Geçersiz slug yalnız o kartın hata vermesine yol açar. Türler: greenhouse, lever, ashby, workable, smartrecruiters, recruitee, teamtailor, personio.",
+  "greenhouse": [
+    "gitlab",
+    "cloudflare",
+    "datadog",
+    "databricks",
+    "airbnb",
+    "logiwacareers|Logiwa"
+  ],
+  "lever": [
+    "spotify",
+    "palantir",
+    "trendyol|Trendyol",
+    "iyzico|iyzico",
+    "codeway|Codeway",
+    "commencis|Commencis",
+    "useinsider|Insider",
+    "insiderone|Insider One",
+    "getmidas|Midas",
+    "spyke-games|Spyke Games",
+    "appnation|AppNation",
+    "dataroid|Dataroid",
+    "cypher-games|Cypher Games"
+  ],
+  "ashby": [
+    "ashby",
+    "linear",
+    "notion"
+  ],
+  "workable": [],
+  "smartrecruiters": [],
+  "recruitee": [],
+  "teamtailor": [],
+  "personio": []
 }

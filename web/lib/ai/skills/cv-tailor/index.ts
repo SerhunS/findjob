@@ -148,6 +148,7 @@ function fixture(input: TailorInput): TailorOutput | null {
 
 export const cvTailor: Skill<TailorInput, TailorOutput> = {
   name: "cv-tailor",
+  maskPii: true,
   version: VERSION,
   purpose: "Kişinin gerçeklerinden ilana uyarlanmış CV metni ve sırası üretir; kaynakta olmayanı atar.",
   settings: { temperature: 0.2, json: true, timeoutMs: 40_000, maxInputChars: 24_000 },

@@ -15,7 +15,7 @@ import { dropNonTech } from "./ai-titles";
 import { fetchJSearch } from "./jsearch";
 import { buildQueries, type ProfileCombo } from "./queries";
 import { addUsed, type Db, dailyBudget, getCursor, getState, getUsed, monthlyLimit, pick, setCursor, setState } from "./quota";
-import { fetchBoard, parseGreenhouse, type BoardType } from "./boards";
+import { BOARD_TYPES, boardEntry, fetchBoard, parseGreenhouse, parseWorkable, type BoardType } from "./boards";
 import { fetchKariyer, fetchKariyerDetail, kariyerDetailDelay, KARIYER_SOURCE } from "./kariyer";
 import { displayCompanyName } from "../lib/company-name";
 import { clusterId } from "../lib/job-cluster";
@@ -25,7 +25,10 @@ import { runJobAnalysis } from "../lib/job-analysis-db";
 import { runSeniorityAI } from "../lib/seniority-ai";
 import { recomputeAll } from "../lib/score-store";
 import { isNonTechStored, keepOrMaybe, prepareJob, type LeveledJob } from "./prepare";
-import { fetchRemotive, parseRemotive, REMOTIVE_SOURCE } from "./remotive";
+import { ARBEITNOW_SOURCE, fetchArbeitnow, fetchRemoteOk, parseArbeitnow, parseRemoteOk, REMOTEOK_SOURCE } from "./remote";
+
+// Artık çekilmeyen kaynaklar: açık ilanları her koşuda kapanış adayıdır (STALE_DAYS sonra kapanır). Remotive: şartları yeniden yayını yasaklıyor.
+const RETIRED_SOURCES = ["remotive"];
 
 const STALE_DAYS = 7;
 const DETAIL_CAP = 1500; // süresiz (CLI) koşuda en fazla bu kadar kariyer.net ilan detayı
@@ -56,8 +59,10 @@ function sources(log: (m: string) => void, until: number, combos: ProfileCombo[]
   // shortcut: COLLECT_FIXTURES yalnızca e2e (playwright webServer env) içindir; üretimde tanımlı olmamalı.
   if (process.env.COLLECT_FIXTURES === "1")
     return [
-      { name: REMOTIVE_SOURCE, run: async () => ({ jobs: parseRemotive(fixture("remotive")), closable: true }) },
+      { name: REMOTEOK_SOURCE, run: async () => ({ jobs: parseRemoteOk(fixture("remoteok")), closable: true }) },
+      { name: ARBEITNOW_SOURCE, run: async () => ({ jobs: parseArbeitnow(fixture("arbeitnow")), closable: true }) },
       { name: "greenhouse:fx", run: async () => ({ jobs: parseGreenhouse(fixture("greenhouse"), "fx"), closable: true }) },
+      { name: "workable:fx", run: async () => ({ jobs: parseWorkable(fixture("workable"), "fx"), closable: true }) },
     ];
   const boards = boardsJson as unknown as Record<BoardType, string[]>;
   const list: Src[] = [
@@ -69,10 +74,11 @@ function sources(log: (m: string) => void, until: number, combos: ProfileCombo[]
         return { jobs: r.jobs, closable: r.complete };
       },
     },
-    { name: REMOTIVE_SOURCE, run: async () => ({ jobs: await fetchRemotive(), closable: true }) },
+    { name: REMOTEOK_SOURCE, run: async () => ({ jobs: await fetchRemoteOk(), closable: true }) },
+    { name: ARBEITNOW_SOURCE, run: async () => ({ jobs: await fetchArbeitnow(), closable: true }) },
   ];
-  for (const type of ["greenhouse", "lever", "ashby"] as const)
-    for (const slug of boards[type] ?? []) list.push({ name: `${type}:${slug}`, run: async () => ({ jobs: await fetchBoard(type, slug), closable: true }) });
+  for (const type of BOARD_TYPES)
+    for (const entry of boards[type] ?? []) list.push({ name: `${type}:${boardEntry(entry).slug}`, run: async () => ({ jobs: await fetchBoard(type, entry), closable: true }) });
   // LinkedIn kapsamı: anahtarlar yoksa kaynaklar hiç eklenmez. Aylık kota gecelere eşit bölünür (collect/quota.ts).
   const queries = buildQueries(combos);
   const jsKey = process.env.RAPIDAPI_KEY;
@@ -294,6 +300,7 @@ export async function runCollection(opts: CollectOpts = {}): Promise<Summary> {
     }
 
     // 6) Kapat: yalnızca tam tamamlanan kaynaklarda, STALE_DAYS gündür görülmeyenler
+    for (const r of RETIRED_SOURCES) closable.add(r);
     if (closable.size) {
       const cutoff = new Date(startedAt.getTime() - STALE_DAYS * 86_400_000);
       const closed = await db

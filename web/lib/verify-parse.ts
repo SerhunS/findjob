@@ -34,7 +34,7 @@ export function extractEmails(text: string): string[] {
 }
 
 // --- web sitesi ------------------------------------------------------------
-const SKIP_HOSTS = /(^|\.)(greenhouse\.io|lever\.co|ashbyhq\.com|kariyer\.net|linkedin\.com|facebook\.com|instagram\.com|twitter\.com|x\.com|youtube\.com|github\.com|google\.com|goo\.gl|bit\.ly|t\.co|medium\.com|workable\.com|smartrecruiters\.com|breezy\.hr|bamboohr\.com|remotive\.com|notion\.site|apple\.com|play\.google\.com)$/i;
+const SKIP_HOSTS = /(^|\.)(greenhouse\.io|lever\.co|ashbyhq\.com|kariyer\.net|linkedin\.com|facebook\.com|instagram\.com|twitter\.com|x\.com|youtube\.com|github\.com|google\.com|goo\.gl|bit\.ly|t\.co|medium\.com|workable\.com|smartrecruiters\.com|breezy\.hr|bamboohr\.com|remotive\.com|remoteok\.com|arbeitnow\.com|recruitee\.com|teamtailor\.com|personio\.(?:de|com)|notion\.site|apple\.com|play\.google\.com)$/i;
 
 /** SSRF koruması: yalnızca genel alan adları; IP, localhost, noktasız ve iç ağ adları reddedilir. */
 export function isPublicUrl(raw: string): boolean {

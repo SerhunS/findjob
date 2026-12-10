@@ -1,0 +1,4 @@
+{"offers":[
+{"id":101,"slug":"frontend-developer","title":"Frontend Developer","status":"published","description":"<p>React</p>","requirements":"<p>TypeScript</p>","location":"İzmir, Turkey","city":"İzmir","country":"Turkey","country_code":"TR","remote":false,"careers_url":"https://ornek.recruitee.com/o/frontend-developer","published_at":"2026-11-27 08:00:00 UTC","company_name":"Örnek A.Ş."},
+{"id":102,"title":"Draft role","status":"draft","careers_url":"https://ornek.recruitee.com/o/draft"}
+]}

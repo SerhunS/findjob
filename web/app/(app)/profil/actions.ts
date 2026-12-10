@@ -138,7 +138,8 @@ export async function extractCv(fd: FormData): Promise<ExtractResult> {
       return { error: "Dosya okunamadı. Metni kopyalayıp yapıştırmayı dene." };
     }
     poorPdf = type === "pdf" && pdfReadPoorly(text);
-    if (!text.trim()) return { error: "Metin bulunamadı; taranmış (resim) PDF olabilir, metni yapıştır." };
+    if (!text.trim() || (type === "pdf" && text.replace(/\s+/g, "").length < 40))
+      return { error: "Bu PDF'in metni okunamıyor (taranmış ya da Canva'dan resim olarak çıkmış olabilir). Word (.docx) dosyası yükle ya da metni yapıştır." };
     // Yüklenen CV Profil > Belgeler'de saklanır. shortcut: aynı adlı önceki yükleme değiştirilir; kullanıcı başına üst sınır yok.
     const filename = (file.name || `cv.${type}`).replace(/[\r\n"\\]/g, "_").slice(0, 120);
     await db.transaction(async (tx) => {

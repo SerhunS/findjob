@@ -9,6 +9,7 @@ const base = (): HealthData => ({
     bySource: [{ source: "lever:acme", total: 100, unknownSeniority: 5, noDescription: 2, noLocation: 1, remote: 10, remoteTrUnknown: 1, stale: 1 }],
     bySenioritySource: [],
     duplicateClusters: 0,
+    unique: 0,
     companiesTotal: 20,
     companiesNoDisplayName: 0,
     runs: [],
