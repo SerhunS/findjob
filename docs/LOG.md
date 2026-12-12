@@ -36,3 +36,4 @@
 - ATS: Workable, SmartRecruiters, Recruitee, Teamtailor, Personio ayrıştırıcıları; boards.json'a 12 Türk firma panosu ("slug|Ad"). Kopya kümesinde ATS kaydı temsilci. Admin Sağlık: ham/tekil ilan ve kopya oranı.
 - LinkedIn (Apify) otomasyonu kalıyor (kişinin kararı); koşu başı 100 ilan (APIFY_ITEMS), Türkçe unvan sorguları.
 - CV: rol şişirme kontrolü (`roleInflated`), kişisel veri gizleme (`lib/ai/pii.ts`), bozuk PDF metin katmanı tespiti. AI: Groq dolunca Cloudflare Workers AI.
+- 2026-12-12 · Ana sayfa yeniden tasarlandı (dal claude/yeni-ana-sayfa): sarı marka bandı (--brand, .on-brand), Bodoni Moda başlıklar, odak köşeleri logosu, hero'da three.js ile 3D boş ofis koltuğu (sürükle-çevir, kaydırınca döner), alan seçici gerçek açık ilan sayılarıyla (lib/landing-stats.ts), CSS scroll-timeline ile manifesto. Metinler ve planlar mevcut ürünle aynı; '10 kişilik' → MAX_USERS. typecheck, lint, 533 birim, 136 e2e geçti.

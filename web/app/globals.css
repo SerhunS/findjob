@@ -47,6 +47,9 @@
   /* İlana özel CV farkları (kâğıt üstünde): eklenen metin vurgusu ve "öne alındı" işareti; her temada aynı. */
   --paper-hl: #BDF0D1;
   --paper-mark: #15803D;
+  /* Pazarlama markası (ana sayfa bantları): fosforlu sarı zemin, üstünde siyah metin. Koyuda biraz kısık. */
+  --brand: #DCD443;
+  --brand-fg: #0A0A0B;
   color-scheme: dark;
 }
 
@@ -80,6 +83,8 @@
   --rail-hover-fg: #3DD68C;
   --check: #1DB954;
   --check-fg: #0A0A0B;
+  --brand: #EDE64A;
+  --brand-fg: #0A0A0B;
   color-scheme: light;
 }
 
@@ -116,6 +121,8 @@
   --color-ink: var(--ink);
   --color-paper-hl: var(--paper-hl);
   --color-paper-mark: var(--paper-mark);
+  --color-brand: var(--brand);
+  --color-brand-fg: var(--brand-fg);
 
   /* shadcn/ui eşlemesi (D2 §6.7) */
   --color-background: var(--bg);
@@ -138,6 +145,7 @@
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-display: "Archivo Variable", var(--font-geist-sans), system-ui, sans-serif;
+  --font-serif: "Bodoni Moda Variable", "Bodoni 72", Didot, Georgia, serif;
 
   --radius-xs: 4px;
   --radius-sm: 6px;
@@ -285,4 +293,64 @@
   text-decoration-line: underline;
   text-underline-offset: 4px;
   &:hover { text-decoration-line: none; }
+}
+
+/*
+  Marka bandı (ana sayfa üst çubuğu, hero, altbilgi): sarı zemin. Token'lar bu kapsamda yeniden tanımlanır,
+  böylece içindeki düğme, çizgi ve metin bileşenleri değişmeden sarı üstünde siyah çalışır.
+*/
+.on-brand {
+  --bg: var(--brand);
+  --surface: color-mix(in srgb, var(--brand) 88%, var(--brand-fg));
+  --surface-2: color-mix(in srgb, var(--brand) 80%, var(--brand-fg));
+  --fg: var(--brand-fg);
+  --fg-muted: color-mix(in srgb, var(--brand-fg) 78%, var(--brand));
+  --fg-subtle: color-mix(in srgb, var(--brand-fg) 66%, var(--brand));
+  --line: color-mix(in srgb, var(--brand-fg) 16%, transparent);
+  --line-strong: color-mix(in srgb, var(--brand-fg) 45%, transparent);
+  --control-border: var(--brand-fg);
+  --primary: var(--brand-fg);
+  --primary-fg: var(--brand);
+  --accent: var(--brand-fg);
+  --accent-fg: var(--brand);
+  --accent-text: var(--brand-fg);
+  --link: var(--brand-fg);
+  background-color: var(--brand);
+  color: var(--brand-fg);
+  color-scheme: light;
+}
+
+@utility display-serif {
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 1.3rem + 2.8vw, 3.75rem);
+  line-height: 1.04;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+/* Dev marka yazısı (hero ve altbilgi), dolu harf. */
+@utility wordmark-giant {
+  font-family: var(--font-serif);
+  font-size: clamp(5.5rem, 21vw, 24rem);
+  line-height: 0.8;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* Odak köşeleri logosu: açılışta köşeler kenarlardan yerine oturur. */
+@keyframes fj-corner { from { translate: var(--fx) var(--fy); opacity: 0; } }
+@keyframes fj-rise { from { translate: 0 18%; opacity: 0; } }
+.fj-mark-anim path { animation: fj-corner 700ms var(--ease-out) both; }
+.fj-mark-anim path:nth-child(1) { --fx: -6px; --fy: -6px; }
+.fj-mark-anim path:nth-child(2) { --fx: 6px; --fy: -6px; animation-delay: 60ms; }
+.fj-mark-anim path:nth-child(3) { --fx: -6px; --fy: 6px; animation-delay: 120ms; }
+.fj-mark-anim path:nth-child(4) { --fx: 6px; --fy: 6px; animation-delay: 180ms; }
+.fj-rise { animation: fj-rise 900ms var(--ease-out) 150ms both; }
+
+/* Manifesto: kelimeler kaydırdıkça koyulaşır. Desteklemeyen tarayıcıda metin baştan tam renktir. */
+@supports (animation-timeline: view()) {
+  @keyframes fj-ink { from { color: color-mix(in srgb, var(--fg) 42%, var(--bg)); } to { color: var(--fg); } }
+  .fj-words > span { animation: fj-ink linear both; animation-timeline: view(); animation-range: entry 20% cover 42%; }
 }
